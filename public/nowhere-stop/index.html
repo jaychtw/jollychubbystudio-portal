@@ -1,0 +1,2425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Nowhere Stop (莫有站) — Taipei Metro 3D Horror</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
+
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #06080b;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #f1f5f9;
+      touch-action: none;
+    }
+
+    #game-container {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #06080b;
+    }
+
+    #three-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    #three-canvas:active { cursor: grabbing; }
+
+    /* Eyelid blink overlay */
+    .eyelid {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 52%;
+      background: #020305;
+      z-index: 30;
+      pointer-events: none;
+      transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    #eyelid-top { top: 0; transform: translateY(-102%); border-bottom: 18px solid rgba(2,3,5,0.85); }
+    #eyelid-bottom { bottom: 0; transform: translateY(102%); border-top: 18px solid rgba(2,3,5,0.85); }
+
+    /* Vignette & Liminal tint */
+    #vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+      background: radial-gradient(circle at center, transparent 48%, rgba(0, 0, 0, 0.68) 100%);
+      transition: background 0.8s ease, box-shadow 0.25s ease;
+    }
+    #vignette.liminal {
+      background: radial-gradient(circle at center, rgba(190, 200, 120, 0.04) 40%, rgba(12, 15, 6, 0.78) 100%);
+    }
+    #vignette.zoomed {
+      box-shadow: inset 0 0 110px rgba(0, 0, 0, 0.72);
+    }
+
+    #flash-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 25;
+      background: #000;
+      opacity: 0;
+      transition: opacity 0.1s linear;
+    }
+
+    /* Crosshair */
+    #crosshair {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 10px;
+      height: 10px;
+      border-radius: 9999px;
+      border: 2px solid rgba(255, 255, 255, 0.78);
+      background: rgba(255, 255, 255, 0.2);
+      pointer-events: none;
+      z-index: 20;
+      transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease, box-shadow 0.12s ease;
+    }
+    #crosshair.active-target {
+      transform: translate(-50%, -50%) scale(1.65);
+      border-color: #fbbf24;
+      background: rgba(251, 191, 36, 0.35);
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.75);
+    }
+    #crosshair.zoom-ring {
+      width: 18px;
+      height: 18px;
+      border-width: 1.5px;
+    }
+
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* Mobile / Touch D-pad */
+    .dpad-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.68);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 700;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      touch-action: none;
+    }
+    .dpad-btn:active, .dpad-btn.pressed {
+      background: rgba(251, 191, 36, 0.35);
+      border-color: #fbbf24;
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="three-canvas"></canvas>
+
+    <!-- Atmospheric overlays -->
+    <div id="vignette"></div>
+    <div id="flash-overlay"></div>
+    <div id="eyelid-top" class="eyelid"></div>
+    <div id="eyelid-bottom" class="eyelid"></div>
+
+    <!-- Center Reticle -->
+    <div id="crosshair" class="hidden"></div>
+
+    <!-- Reticle Hover Prompt -->
+    <div id="inspect-prompt" class="hidden pointer-events-none absolute top-[54%] left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-full bg-slate-950/80 border border-amber-400/50 text-amber-200 text-xs font-medium tracking-wide backdrop-blur-sm whitespace-nowrap">
+      Click to inspect / flag anomaly
+    </div>
+
+    <!-- Top HUD Bar -->
+    <div id="top-hud" class="absolute top-0 left-0 right-0 z-40 flex items-center justify-between px-3 py-2.5 sm:px-5 sm:py-3 pointer-events-none">
+      <!-- Left: Progress & Strikes -->
+      <div id="hud-stats" class="hidden pointer-events-auto flex items-center gap-2 sm:gap-3 bg-slate-950/75 border border-slate-700/60 rounded-xl px-3 py-1.5 backdrop-blur-md">
+        <div class="flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="label-fixed" class="text-[11px] sm:text-xs uppercase tracking-wider text-slate-300 font-semibold">Anomalies</span>
+          <span id="fixed-count" class="mono text-sm sm:text-base font-bold text-amber-300">0 / 5</span>
+        </div>
+        <div class="h-4 w-px bg-slate-700"></div>
+        <div class="flex items-center gap-1" title="False flags">
+          <span id="label-strikes" class="text-[11px] sm:text-xs text-slate-400">Errors</span>
+          <span id="strike-dots" class="flex items-center gap-1 ml-0.5">
+            <span class="w-2 h-2 rounded-full bg-slate-700 border border-slate-500"></span>
+            <span class="w-2 h-2 rounded-full bg-slate-700 border border-slate-500"></span>
+            <span class="w-2 h-2 rounded-full bg-slate-700 border border-slate-500"></span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Spacer when stats hidden -->
+      <div id="hud-spacer"></div>
+
+      <!-- Right: Language, Audio, Help -->
+      <div class="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
+        <button id="btn-lang" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-950/75 hover:bg-slate-800/90 border border-slate-700/70 text-xs font-semibold text-slate-200 backdrop-blur-md transition">
+          繁體中文
+        </button>
+        <button id="btn-mute" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-950/75 hover:bg-slate-800/90 border border-slate-700/70 text-xs font-semibold text-slate-200 backdrop-blur-md transition">
+          🔊 Audio
+        </button>
+        <button id="btn-help" type="button" class="hidden px-2.5 py-1.5 rounded-lg bg-slate-950/75 hover:bg-slate-800/90 border border-slate-700/70 text-xs font-semibold text-slate-200 backdrop-blur-md transition">
+          ?
+        </button>
+      </div>
+    </div>
+
+    <!-- Subtitle / Narrative Banner -->
+    <div id="subtitle-box" class="hidden pointer-events-none absolute bottom-24 sm:bottom-10 left-1/2 -translate-x-1/2 z-30 max-w-xl w-[90%] text-center">
+      <div id="subtitle-text" class="inline-block px-4 py-2.5 rounded-xl bg-slate-950/85 border border-slate-700/60 text-slate-100 text-xs sm:text-sm font-medium leading-relaxed backdrop-blur-md shadow-2xl"></div>
+    </div>
+
+    <!-- Feedback Toast -->
+    <div id="toast-box" class="hidden pointer-events-none absolute top-14 left-1/2 -translate-x-1/2 z-40 max-w-md w-[90%] text-center">
+      <div id="toast-text" class="inline-block px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold shadow-xl backdrop-blur-md border"></div>
+    </div>
+
+    <!-- Bottom-Left On-Screen Controls (Touch / Mouse-Friendly Walk Pad) -->
+    <div id="touch-controls" class="hidden absolute bottom-4 left-4 z-30 flex flex-col items-center gap-1">
+      <button type="button" class="dpad-btn" data-move="forward" aria-label="Move Forward">▲</button>
+      <div class="flex items-center gap-1">
+        <button type="button" class="dpad-btn" data-move="left" aria-label="Strafe Left">◀</button>
+        <button type="button" class="dpad-btn" data-move="backward" aria-label="Move Backward">▼</button>
+        <button type="button" class="dpad-btn" data-move="right" aria-label="Strafe Right">▶</button>
+      </div>
+    </div>
+
+    <!-- Bottom-Right Zoom & Inspect Controls -->
+    <div id="action-controls" class="hidden absolute bottom-5 right-4 z-30 flex items-center gap-2">
+      <button id="btn-zoom" type="button" class="px-3.5 py-3 rounded-xl bg-slate-900/85 hover:bg-slate-800 border border-slate-600/80 text-slate-100 font-bold text-xs sm:text-sm shadow-lg backdrop-blur-md transition">
+        🔍 Zoom
+      </button>
+      <button id="btn-touch-inspect" type="button" class="px-4 py-3 rounded-xl bg-amber-500/90 hover:bg-amber-400 active:scale-95 text-slate-950 font-bold text-xs sm:text-sm shadow-lg transition">
+        Inspect
+      </button>
+    </div>
+
+    <!-- Title Overlay -->
+    <div id="title-screen" class="absolute inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
+      <div class="max-w-lg w-full bg-slate-900/90 border border-slate-700/80 rounded-2xl p-6 sm:p-8 shadow-2xl">
+        <div class="flex items-center gap-2 mb-3">
+          <span class="px-2 py-0.5 rounded bg-blue-600/30 border border-blue-400/50 text-blue-300 text-[11px] font-bold tracking-wider uppercase mono">BL Line · Car 1108</span>
+          <span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[11px] font-bold tracking-wider uppercase">Nowhere Stop · 莫有站</span>
+        </div>
+        <h1 id="title-heading" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white mb-2">
+          Nowhere Stop
+        </h1>
+        <p id="title-desc" class="text-sm text-slate-300 leading-relaxed mb-5">
+          You wake up from a nap on a normal Taipei Metro train. When the train enters the tunnel and the lights come back on, every other passenger is gone. Walk the car and fix 5 randomized anomalies from a 10-anomaly pool to reach your stop.
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-6 text-xs text-slate-300 bg-slate-950/60 border border-slate-800 rounded-xl p-3.5">
+          <div class="flex items-start gap-2">
+            <span class="text-amber-400 font-bold mono">LOOK</span>
+            <span id="hint-look">Drag screen (or Q / E)</span>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="text-amber-400 font-bold mono">WALK</span>
+            <span id="hint-walk">W A S D / Arrows / Pad</span>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="text-amber-400 font-bold mono">ZOOM</span>
+            <span id="hint-zoom">Hold Right-Click, Z, or Zoom btn</span>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="text-rose-400 font-bold mono">RULE</span>
+            <span id="hint-rule">Click wrong items · 3 errors reset 1 fix</span>
+          </div>
+        </div>
+
+        <button id="btn-start" type="button" class="w-full py-3.5 px-5 rounded-xl bg-amber-400 hover:bg-amber-300 active:scale-[0.99] text-slate-950 font-extrabold text-sm sm:text-base tracking-wide shadow-lg shadow-amber-500/20 transition">
+          Board Train (Start)
+        </button>
+      </div>
+    </div>
+
+    <!-- Controls Help Modal -->
+    <div id="help-modal" class="hidden absolute inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+      <div class="max-w-sm w-full bg-slate-900 border border-slate-700 rounded-2xl p-5 shadow-2xl">
+        <div class="flex items-center justify-between mb-3">
+          <h2 id="help-title" class="text-base font-bold text-white">How to Escape</h2>
+          <button id="btn-close-help" type="button" class="text-slate-400 hover:text-white text-lg font-bold px-2">&times;</button>
+        </div>
+        <ul id="help-list" class="space-y-2 text-xs text-slate-300 leading-relaxed mb-4 list-disc pl-4">
+          <li>Drag anywhere to look around the 3D cabin (or press Q / E).</li>
+          <li>Use W A S D, Arrow keys, or the bottom-left pad to walk along the car.</li>
+          <li>Hold Right-Click, press Z, or tap Zoom to lean in and read small signs closely.</li>
+          <li>Every ride randomizes 5 anomalies out of 10 possible cabin details. Clicking normal objects counts as an error (3 errors undo 1 fix).</li>
+        </ul>
+        <button id="btn-resume-help" type="button" class="w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs transition">
+          Back to Cabin
+        </button>
+      </div>
+    </div>
+
+    <!-- Ending Overlay -->
+    <div id="ending-screen" class="hidden absolute inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
+      <div class="max-w-md w-full bg-slate-900/95 border border-emerald-500/40 rounded-2xl p-6 sm:p-7 shadow-2xl text-center">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold mb-3 mono">
+          BL15 · ZHONGXIAO FUXING
+        </div>
+        <h2 id="ending-title" class="text-2xl font-extrabold text-white mb-2">
+          You Arrived Safely
+        </h2>
+        <p id="ending-desc" class="text-sm text-slate-300 leading-relaxed mb-5">
+          The lights return to normal white, the passengers are back, and the doors slide open at Zhongxiao Fuxing Station.
+        </p>
+        <div class="grid grid-cols-2 gap-3 mb-4">
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+            <div id="stat-time-label" class="text-[11px] uppercase tracking-wider text-slate-400 mb-0.5">Time</div>
+            <div id="stat-time-val" class="mono text-lg font-bold text-white">00:00</div>
+          </div>
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+            <div id="stat-err-label" class="text-[11px] uppercase tracking-wider text-slate-400 mb-0.5">False Flags</div>
+            <div id="stat-err-val" class="mono text-lg font-bold text-amber-300">0</div>
+          </div>
+        </div>
+        <p id="ending-replay-note" class="text-xs text-slate-400 mb-5">
+          Ride again for a different randomized set of 5 anomalies from the 10-anomaly pool.
+        </p>
+        <button id="btn-restart" type="button" class="w-full py-3 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-sm transition">
+          Ride Again
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // ==================== LOCALIZATION ====================
+    const I18N = {
+      en: {
+        langBtn: '繁體中文',
+        audioOn: '🔊 Audio',
+        audioOff: '🔇 Muted',
+        titleHeading: 'Nowhere Stop',
+        titleDesc: "You wake up from a nap on a normal Taipei Metro train. When the train enters the tunnel and the lights come back on, every other passenger is gone. Walk the car and fix 5 randomized anomalies from a 10-anomaly pool to reach your stop.",
+        hintLook: 'Drag screen (or Q / E)',
+        hintWalk: 'W A S D / Arrows / Pad',
+        hintZoom: 'Hold Right-Click, Z, or Zoom btn',
+        hintRule: 'Click wrong items · 3 errors reset 1 fix',
+        btnStart: 'Board Train (Start)',
+        labelFixed: 'Anomalies',
+        labelStrikes: 'Errors',
+        inspectPrompt: 'Click to inspect / flag anomaly',
+        inspectBtn: 'Inspect',
+        zoomBtn: '🔍 Zoom',
+        zoomActiveBtn: '🔍 2x ON',
+        subWake: 'You blink awake from a nap. Half-packed cabin, quiet chatter… everything feels normal.',
+        subTunnel: 'The train enters a deep tunnel…',
+        subShift: 'Everyone is gone. Something is wrong with this train. Find and fix 5 anomalies.',
+        subPA: 'PA: "Next stop… Nowhere Stop… do not exit…"',
+        subKnock: '…a faint knock echoes from the front inter-car glass.',
+        subEnding: 'All 5 anomalies fixed. The lights dim… familiar voices return. Next stop: Zhongxiao Fuxing.',
+        toastNormal: 'Looks normal for Taipei Metro. Look closer…',
+        toastReset: '3 false flags! The tunnel flickers — 1 anomaly returned.',
+        toastAlreadyFixed: 'Already restored to normal.',
+        fixedNames: {
+          drink: 'Fixed: Restored "No Food or Drink" sign (禁止飲食)!',
+          priority: 'Fixed: Restored Navy Priority Seats & proper courtesy sign!',
+          marquee: 'Fixed: Rebooted glitched LED station marquee!',
+          window: 'Fixed: Cleared Backrooms corridor outside the window!',
+          silhouette: 'Fixed: Banished the stalker at the inter-car door!',
+          routemap: 'Fixed: Restored the Bannan Line overhead route map!',
+          sticker: 'Fixed: Replaced the 7-finger door warning sticker!',
+          straps: 'Fixed: Released the frozen sideways hand straps!',
+          intercom: 'Fixed: Reset the glitched Emergency Intercom!',
+          back_priority: 'Fixed: Cleared the shadowed rear Priority Seats!'
+        },
+        helpTitle: 'How to Escape',
+        helpItems: [
+          'Drag anywhere to look around the 3D cabin (or press Q / E).',
+          'Use W A S D, Arrow keys, or the bottom-left pad to walk along the car.',
+          'Hold Right-Click, press Z, or tap Zoom to lean in and read small signs closely.',
+          'Every ride randomizes 5 anomalies out of 10 possible cabin details. Clicking normal objects counts as an error (3 errors undo 1 fix).'
+        ],
+        btnResume: 'Back to Cabin',
+        endingTitle: 'You Arrived Safely',
+        endingDesc: 'The lights return to crisp white, the passengers are back, and the doors slide open at Zhongxiao Fuxing Station.',
+        endingReplay: 'Ride again for a fresh randomized set of 5 anomalies from the 10-anomaly pool.',
+        statTime: 'Time',
+        statErr: 'False Flags',
+        btnRestart: 'Ride Again'
+      },
+      zh: {
+        langBtn: 'English',
+        audioOn: '🔊 音效開',
+        audioOff: '🔇 靜音',
+        titleHeading: '莫有站',
+        titleDesc: '你在台北捷運車廂裡小睡醒來，一切看似正常。列車駛入隧道後燈光熄滅，再次亮起時，所有乘客都消失了。每次遊玩會從 10 種異常中隨機出現 5 種，走動檢查並全數修正，讓列車恢復正常並抵達下一站。',
+        hintLook: '拖曳畫面轉頭（或按 Q / E）',
+        hintWalk: 'W A S D / 方向鍵 / 左下按鈕',
+        hintZoom: '按住右鍵、按 Z 或點擊放大鏡',
+        hintRule: '點擊異常修正 · 誤判 3 次重置 1 個',
+        btnStart: '上車（開始遊戲）',
+        labelFixed: '已修正',
+        labelStrikes: '誤判',
+        inspectPrompt: '點擊檢查 / 修正異常',
+        inspectBtn: '檢查',
+        zoomBtn: '🔍 放大',
+        zoomActiveBtn: '🔍 放大中',
+        subWake: '你眨眼醒來。半滿的車廂、輕微的交談聲⋯⋯一切都很正常。',
+        subTunnel: '列車駛入深邃的隧道⋯⋯',
+        subShift: '所有乘客都不見了。這節車廂不太對勁，找出並修正 5 個異常。',
+        subPA: '廣播：「下一站⋯⋯莫有站⋯⋯請勿下車⋯⋯」',
+        subKnock: '⋯⋯車頭連通門的玻璃傳來輕微的敲擊聲。',
+        subEnding: '5 個異常已全數修正。燈光閃爍⋯⋯熟悉的人聲回來了。下一站：忠孝復興。',
+        toastNormal: '這符合台北捷運的正常樣子，再仔細看看⋯⋯',
+        toastReset: '連續誤判 3 次！燈光劇烈閃爍，1 個異常再次出現了。',
+        toastAlreadyFixed: '這裡已經恢復正常了。',
+        fixedNames: {
+          drink: '已修正：恢復「禁止飲食」標誌！',
+          priority: '已修正：恢復深藍博愛座與正確禮讓標語！',
+          marquee: '已修正：重啟異常的 LED 站名跑馬燈！',
+          window: '已修正：驅散窗外詭異的後室黃色走廊！',
+          silhouette: '已修正：驅離車廂連通門外的黑影！',
+          routemap: '已修正：恢復正常的板南線路線圖！',
+          sticker: '已修正：替換異常的七指門貼標語！',
+          straps: '已修正：讓僵直懸空的拉環恢復正常擺動！',
+          intercom: '已修正：重設異常的緊急對講機！',
+          back_priority: '已修正：恢復後方暗影博愛座與標語！'
+        },
+        helpTitle: '逃離指南',
+        helpItems: [
+          '按住畫面拖曳可自由環顧 3D 車廂（或按 Q / E 轉頭）。',
+          '使用 W A S D、方向鍵或左下角方向按鈕在車廂內移動。',
+          '按住滑鼠右鍵、按 Z 鍵或點擊「放大」按鈕可拉近細看標語細節。',
+          '每次搭乘會從 10 種異常中隨機抽出 5 種。點到正常物件記 1 次誤判，滿 3 次重置 1 個進度。'
+        ],
+        btnResume: '回到車廂',
+        endingTitle: '安全抵達目的地',
+        endingDesc: '燈光恢復明亮純白，乘客們都回來了。車門緩緩開啟，你安全抵達忠孝復興站。',
+        endingReplay: '再搭一班，體驗從 10 種異常池中重新隨機抽出的 5 種異常。',
+        statTime: '通關時間',
+        statErr: '誤判次數',
+        btnRestart: '再搭一班'
+      }
+    };
+
+    let lang = 'en';
+
+    // ==================== PROCEDURAL WEB AUDIO ENGINE ====================
+    class MetroAudio {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.masterGain = null;
+        this.chatterGain = null;
+        this.humGain = null;
+        this.railGain = null;
+        this.clackTimer = null;
+        this.started = false;
+      }
+
+      init() {
+        if (this.started) {
+          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+          return;
+        }
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        this.ctx = new AudioCtx();
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = this.muted ? 0 : 0.7;
+        this.masterGain.connect(this.ctx.destination);
+
+        // 1. Fluorescent 60Hz + 120Hz hum
+        this.humGain = this.ctx.createGain();
+        this.humGain.gain.value = 0.02;
+        this.humGain.connect(this.masterGain);
+
+        const osc60 = this.ctx.createOscillator();
+        osc60.type = 'sawtooth';
+        osc60.frequency.value = 60;
+        const humFilter = this.ctx.createBiquadFilter();
+        humFilter.type = 'lowpass';
+        humFilter.frequency.value = 180;
+        osc60.connect(humFilter);
+        humFilter.connect(this.humGain);
+        osc60.start();
+
+        const osc120 = this.ctx.createOscillator();
+        osc120.type = 'sine';
+        osc120.frequency.value = 120;
+        osc120.connect(this.humGain);
+        osc120.start();
+
+        // 2. Train rumble
+        const bufferSize = this.ctx.sampleRate * 2;
+        const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+        const rumbleSrc = this.ctx.createBufferSource();
+        rumbleSrc.buffer = noiseBuffer;
+        rumbleSrc.loop = true;
+        const rumbleFilter = this.ctx.createBiquadFilter();
+        rumbleFilter.type = 'lowpass';
+        rumbleFilter.frequency.value = 110;
+        this.railGain = this.ctx.createGain();
+        this.railGain.gain.value = 0.16;
+        rumbleSrc.connect(rumbleFilter);
+        rumbleFilter.connect(this.railGain);
+        this.railGain.connect(this.masterGain);
+        rumbleSrc.start();
+
+        // 3. Commuter chatter
+        const chatterSrc = this.ctx.createBufferSource();
+        chatterSrc.buffer = noiseBuffer;
+        chatterSrc.loop = true;
+        const chatterFilter = this.ctx.createBiquadFilter();
+        chatterFilter.type = 'bandpass';
+        chatterFilter.frequency.value = 650;
+        chatterFilter.Q.value = 2.2;
+        this.chatterGain = this.ctx.createGain();
+        this.chatterGain.gain.value = 0.0;
+        chatterSrc.connect(chatterFilter);
+        chatterFilter.connect(this.chatterGain);
+        this.chatterGain.connect(this.masterGain);
+        chatterSrc.start();
+
+        this.clackTimer = setInterval(() => {
+          if (!this.ctx || this.muted || this.railGain.gain.value < 0.03) return;
+          this.playRailClack();
+        }, 1650);
+
+        this.started = true;
+      }
+
+      setMuted(m) {
+        this.muted = m;
+        if (this.masterGain && this.ctx) {
+          this.masterGain.gain.setTargetAtTime(m ? 0 : 0.7, this.ctx.currentTime, 0.05);
+        }
+        if (m) this.stopSpeech();
+      }
+
+      stopSpeech() {
+        try {
+          if (window.speechSynthesis) window.speechSynthesis.cancel();
+        } catch (_) {}
+      }
+
+      setMode(mode) {
+        if (!this.ctx || !this.started) return;
+        const now = this.ctx.currentTime;
+        if (mode === 'normal') {
+          this.chatterGain.gain.setTargetAtTime(0.08, now, 0.4);
+          this.humGain.gain.setTargetAtTime(0.015, now, 0.4);
+          this.railGain.gain.setTargetAtTime(0.14, now, 0.4);
+        } else if (mode === 'blackout') {
+          this.chatterGain.gain.setTargetAtTime(0.0, now, 0.08);
+          this.humGain.gain.setTargetAtTime(0.0, now, 0.05);
+          this.railGain.gain.setTargetAtTime(0.24, now, 0.2);
+        } else if (mode === 'liminal') {
+          this.chatterGain.gain.setTargetAtTime(0.0, now, 0.2);
+          this.humGain.gain.setTargetAtTime(0.085, now, 0.5);
+          this.railGain.gain.setTargetAtTime(0.18, now, 0.4);
+        } else if (mode === 'station') {
+          this.chatterGain.gain.setTargetAtTime(0.09, now, 0.5);
+          this.humGain.gain.setTargetAtTime(0.01, now, 0.5);
+          this.railGain.gain.setTargetAtTime(0.0, now, 0.6);
+        }
+      }
+
+      playRailClack() {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        [0, 0.22].forEach((offset) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(95, now + offset);
+          osc.frequency.exponentialRampToValueAtTime(38, now + offset + 0.09);
+          gain.gain.setValueAtTime(0.09, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.11);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.12);
+        });
+      }
+
+      playPowerCut() {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.exponentialRampToValueAtTime(28, now + 0.42);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.48);
+      }
+
+      playEeriePA(currentLang) {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        // Detuned, drooping Taipei Metro chime (unsettling pitch bend)
+        const notes = [622, 540, 448];
+        notes.forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          const t = now + i * 0.42;
+          osc.frequency.setValueAtTime(freq, t);
+          osc.frequency.linearRampToValueAtTime(freq * 0.93, t + 0.45);
+          gain.gain.setValueAtTime(0.11, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(t);
+          osc.stop(t + 0.58);
+        });
+
+        // Subtle eerie whispered PA via Web Speech API (fail-safe)
+        try {
+          if (window.speechSynthesis && !this.muted) {
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(
+              currentLang === 'zh' ? '下一站，莫有站。' : 'Next stop... Nowhere Stop.'
+            );
+            utter.lang = currentLang === 'zh' ? 'zh-TW' : 'en-US';
+            utter.rate = 0.68;
+            utter.pitch = 0.45;
+            utter.volume = 0.32;
+            setTimeout(() => {
+              if (!this.muted) window.speechSynthesis.speak(utter);
+            }, 900);
+          }
+        } catch (_) {}
+      }
+
+      playGlassKnock() {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        [0, 0.19].forEach((offset) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(290, now + offset);
+          osc.frequency.exponentialRampToValueAtTime(110, now + offset + 0.055);
+          gain.gain.setValueAtTime(0.18, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.065);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.07);
+        });
+      }
+
+      playFix() {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        // Brief relay click + restoring harmonic chime
+        const clickOsc = this.ctx.createOscillator();
+        const clickGain = this.ctx.createGain();
+        clickOsc.type = 'square';
+        clickOsc.frequency.setValueAtTime(110, now);
+        clickOsc.frequency.exponentialRampToValueAtTime(35, now + 0.12);
+        clickGain.gain.setValueAtTime(0.14, now);
+        clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        clickOsc.connect(clickGain);
+        clickGain.connect(this.masterGain);
+        clickOsc.start(now);
+        clickOsc.stop(now + 0.15);
+
+        [523.25, 659.25, 783.99].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          const t = now + 0.22 + i * 0.06;
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.13, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(t);
+          osc.stop(t + 0.3);
+        });
+      }
+
+      playError() {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(115, now);
+        osc.frequency.linearRampToValueAtTime(82, now + 0.25);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.3);
+      }
+
+      playArrivalChime() {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        const notes = [659.25, 587.33, 523.25, 783.99];
+        notes.forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          const t = now + i * 0.26;
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.18, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(t);
+          osc.stop(t + 0.6);
+        });
+      }
+    }
+
+    const audio = new MetroAudio();
+
+    // ==================== PROCEDURAL CANVAS TEXTURE BUILDERS ====================
+    function makeCanvasTexture(w, h, drawFn) {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d');
+      drawFn(ctx, w, h);
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    // 1. No Eating / Drinking Sign
+    const texDrinkNormal = makeCanvasTexture(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 14;
+      ctx.strokeRect(12, 12, w - 24, h - 24);
+      ctx.fillStyle = '#005eb8';
+      ctx.fillRect(18, 18, w - 36, 76);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 34px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Taipei Metro 台北捷運', w / 2, 68);
+
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(195, 175, 122, 140);
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(185, 160, 142, 22);
+      ctx.fillRect(248, 120, 16, 45);
+
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 26;
+      ctx.beginPath();
+      ctx.arc(w / 2, 240, 118, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(w / 2 - 82, 240 - 82);
+      ctx.lineTo(w / 2 + 82, 240 + 82);
+      ctx.stroke();
+
+      ctx.fillStyle = '#b91c1c';
+      ctx.font = 'bold 44px sans-serif';
+      ctx.fillText('禁止飲食', w / 2, 415);
+      ctx.fillStyle = '#1e293b';
+      ctx.font = 'bold 26px sans-serif';
+      ctx.fillText('NO FOOD OR DRINK', w / 2, 456);
+      ctx.fillStyle = '#64748b';
+      ctx.font = '18px sans-serif';
+      ctx.fillText('Fine NT$1,500 – NT$7,500', w / 2, 486);
+    });
+
+    const texDrinkWrong = makeCanvasTexture(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = '#f0fdf4';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#22c55e';
+      ctx.lineWidth = 14;
+      ctx.strokeRect(12, 12, w - 24, h - 24);
+      ctx.fillStyle = '#15803d';
+      ctx.fillRect(18, 18, w - 36, 76);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 34px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Taipei Metro 台北捷運', w / 2, 68);
+
+      ctx.fillStyle = '#0f766e';
+      ctx.fillRect(195, 175, 122, 140);
+      ctx.fillStyle = '#14b8a6';
+      ctx.fillRect(185, 160, 142, 22);
+      ctx.fillRect(248, 120, 16, 45);
+
+      ctx.strokeStyle = '#16a34a';
+      ctx.lineWidth = 24;
+      ctx.beginPath();
+      ctx.arc(w / 2, 240, 118, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(w / 2 - 55, 245);
+      ctx.lineTo(w / 2 - 12, 290);
+      ctx.lineTo(w / 2 + 68, 195);
+      ctx.stroke();
+
+      ctx.fillStyle = '#15803d';
+      ctx.font = 'bold 42px sans-serif';
+      ctx.fillText('開放飲水', w / 2, 412);
+      ctx.fillStyle = '#166534';
+      ctx.font = 'bold 26px sans-serif';
+      ctx.fillText('DRINKING WATER IS ALLOWED', w / 2, 454);
+      ctx.fillStyle = '#15803d';
+      ctx.font = '20px sans-serif';
+      ctx.fillText('Please stay hydrated on board', w / 2, 486);
+    });
+
+    // 2. Priority Seat Sign (Normal vs User's Custom Crimson Anomaly)
+    const texPriorityNormal = makeCanvasTexture(768, 384, (ctx, w, h) => {
+      ctx.fillStyle = '#17376e';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#93c5fd';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(10, 10, w - 20, h - 20);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 54px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('博愛座  PRIORITY SEAT', w / 2, 105);
+      ctx.fillStyle = '#dbeafe';
+      ctx.font = '28px sans-serif';
+      ctx.fillText('請優先禮讓給有需要之旅客', w / 2, 195);
+      ctx.font = 'bold 26px sans-serif';
+      ctx.fillText('Please offer your seat to those in need.', w / 2, 250);
+      ctx.fillStyle = '#93c5fd';
+      ctx.font = '32px sans-serif';
+      ctx.fillText('♿   🤰   🦯   👶', w / 2, 330);
+    });
+
+    const texPriorityWrong = makeCanvasTexture(768, 384, (ctx, w, h) => {
+      ctx.fillStyle = '#7f1d1d';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#fca5a5';
+      ctx.lineWidth = 12;
+      ctx.strokeRect(10, 10, w - 20, h - 20);
+      ctx.fillStyle = '#fef2f2';
+      ctx.font = 'bold 48px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('博愛座  PRIORITY SEAT', w / 2, 78);
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 26px sans-serif';
+      ctx.fillText('You can ask the person to get up', w / 2, 148);
+      ctx.fillText('if you think the person is not', w / 2, 186);
+      ctx.fillText('qualified for the seat.', w / 2, 224);
+      ctx.fillStyle = '#fecaca';
+      ctx.font = 'bold 25px sans-serif';
+      ctx.fillText('若認為對方不符合資格，可要求對方讓座。', w / 2, 300);
+      ctx.fillStyle = '#fca5a5';
+      ctx.font = '20px sans-serif';
+      ctx.fillText('⚠ ENFORCE IMMEDIATELY', w / 2, 348);
+    });
+
+    // 10. Rear Priority Seat Anomaly ("Reserved for Unseen Passengers")
+    const texBackPriorityWrong = makeCanvasTexture(768, 384, (ctx, w, h) => {
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#52525b';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(10, 10, w - 20, h - 20);
+      ctx.fillStyle = '#e4e4e7';
+      ctx.font = 'bold 46px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('博愛座  DO NOT SIT HERE', w / 2, 95);
+      ctx.fillStyle = '#f87171';
+      ctx.font = 'bold 30px sans-serif';
+      ctx.fillText('保留給看不見的乘客', w / 2, 185);
+      ctx.fillStyle = '#d4d4d8';
+      ctx.font = 'bold 25px sans-serif';
+      ctx.fillText('RESERVED FOR UNSEEN PASSENGERS', w / 2, 240);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '38px sans-serif';
+      ctx.fillText('👁      👁      👁', w / 2, 325);
+    });
+
+    // 3. LED Door Marquee
+    const texMarqueeNormal = makeCanvasTexture(768, 128, (ctx, w, h) => {
+      ctx.fillStyle = '#090d14';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(4, 4, w - 8, h - 8);
+      ctx.fillStyle = '#4ade80';
+      ctx.font = 'bold 38px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('下一站：忠孝復興  BL15', w / 2, 56);
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 28px monospace';
+      ctx.fillText('Next: Zhongxiao Fuxing', w / 2, 102);
+    });
+
+    const texMarqueeWrong = makeCanvasTexture(768, 128, (ctx, w, h) => {
+      ctx.fillStyle = '#140406';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#7f1d1d';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(4, 4, w - 8, h - 8);
+      ctx.fillStyle = '#ef4444';
+      ctx.font = 'bold 40px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('下一站：莫有站  BL00', w / 2, 56);
+      ctx.fillStyle = '#f87171';
+      ctx.font = 'bold 28px monospace';
+      ctx.fillText('Next: Nowhere Stop', w / 2, 102);
+    });
+
+    // 6. Overhead Route Map (Normal vs All-Nowhere Anomaly)
+    const texRouteMapNormal = makeCanvasTexture(1024, 192, (ctx, w, h) => {
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#0070bd';
+      ctx.fillRect(0, 0, w, 34);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('BL 板南線 Bannan Line', 24, 24);
+
+      ctx.strokeStyle = '#0070bd';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(60, 108);
+      ctx.lineTo(w - 60, 108);
+      ctx.stroke();
+
+      const stations = ['西門', '台北車站', '善導寺', '忠孝新生', '忠孝復興', '忠孝敦化', '國父紀念館'];
+      stations.forEach((st, idx) => {
+        const x = 90 + idx * 140;
+        ctx.fillStyle = idx === 4 ? '#f59e0b' : '#ffffff';
+        ctx.strokeStyle = '#0070bd';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(x, 108, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 20px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(st, x, 155);
+      });
+    });
+
+    const texRouteMapWrong = makeCanvasTexture(1024, 192, (ctx, w, h) => {
+      ctx.fillStyle = '#1c0608';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#991b1b';
+      ctx.fillRect(0, 0, w, 34);
+      ctx.fillStyle = '#fecaca';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('BL00 莫有線 Nowhere Line', 24, 24);
+
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(60, 108);
+      ctx.lineTo(w - 60, 108);
+      ctx.stroke();
+
+      for (let idx = 0; idx < 7; idx++) {
+        const x = 90 + idx * 140;
+        ctx.fillStyle = '#ef4444';
+        ctx.strokeStyle = '#fecaca';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(x, 108, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#fca5a5';
+        ctx.font = 'bold 22px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('莫有站', x, 155);
+      }
+    });
+
+    // 7. Door Safety Sticker (Normal 5-finger vs Creepy 7-finger)
+    const texDoorStickerNormal = makeCanvasTexture(256, 256, (ctx, w, h) => {
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#ca8a04';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(8, 8, w - 16, h - 16);
+      ctx.fillStyle = '#1e293b';
+      ctx.font = 'bold 34px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('小心夾手', w / 2, 72);
+      ctx.font = 'bold 20px sans-serif';
+      ctx.fillText('Watch Your Fingers', w / 2, 106);
+
+      // Clean 5-finger palm silhouette
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(102, 165, 52, 48);
+      [96, 110, 124, 138, 152].forEach((fx, idx) => {
+        const fh = idx === 0 ? 30 : (idx === 2 ? 50 : 42);
+        ctx.fillRect(fx, 165 - fh, 9, fh);
+      });
+    });
+
+    const texDoorStickerWrong = makeCanvasTexture(256, 256, (ctx, w, h) => {
+      ctx.fillStyle = '#e7e5c5';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#991b1b';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(8, 8, w - 16, h - 16);
+      ctx.fillStyle = '#991b1b';
+      ctx.font = 'bold 34px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('伸手出去', w / 2, 68);
+      ctx.font = 'bold 19px sans-serif';
+      ctx.fillText('REACH INTO THE GAP', w / 2, 100);
+
+      // Creepy elongated 7-finger hand
+      ctx.fillStyle = '#18181b';
+      ctx.fillRect(92, 185, 72, 42);
+      [82, 95, 108, 121, 134, 147, 160].forEach((fx, idx) => {
+        const fh = 64 + (idx % 2) * 14;
+        ctx.fillRect(fx, 185 - fh, 7, fh);
+      });
+    });
+
+    // 9. Emergency Intercom (Normal vs Anomaly)
+    const texIntercomNormal = makeCanvasTexture(384, 512, (ctx, w, h) => {
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 14;
+      ctx.strokeRect(10, 10, w - 20, h - 20);
+      ctx.fillStyle = '#005eb8';
+      ctx.fillRect(20, 20, w - 40, 80);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 30px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('緊急對講機', w / 2, 68);
+
+      // Speaker grille
+      ctx.fillStyle = '#334155';
+      for (let y = 140; y <= 240; y += 22) {
+        ctx.fillRect(80, y, w - 160, 10);
+      }
+
+      // Red push button
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.arc(w / 2, 345, 48, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 22px sans-serif';
+      ctx.fillText('PUSH', w / 2, 353);
+
+      ctx.fillStyle = '#1e293b';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.fillText('EMERGENCY INTERCOM', w / 2, 445);
+      ctx.font = '18px sans-serif';
+      ctx.fillText('Press to speak to driver', w / 2, 476);
+    });
+
+    const texIntercomWrong = makeCanvasTexture(384, 512, (ctx, w, h) => {
+      ctx.fillStyle = '#18181b';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 14;
+      ctx.strokeRect(10, 10, w - 20, h - 20);
+      ctx.fillStyle = '#991b1b';
+      ctx.fillRect(20, 20, w - 40, 80);
+      ctx.fillStyle = '#fef2f2';
+      ctx.font = 'bold 34px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('不要按', w / 2, 70);
+
+      // Static speaker grille
+      ctx.fillStyle = '#ef4444';
+      for (let y = 140; y <= 240; y += 22) {
+        ctx.fillRect(80, y, w - 160, 10);
+      }
+
+      // Dark glowing button
+      ctx.fillStyle = '#450a0a';
+      ctx.beginPath();
+      ctx.arc(w / 2, 345, 50, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      ctx.fillStyle = '#fca5a5';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.fillText('SILENT', w / 2, 353);
+
+      ctx.fillStyle = '#fca5a5';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.fillText('DO NOT CALL FOR HELP', w / 2, 442);
+      ctx.fillStyle = '#ef4444';
+      ctx.font = 'bold 18px sans-serif';
+      ctx.fillText('NO ONE IS DRIVING THIS TRAIN', w / 2, 476);
+    });
+
+    // 4. Tunnel vs Backrooms Window
+    const texTunnelWindow = makeCanvasTexture(512, 256, (ctx, w, h) => {
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#070a10');
+      grad.addColorStop(0.5, '#111827');
+      grad.addColorStop(1, '#05070b');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = 'rgba(100,116,139,0.22)';
+      ctx.lineWidth = 4;
+      for (let y = 50; y < h; y += 38) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(148,163,184,0.12)';
+      for (let x = 20; x < w; x += 128) {
+        ctx.fillRect(x, 0, 14, h);
+      }
+    });
+    texTunnelWindow.wrapS = THREE.RepeatWrapping;
+    texTunnelWindow.wrapT = THREE.ClampToEdgeWrapping;
+
+    const texBackroomsWindow = makeCanvasTexture(512, 256, (ctx, w, h) => {
+      ctx.fillStyle = '#c8be64';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#9e9548';
+      ctx.fillRect(0, 0, w, 52);
+      ctx.fillStyle = '#fef9c3';
+      for (let x = 32; x < w; x += 128) {
+        ctx.fillRect(x, 12, 74, 24);
+      }
+      ctx.strokeStyle = 'rgba(110, 98, 30, 0.35)';
+      ctx.lineWidth = 6;
+      for (let x = 0; x < w; x += 32) {
+        ctx.beginPath();
+        ctx.moveTo(x, 52);
+        ctx.lineTo(x, h - 42);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#5c5420';
+      ctx.fillRect(110, 74, 72, 140);
+      ctx.fillStyle = '#3d3712';
+      ctx.fillRect(128, 88, 36, 126);
+      ctx.fillStyle = '#5c5420';
+      ctx.fillRect(350, 74, 86, 140);
+      ctx.fillStyle = '#2d280c';
+      ctx.fillRect(374, 90, 38, 124);
+      ctx.fillStyle = '#73652e';
+      ctx.fillRect(0, h - 42, w, 42);
+    });
+    texBackroomsWindow.wrapS = THREE.RepeatWrapping;
+    texBackroomsWindow.wrapT = THREE.ClampToEdgeWrapping;
+
+    // 5. Car Number Plate
+    const texCarNumNormal = makeCanvasTexture(256, 96, (ctx, w, h) => {
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#005eb8';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(4, 4, w - 8, h - 8);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 48px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('1108', w / 2, 65);
+    });
+
+    const texCarNumWrong = makeCanvasTexture(256, 96, (ctx, w, h) => {
+      ctx.fillStyle = '#1f0707';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(4, 4, w - 8, h - 8);
+      ctx.fillStyle = '#ef4444';
+      ctx.font = 'bold 44px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('莫有站', w / 2, 63);
+    });
+
+    // Station Platform Sign (Ending)
+    const texStationSign = makeCanvasTexture(512, 160, (ctx, w, h) => {
+      ctx.fillStyle = '#0070bd';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 48px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('BL15 忠孝復興', w / 2, 74);
+      ctx.font = 'bold 28px sans-serif';
+      ctx.fillText('Zhongxiao Fuxing', w / 2, 124);
+    });
+
+    // ==================== THREE.JS SCENE SETUP ====================
+    const canvas = document.getElementById('three-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = false;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x06080c);
+    scene.fog = new THREE.FogExp2(0x0b0e14, 0.032);
+
+    const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.08, 60);
+
+    const cabinGroup = new THREE.Group();
+    scene.add(cabinGroup);
+
+    // Lights
+    const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.65);
+    scene.add(ambientLight);
+
+    const ceilingLights = [];
+    const fixtureMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+
+    for (let z = -7.5; z <= 7.5; z += 3.75) {
+      const pt = new THREE.PointLight(0xf8fafc, 0.65, 11, 1.5);
+      pt.position.set(0, 2.22, z);
+      cabinGroup.add(pt);
+      ceilingLights.push(pt);
+
+      [-0.52, 0.52].forEach((lx) => {
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.04, 2.8), fixtureMat);
+        strip.position.set(lx, 2.41, z);
+        cabinGroup.add(strip);
+      });
+    }
+
+    // Shared Materials
+    const matFloor = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.72, metalness: 0.08 });
+    const matCeiling = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6, metalness: 0.05 });
+    const matWall = new THREE.MeshStandardMaterial({ color: 0xdbe3ec, roughness: 0.5, metalness: 0.12 });
+    const matMetal = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.25, metalness: 0.85 });
+    const matSeatBlue = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.45, metalness: 0.05 });
+    const matSeatNavy = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.42, metalness: 0.08 });
+    const matDoor = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.35, metalness: 0.35 });
+    const matDarkTrim = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.2 });
+
+    // Floor & Ceiling
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.12, 19.4), matFloor);
+    floor.position.set(0, -0.06, 0);
+    cabinGroup.add(floor);
+
+    const matYellowStrip = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+    [-4.8, 0, 4.8].forEach((dz) => {
+      [-1.32, 1.32].forEach((dx) => {
+        const s = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.006, 1.55), matYellowStrip);
+        s.position.set(dx, 0.004, dz);
+        cabinGroup.add(s);
+      });
+    });
+
+    const ceiling = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.12, 19.4), matCeiling);
+    ceiling.position.set(0, 2.48, 0);
+    cabinGroup.add(ceiling);
+
+    // Interactive Registry (every one of the 10 anomaly slots can be anomalous OR normal in any given run!)
+    const interactables = [];
+    function registerInteractable(mesh, slotId) {
+      mesh.userData.slotId = slotId;
+      interactables.push(mesh);
+    }
+
+    // Side walls + Windows + Sliding Doors
+    const slidingDoorPairs = [];
+    let anomalyWindowMat = null;
+    const normalWindowMats = [];
+    let doorStickerMat = null;
+    let routeMapMat = null;
+
+    function buildSideWalls(side) {
+      const xWall = side * 1.5;
+      const wallSegments = [
+        { z: -7.5, len: 3.8 },
+        { z: -2.4, len: 3.2 },
+        { z: 2.4, len: 3.2 },
+        { z: 7.5, len: 3.8 }
+      ];
+
+      wallSegments.forEach((seg, idx) => {
+        const lower = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.0, seg.len), matWall);
+        lower.position.set(xWall, 0.5, seg.z);
+        cabinGroup.add(lower);
+
+        const upper = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.55, seg.len), matWall);
+        upper.position.set(xWall, 2.18, seg.z);
+        cabinGroup.add(upper);
+
+        const isAnomalyWin = (side === 1 && idx === 1);
+        const winMat = new THREE.MeshBasicMaterial({
+          map: texTunnelWindow.clone(),
+          side: THREE.DoubleSide
+        });
+        winMat.map.needsUpdate = true;
+        if (isAnomalyWin) {
+          anomalyWindowMat = winMat;
+        } else {
+          normalWindowMats.push(winMat);
+        }
+
+        const winMesh = new THREE.Mesh(new THREE.PlaneGeometry(seg.len - 0.16, 0.92), winMat);
+        winMesh.position.set(xWall - side * 0.04, 1.45, seg.z);
+        winMesh.rotation.y = side === 1 ? -Math.PI / 2 : Math.PI / 2;
+        cabinGroup.add(winMesh);
+
+        const sill = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, seg.len), matDarkTrim);
+        sill.position.set(xWall - side * 0.02, 0.99, seg.z);
+        cabinGroup.add(sill);
+
+        if (isAnomalyWin) {
+          registerInteractable(winMesh, 'window');
+        }
+      });
+
+      [-4.8, 0, 4.8].forEach((dz, dIdx) => {
+        const doorHeader = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.45, 1.65), matWall);
+        doorHeader.position.set(xWall, 2.22, dz);
+        cabinGroup.add(doorHeader);
+
+        const leafA = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.0, 0.78), matDoor);
+        leafA.position.set(xWall, 1.0, dz - 0.4);
+        const leafB = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.0, 0.78), matDoor);
+        leafB.position.set(xWall, 1.0, dz + 0.4);
+
+        [leafA, leafB].forEach((leaf) => {
+          const dGlass = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.42, 0.78),
+            new THREE.MeshBasicMaterial({ color: 0x0f172a, side: THREE.DoubleSide })
+          );
+          dGlass.position.set(-side * 0.045, 0.35, 0);
+          dGlass.rotation.y = side === 1 ? -Math.PI / 2 : Math.PI / 2;
+          leaf.add(dGlass);
+          cabinGroup.add(leaf);
+        });
+
+        slidingDoorPairs.push({ side, leafA, leafB, baseZ: dz });
+
+        // Slot 7: Door Safety Sticker (Middle-left door)
+        if (side === -1 && dIdx === 1) {
+          doorStickerMat = new THREE.MeshBasicMaterial({ map: texDoorStickerNormal });
+          const sticker = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.28), doorStickerMat);
+          sticker.position.set(xWall - side * 0.06, 1.32, dz - 0.55);
+          sticker.rotation.y = Math.PI / 2;
+          cabinGroup.add(sticker);
+          registerInteractable(sticker, 'sticker');
+        }
+
+        // Slot 6: Overhead Route Map (Above middle-right door)
+        if (side === 1 && dIdx === 1) {
+          routeMapMat = new THREE.MeshBasicMaterial({ map: texRouteMapNormal });
+          const routeMap = new THREE.Mesh(new THREE.PlaneGeometry(1.48, 0.30), routeMapMat);
+          routeMap.position.set(xWall - 0.08, 2.18, dz);
+          routeMap.rotation.y = -Math.PI / 2;
+          cabinGroup.add(routeMap);
+          registerInteractable(routeMap, 'routemap');
+        }
+      });
+    }
+
+    buildSideWalls(-1);
+    buildSideWalls(1);
+
+    // End Bulkheads & Inter-Car Connecting Doors
+    function buildEndWall(zPos) {
+      const dir = zPos < 0 ? 1 : -1;
+      const leftPanel = new THREE.Mesh(new THREE.BoxGeometry(1.05, 2.45, 0.14), matWall);
+      leftPanel.position.set(-0.98, 1.22, zPos);
+      cabinGroup.add(leftPanel);
+
+      const rightPanel = new THREE.Mesh(new THREE.BoxGeometry(1.05, 2.45, 0.14), matWall);
+      rightPanel.position.set(0.98, 1.22, zPos);
+      cabinGroup.add(rightPanel);
+
+      const topPanel = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.5, 0.14), matWall);
+      topPanel.position.set(0, 2.2, zPos);
+      cabinGroup.add(topPanel);
+
+      const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(0.96, 1.98, 0.08), matDarkTrim);
+      doorFrame.position.set(0, 0.99, zPos);
+      cabinGroup.add(doorFrame);
+
+      const glassPane = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.76, 1.4),
+        new THREE.MeshBasicMaterial({ color: 0x090d14, transparent: true, opacity: 0.72, side: THREE.DoubleSide })
+      );
+      glassPane.position.set(0, 1.15, zPos + dir * 0.05);
+      cabinGroup.add(glassPane);
+    }
+    buildEndWall(-9.5);
+    buildEndWall(9.5);
+
+    // ==================== SEATING (NORMAL + PRIORITY SLOTS) ====================
+    const priorityMeshesFront = [];
+    const priorityMeshesBack = [];
+
+    function buildBench(side, zCenter, length, isPriority, slotId, meshBucket) {
+      const xSeat = side * 1.18;
+      const seatMat = isPriority ? matSeatNavy.clone() : matSeatBlue;
+
+      const seatBase = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.42, length), matWall);
+      seatBase.position.set(xSeat, 0.21, zCenter);
+      cabinGroup.add(seatBase);
+
+      const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.08, length - 0.04), seatMat);
+      cushion.position.set(xSeat - side * 0.02, 0.44, zCenter);
+      cabinGroup.add(cushion);
+
+      const backrest = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.56, length - 0.04), seatMat);
+      backrest.position.set(xSeat + side * 0.22, 0.74, zCenter);
+      cabinGroup.add(backrest);
+
+      if (meshBucket) meshBucket.push(cushion, backrest);
+      if (slotId) {
+        registerInteractable(cushion, slotId);
+        registerInteractable(backrest, slotId);
+      }
+    }
+
+    // Left benches
+    buildBench(-1, -7.4, 2.7, true, 'priority', priorityMeshesFront); // Slot 2: Crimson Priority
+    buildBench(-1, -2.4, 2.8, false, null, null);
+    buildBench(-1, 2.4, 2.8, false, null, null);
+    buildBench(-1, 7.4, 2.7, true, null, null);
+
+    // Right benches
+    buildBench(1, -7.4, 2.7, true, null, null);
+    buildBench(1, -2.4, 2.8, false, null, null);
+    buildBench(1, 2.4, 2.8, false, null, null);
+    buildBench(1, 7.4, 2.7, true, 'back_priority', priorityMeshesBack); // Slot 10: Unseen Rear Priority
+
+    // ==================== POLES & HANGING HAND STRAPS ====================
+    [-4.8, 0, 4.8].forEach((pz) => {
+      const centerPole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 2.45, 10), matMetal);
+      centerPole.position.set(0, 1.22, pz);
+      cabinGroup.add(centerPole);
+    });
+
+    [-0.78, 0.78].forEach((rx) => {
+      const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 17.8, 8), matMetal);
+      rail.rotation.x = Math.PI / 2;
+      rail.position.set(rx, 2.08, 0);
+      cabinGroup.add(rail);
+    });
+
+    const handStraps = [];
+    const anomalyStrapCluster = [];
+    const strapMatNormal = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.5 });
+    const strapMatAnomaly = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4 });
+
+    [-0.78, 0.78].forEach((rx) => {
+      for (let z = -7.6; z <= 7.6; z += 1.25) {
+        const pivot = new THREE.Group();
+        pivot.position.set(rx, 2.08, z);
+
+        const cord = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.24, 0.012), matDarkTrim);
+        cord.position.set(0, -0.12, 0);
+        pivot.add(cord);
+
+        const isCluster = (rx > 0 && z >= 1.0 && z <= 4.0);
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(0.065, 0.014, 8, 16),
+          isCluster ? strapMatNormal.clone() : strapMatNormal
+        );
+        ring.position.set(0, -0.29, 0);
+        pivot.add(ring);
+
+        cabinGroup.add(pivot);
+        if (isCluster) {
+          anomalyStrapCluster.push({ pivot, ring });
+        } else {
+          handStraps.push(pivot);
+        }
+      }
+    });
+
+    // Slot 8: Clickable hitbox around the anomaly hand-strap cluster
+    const strapsHitbox = new THREE.Mesh(
+      new THREE.BoxGeometry(0.55, 0.55, 3.3),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    strapsHitbox.position.set(0.65, 1.85, 2.5);
+    cabinGroup.add(strapsHitbox);
+    registerInteractable(strapsHitbox, 'straps');
+
+    // ==================== REMAINING ANOMALY SIGN / OBJECT SLOTS ====================
+
+    // Slot 1: Eating / Drinking Sign (Right wall, middle)
+    const drinkSignMat = new THREE.MeshBasicMaterial({ map: texDrinkNormal });
+    const drinkSignMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 0.48), drinkSignMat);
+    drinkSignMesh.position.set(1.42, 1.56, 0.98);
+    drinkSignMesh.rotation.y = -Math.PI / 2;
+    cabinGroup.add(drinkSignMesh);
+    registerInteractable(drinkSignMesh, 'drink');
+
+    // Slot 2: Front-Left Priority Seat Sign
+    const prioritySignMat = new THREE.MeshBasicMaterial({ map: texPriorityNormal });
+    const prioritySignMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 0.56), prioritySignMat);
+    prioritySignMesh.position.set(-1.42, 1.48, -7.4);
+    prioritySignMesh.rotation.y = Math.PI / 2;
+    cabinGroup.add(prioritySignMesh);
+    registerInteractable(prioritySignMesh, 'priority');
+
+    // Slot 10: Rear-Right Priority Seat Sign
+    const backPrioritySignMat = new THREE.MeshBasicMaterial({ map: texPriorityNormal });
+    const backPrioritySignMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 0.56), backPrioritySignMat);
+    backPrioritySignMesh.position.set(1.42, 1.48, 7.4);
+    backPrioritySignMesh.rotation.y = -Math.PI / 2;
+    cabinGroup.add(backPrioritySignMesh);
+    registerInteractable(backPrioritySignMesh, 'back_priority');
+
+    // Slot 3: LED Door Marquee (Above front-left door)
+    const marqueeMat = new THREE.MeshBasicMaterial({ map: texMarqueeNormal });
+    const marqueeMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 0.25), marqueeMat);
+    marqueeMesh.position.set(-1.41, 2.18, -4.8);
+    marqueeMesh.rotation.y = Math.PI / 2;
+    cabinGroup.add(marqueeMesh);
+    registerInteractable(marqueeMesh, 'marquee');
+
+    // Slot 9: Emergency Intercom (Back-left wall beside rear door)
+    const intercomMat = new THREE.MeshBasicMaterial({ map: texIntercomNormal });
+    const intercomMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.45), intercomMat);
+    intercomMesh.position.set(-1.42, 1.38, 5.75);
+    intercomMesh.rotation.y = Math.PI / 2;
+    cabinGroup.add(intercomMesh);
+    registerInteractable(intercomMesh, 'intercom');
+
+    // Slot 5: Inter-Car Door Stalker Silhouette + Car Number Plate
+    const carNumMat = new THREE.MeshBasicMaterial({ map: texCarNumNormal });
+    const carNumMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.17), carNumMat);
+    carNumMesh.position.set(0, 2.15, -9.41);
+    cabinGroup.add(carNumMesh);
+    registerInteractable(carNumMesh, 'silhouette');
+
+    const silhouetteGroup = new THREE.Group();
+    const matShadow = new THREE.MeshBasicMaterial({ color: 0x020203 });
+    const sBody = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 1.35, 10), matShadow);
+    sBody.position.y = 0.72;
+    const sHead = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), matShadow);
+    sHead.position.y = 1.58;
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xf1f5f9 });
+    const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.019, 8, 8), eyeMat);
+    eyeL.position.set(-0.055, 1.6, 0.14);
+    const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.019, 8, 8), eyeMat);
+    eyeR.position.set(0.055, 1.6, 0.14);
+    silhouetteGroup.add(sBody, sHead, eyeL, eyeR);
+    silhouetteGroup.position.set(0, 0, -11.0);
+    silhouetteGroup.visible = false;
+    cabinGroup.add(silhouetteGroup);
+
+    const silhouetteHitbox = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.88, 1.75),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    silhouetteHitbox.position.set(0, 1.05, -9.38);
+    cabinGroup.add(silhouetteHitbox);
+    registerInteractable(silhouetteHitbox, 'silhouette');
+
+    // ==================== STYLIZED COMMUTERS (INTRO & ENDING) ====================
+    const passengersGroup = new THREE.Group();
+    cabinGroup.add(passengersGroup);
+
+    function createCommuter(x, z, seated, coatColor, facingY) {
+      const g = new THREE.Group();
+      const coatMat = new THREE.MeshStandardMaterial({ color: coatColor, roughness: 0.75 });
+      const headMat = new THREE.MeshStandardMaterial({ color: 0xe5c1a1, roughness: 0.7 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
+
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.36, seated ? 0.52 : 0.62, 0.22), coatMat);
+      torso.position.y = seated ? 0.78 : 1.15;
+      g.add(torso);
+
+      const legs = new THREE.Mesh(
+        new THREE.BoxGeometry(0.32, seated ? 0.44 : 0.82, seated ? 0.44 : 0.22),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 })
+      );
+      legs.position.set(0, seated ? 0.32 : 0.42, seated ? 0.14 : 0);
+      g.add(legs);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.125, 10, 10), headMat);
+      head.position.y = seated ? 1.18 : 1.6;
+      g.add(head);
+
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.132, 10, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), hairMat);
+      hair.position.y = seated ? 1.2 : 1.62;
+      g.add(hair);
+
+      g.position.set(x, 0, z);
+      g.rotation.y = facingY;
+      passengersGroup.add(g);
+      return g;
+    }
+
+    const commuters = [
+      createCommuter(-1.12, -2.8, true, 0x334155, Math.PI / 2),
+      createCommuter(-1.12, 1.9, true, 0x475569, Math.PI / 2),
+      createCommuter(1.12, -2.0, true, 0x1e40af, -Math.PI / 2),
+      createCommuter(1.12, 2.8, true, 0x64748b, -Math.PI / 2),
+      createCommuter(1.12, -7.0, true, 0x374151, -Math.PI / 2),
+      createCommuter(-0.42, -0.3, false, 0x4b5563, 0.4),
+      createCommuter(0.45, 4.4, false, 0x1f2937, -2.5)
+    ];
+
+    // ==================== STATION PLATFORM (ENDING) ====================
+    const stationGroup = new THREE.Group();
+    stationGroup.visible = false;
+    scene.add(stationGroup);
+
+    const platFloor = new THREE.Mesh(
+      new THREE.BoxGeometry(6, 0.12, 22),
+      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6 })
+    );
+    platFloor.position.set(-4.6, -0.06, 0);
+    stationGroup.add(platFloor);
+
+    const platWall = new THREE.Mesh(
+      new THREE.BoxGeometry(0.2, 3.2, 22),
+      new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.5 })
+    );
+    platWall.position.set(-6.5, 1.5, 0);
+    stationGroup.add(platWall);
+
+    const platSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.6, 0.8),
+      new THREE.MeshBasicMaterial({ map: texStationSign })
+    );
+    platSign.position.set(-6.35, 1.75, -1.2);
+    platSign.rotation.y = Math.PI / 2;
+    stationGroup.add(platSign);
+
+    const platLight = new THREE.PointLight(0xffffff, 1.2, 14);
+    platLight.position.set(-4.0, 2.5, 0);
+    stationGroup.add(platLight);
+
+    // ==================== GAME STATE & 10-ANOMALY POOL ====================
+    const ALL_ANOMALIES = [
+      'drink',
+      'priority',
+      'marquee',
+      'window',
+      'silhouette',
+      'routemap',
+      'sticker',
+      'straps',
+      'intercom',
+      'back_priority'
+    ];
+    const ANOMALIES_PER_RUN = 5;
+    const SILHOUETTE_STAGES_Z = [-11.0, -10.35, -9.92, -9.62];
+
+    const state = {
+      phase: 'title', // title | intro | blackout | playing | ending
+      runCount: 0,
+      activeAnomalies: new Set(),
+      fixed: new Set(),
+      strikes: 0,
+      totalFalseFlags: 0,
+      startTime: 0,
+      yaw: -Math.PI / 2,
+      pitch: 0,
+      pos: new THREE.Vector3(1.02, 1.18, 2.2),
+      trainSpeed: 1.0,
+      doorOpenProgress: 0,
+      zoomed: false,
+      rightMouseDown: false,
+      zoomToggled: false,
+      silhouetteStage: 0,
+      lookAwayTimer: 0,
+      paTimer: 0,
+      fixBlackoutActive: false,
+      keys: { w: false, a: false, s: false, d: false, q: false, e: false },
+      dpad: { forward: false, backward: false, left: false, right: false },
+      isDragging: false,
+      dragMoved: false,
+      lastPointerX: 0,
+      lastPointerY: 0,
+      hoveredSlotId: null,
+      timers: []
+    };
+
+    function pickRunAnomalies() {
+      state.activeAnomalies.clear();
+      const pool = [...ALL_ANOMALIES];
+
+      // Fisher-Yates shuffle
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+
+      if (state.runCount === 1) {
+        // First ride always showcases the two signature anomalies + 3 random others
+        state.activeAnomalies.add('drink');
+        state.activeAnomalies.add('priority');
+        for (const id of pool) {
+          if (state.activeAnomalies.size >= ANOMALIES_PER_RUN) break;
+          state.activeAnomalies.add(id);
+        }
+      } else {
+        // Every replay deals a pure random 5-of-10 set
+        for (let i = 0; i < ANOMALIES_PER_RUN; i++) {
+          state.activeAnomalies.add(pool[i]);
+        }
+      }
+    }
+
+    function isSlotCurrentlyWrong(slotId) {
+      return state.phase === 'playing' && state.activeAnomalies.has(slotId) && !state.fixed.has(slotId);
+    }
+
+    // ==================== VISUAL STATE SYNC ====================
+    function applyAnomalyVisuals() {
+      const isLiminal = (state.phase === 'playing');
+
+      // 1. Drink Sign
+      drinkSignMat.map = isSlotCurrentlyWrong('drink') ? texDrinkWrong : texDrinkNormal;
+      drinkSignMat.needsUpdate = true;
+
+      // 2. Front-Left Priority Seats & Sign
+      const prioWrong = isSlotCurrentlyWrong('priority');
+      prioritySignMat.map = prioWrong ? texPriorityWrong : texPriorityNormal;
+      prioritySignMat.needsUpdate = true;
+      priorityMeshesFront.forEach((m) => {
+        m.material.color.setHex(prioWrong ? 0xb91c1c : 0x1e3a8a);
+      });
+
+      // 3. LED Marquee
+      marqueeMat.map = isSlotCurrentlyWrong('marquee') ? texMarqueeWrong : texMarqueeNormal;
+      marqueeMat.needsUpdate = true;
+
+      // 4. Backrooms Window
+      if (anomalyWindowMat) {
+        anomalyWindowMat.map = isSlotCurrentlyWrong('window') ? texBackroomsWindow : texTunnelWindow;
+        anomalyWindowMat.needsUpdate = true;
+      }
+
+      // 5. Silhouette Stalker & Car Number
+      const silWrong = isSlotCurrentlyWrong('silhouette');
+      silhouetteGroup.visible = silWrong;
+      silhouetteGroup.position.z = SILHOUETTE_STAGES_Z[state.silhouetteStage] || -11.0;
+      carNumMat.map = silWrong ? texCarNumWrong : texCarNumNormal;
+      carNumMat.needsUpdate = true;
+
+      // 6. Overhead Route Map
+      if (routeMapMat) {
+        routeMapMat.map = isSlotCurrentlyWrong('routemap') ? texRouteMapWrong : texRouteMapNormal;
+        routeMapMat.needsUpdate = true;
+      }
+
+      // 7. Door Warning Sticker
+      if (doorStickerMat) {
+        doorStickerMat.map = isSlotCurrentlyWrong('sticker') ? texDoorStickerWrong : texDoorStickerNormal;
+        doorStickerMat.needsUpdate = true;
+      }
+
+      // 8. Hanging Straps Cluster
+      const strapsWrong = isSlotCurrentlyWrong('straps');
+      anomalyStrapCluster.forEach(({ ring }) => {
+        ring.material.color.setHex(strapsWrong ? 0xef4444 : 0xe2e8f0);
+      });
+
+      // 9. Emergency Intercom
+      intercomMat.map = isSlotCurrentlyWrong('intercom') ? texIntercomWrong : texIntercomNormal;
+      intercomMat.needsUpdate = true;
+
+      // 10. Rear-Right Priority Seats & Sign
+      const backPrioWrong = isSlotCurrentlyWrong('back_priority');
+      backPrioritySignMat.map = backPrioWrong ? texBackPriorityWrong : texPriorityNormal;
+      backPrioritySignMat.needsUpdate = true;
+      priorityMeshesBack.forEach((m) => {
+        m.material.color.setHex(backPrioWrong ? 0x09090b : 0x1e3a8a);
+      });
+
+      // Lighting Mood
+      if (isLiminal) {
+        const progress = state.fixed.size / ANOMALIES_PER_RUN;
+        const liminalColor = new THREE.Color(0xdbe09a).lerp(new THREE.Color(0xf8fafc), progress * 0.65);
+        const baseIntensity = state.fixBlackoutActive ? 0.06 : (0.5 + progress * 0.14);
+        ceilingLights.forEach((l) => {
+          l.color.copy(liminalColor);
+          l.intensity = baseIntensity;
+        });
+        fixtureMat.color.copy(state.fixBlackoutActive ? new THREE.Color(0x1e293b) : liminalColor);
+        ambientLight.color.copy(liminalColor);
+        ambientLight.intensity = state.fixBlackoutActive ? 0.08 : (0.48 + progress * 0.14);
+        scene.fog.density = 0.055 - progress * 0.02;
+        document.getElementById('vignette').classList.add('liminal');
+      } else {
+        ceilingLights.forEach((l) => {
+          l.color.setHex(0xf8fafc);
+          l.intensity = 0.72;
+        });
+        fixtureMat.color.setHex(0xf8fafc);
+        ambientLight.color.setHex(0xdbeafe);
+        ambientLight.intensity = 0.68;
+        scene.fog.density = 0.025;
+        document.getElementById('vignette').classList.remove('liminal');
+      }
+    }
+
+    // ==================== UI ELEMENTS & HELPERS ====================
+    const elTitle = document.getElementById('title-screen');
+    const elEnding = document.getElementById('ending-screen');
+    const elHelp = document.getElementById('help-modal');
+    const elHudStats = document.getElementById('hud-stats');
+    const elHudSpacer = document.getElementById('hud-spacer');
+    const elBtnHelp = document.getElementById('btn-help');
+    const elCrosshair = document.getElementById('crosshair');
+    const elInspectPrompt = document.getElementById('inspect-prompt');
+    const elTouchControls = document.getElementById('touch-controls');
+    const elActionControls = document.getElementById('action-controls');
+    const elBtnZoom = document.getElementById('btn-zoom');
+    const elTouchInspect = document.getElementById('btn-touch-inspect');
+    const elSubtitleBox = document.getElementById('subtitle-box');
+    const elSubtitleText = document.getElementById('subtitle-text');
+    const elToastBox = document.getElementById('toast-box');
+    const elToastText = document.getElementById('toast-text');
+    const elFlash = document.getElementById('flash-overlay');
+    const elVignette = document.getElementById('vignette');
+    const elEyelidTop = document.getElementById('eyelid-top');
+    const elEyelidBottom = document.getElementById('eyelid-bottom');
+
+    let toastTimeout = null;
+
+    function showToast(msg, variant = 'info') {
+      elToastText.textContent = msg;
+      elToastText.className = 'inline-block px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold shadow-xl backdrop-blur-md border ';
+      if (variant === 'success') {
+        elToastText.className += 'bg-emerald-950/90 border-emerald-400/60 text-emerald-200';
+      } else if (variant === 'error') {
+        elToastText.className += 'bg-rose-950/90 border-rose-500/70 text-rose-200';
+      } else {
+        elToastText.className += 'bg-slate-950/90 border-amber-400/60 text-amber-200';
+      }
+      elToastBox.classList.remove('hidden');
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        elToastBox.classList.add('hidden');
+      }, 3200);
+    }
+
+    function showSubtitle(text, durationMs = 0) {
+      if (!text) {
+        elSubtitleBox.classList.add('hidden');
+        return;
+      }
+      elSubtitleText.textContent = text;
+      elSubtitleBox.classList.remove('hidden');
+      if (durationMs > 0) {
+        schedule(() => {
+          if (elSubtitleText.textContent === text) elSubtitleBox.classList.add('hidden');
+        }, durationMs);
+      }
+    }
+
+    function flashScreen(color = '#000', opacity = 1, durationMs = 260) {
+      elFlash.style.background = color;
+      elFlash.style.opacity = String(opacity);
+      schedule(() => {
+        elFlash.style.opacity = '0';
+      }, durationMs);
+    }
+
+    function setEyelids(closedPercent) {
+      const offset = 102 * (1 - closedPercent / 100);
+      elEyelidTop.style.transform = `translateY(-${offset}%)`;
+      elEyelidBottom.style.transform = `translateY(${offset}%)`;
+    }
+
+    function updateZoomUI() {
+      const active = state.rightMouseDown || state.zoomToggled;
+      state.zoomed = active && state.phase === 'playing';
+      const t = I18N[lang];
+      elBtnZoom.textContent = state.zoomed ? t.zoomActiveBtn : t.zoomBtn;
+      if (state.zoomed) {
+        elBtnZoom.classList.add('border-amber-400', 'text-amber-300');
+        elCrosshair.classList.add('zoom-ring');
+        elVignette.classList.add('zoomed');
+      } else {
+        elBtnZoom.classList.remove('border-amber-400', 'text-amber-300');
+        elCrosshair.classList.remove('zoom-ring');
+        elVignette.classList.remove('zoomed');
+      }
+    }
+
+    function updateHud() {
+      document.getElementById('fixed-count').textContent = `${state.fixed.size} / ${ANOMALIES_PER_RUN}`;
+      const dots = document.getElementById('strike-dots').children;
+      for (let i = 0; i < 3; i++) {
+        dots[i].className = i < state.strikes
+          ? 'w-2 h-2 rounded-full bg-rose-500 border border-rose-300 shadow-[0_0_6px_rgba(244,63,94,0.9)]'
+          : 'w-2 h-2 rounded-full bg-slate-700 border border-slate-500';
+      }
+    }
+
+    function updateLanguageUI() {
+      const t = I18N[lang];
+      document.getElementById('btn-lang').textContent = t.langBtn;
+      document.getElementById('btn-mute').textContent = audio.muted ? t.audioOff : t.audioOn;
+      document.getElementById('title-heading').textContent = t.titleHeading;
+      document.getElementById('title-desc').textContent = t.titleDesc;
+      document.getElementById('hint-look').textContent = t.hintLook;
+      document.getElementById('hint-walk').textContent = t.hintWalk;
+      document.getElementById('hint-zoom').textContent = t.hintZoom;
+      document.getElementById('hint-rule').textContent = t.hintRule;
+      document.getElementById('btn-start').textContent = t.btnStart;
+      document.getElementById('label-fixed').textContent = t.labelFixed;
+      document.getElementById('label-strikes').textContent = t.labelStrikes;
+      document.getElementById('inspect-prompt').textContent = t.inspectPrompt;
+      document.getElementById('btn-touch-inspect').textContent = t.inspectBtn;
+      document.getElementById('help-title').textContent = t.helpTitle;
+      const ul = document.getElementById('help-list');
+      ul.innerHTML = t.helpItems.map((item) => `<li>${item}</li>`).join('');
+      document.getElementById('btn-resume-help').textContent = t.btnResume;
+      document.getElementById('ending-title').textContent = t.endingTitle;
+      document.getElementById('ending-desc').textContent = t.endingDesc;
+      document.getElementById('ending-replay-note').textContent = t.endingReplay;
+      document.getElementById('stat-time-label').textContent = t.statTime;
+      document.getElementById('stat-err-label').textContent = t.statErr;
+      document.getElementById('btn-restart').textContent = t.btnRestart;
+      updateZoomUI();
+    }
+
+    function clearAllTimers() {
+      state.timers.forEach((id) => clearTimeout(id));
+      state.timers = [];
+    }
+
+    function schedule(fn, ms) {
+      const id = setTimeout(fn, ms);
+      state.timers.push(id);
+      return id;
+    }
+
+    // ==================== GAME FLOW SEQUENCES ====================
+    function startGame() {
+      clearAllTimers();
+      audio.init();
+      audio.stopSpeech();
+      audio.setMode('normal');
+
+      state.runCount += 1;
+      state.phase = 'intro';
+      state.fixed.clear();
+      state.strikes = 0;
+      state.totalFalseFlags = 0;
+      state.doorOpenProgress = 0;
+      state.trainSpeed = 1.0;
+      state.rightMouseDown = false;
+      state.zoomToggled = false;
+      state.silhouetteStage = 0;
+      state.lookAwayTimer = 0;
+      state.paTimer = 9; // First eerie PA plays ~9s after entering liminal cabin
+      state.fixBlackoutActive = false;
+
+      pickRunAnomalies();
+
+      state.pos.set(0.95, 1.18, 2.2);
+      state.yaw = Math.PI * 0.42;
+      state.pitch = -0.02;
+
+      passengersGroup.visible = true;
+      stationGroup.visible = false;
+      applyAnomalyVisuals();
+      updateHud();
+      updateZoomUI();
+
+      elTitle.classList.add('hidden');
+      elEnding.classList.add('hidden');
+      elHelp.classList.add('hidden');
+      elHudStats.classList.add('hidden');
+      elHudSpacer.classList.remove('hidden');
+      elBtnHelp.classList.add('hidden');
+      elCrosshair.classList.add('hidden');
+      elInspectPrompt.classList.add('hidden');
+      elTouchControls.classList.add('hidden');
+      elActionControls.classList.add('hidden');
+
+      setEyelids(100);
+      schedule(() => setEyelids(35), 450);
+      schedule(() => setEyelids(95), 1100);
+      schedule(() => {
+        setEyelids(0);
+        showSubtitle(I18N[lang].subWake, 4000);
+      }, 1550);
+
+      schedule(() => {
+        state.phase = 'blackout';
+        showSubtitle(I18N[lang].subTunnel, 1900);
+        audio.playPowerCut();
+        audio.setMode('blackout');
+
+        flashScreen('#000000', 0.85, 120);
+        schedule(() => flashScreen('#000000', 0.95, 140), 220);
+        schedule(() => {
+          elFlash.style.background = '#000000';
+          elFlash.style.opacity = '1';
+          passengersGroup.visible = false;
+          state.pos.set(0, 1.62, 1.8);
+          state.yaw = 0;
+          state.pitch = -0.03;
+          state.phase = 'playing';
+          state.startTime = performance.now();
+          applyAnomalyVisuals();
+        }, 520);
+
+        schedule(() => {
+          elFlash.style.opacity = '0';
+          audio.setMode('liminal');
+          elHudStats.classList.remove('hidden');
+          elHudSpacer.classList.add('hidden');
+          elBtnHelp.classList.remove('hidden');
+          elCrosshair.classList.remove('hidden');
+          elTouchControls.classList.remove('hidden');
+          elActionControls.classList.remove('hidden');
+          showSubtitle(I18N[lang].subShift, 5800);
+        }, 2350);
+      }, 5600);
+    }
+
+    function triggerEnding() {
+      state.phase = 'ending';
+      state.rightMouseDown = false;
+      state.zoomToggled = false;
+      updateZoomUI();
+      audio.stopSpeech();
+
+      elCrosshair.classList.add('hidden');
+      elInspectPrompt.classList.add('hidden');
+      elTouchControls.classList.add('hidden');
+      elActionControls.classList.add('hidden');
+      elBtnHelp.classList.add('hidden');
+
+      showSubtitle(I18N[lang].subEnding, 5000);
+      audio.playPowerCut();
+      audio.setMode('blackout');
+
+      elFlash.style.background = '#000000';
+      elFlash.style.opacity = '1';
+
+      schedule(() => {
+        passengersGroup.visible = true;
+        stationGroup.visible = true;
+        state.trainSpeed = 0;
+        applyAnomalyVisuals();
+        state.pos.set(0.1, 1.62, -0.4);
+        state.yaw = Math.PI * 0.45;
+        state.pitch = 0;
+
+        elFlash.style.opacity = '0';
+        audio.setMode('station');
+        audio.playArrivalChime();
+      }, 1700);
+
+      schedule(() => {
+        const elapsedSec = Math.max(1, Math.round((performance.now() - state.startTime) / 1000));
+        const mins = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+        const secs = String(elapsedSec % 60).padStart(2, '0');
+        document.getElementById('stat-time-val').textContent = `${mins}:${secs}`;
+        document.getElementById('stat-err-val').textContent = String(state.totalFalseFlags);
+        elEnding.classList.remove('hidden');
+      }, 4800);
+    }
+
+    // ==================== RAYCASTING & INTERACTION ====================
+    const raycaster = new THREE.Raycaster();
+    const centerNDC = new THREE.Vector2(0, 0);
+
+    function checkAimTarget() {
+      if (state.phase !== 'playing' || !elHelp.classList.contains('hidden')) {
+        state.hoveredSlotId = null;
+        elCrosshair.classList.remove('active-target');
+        elInspectPrompt.classList.add('hidden');
+        return;
+      }
+
+      raycaster.setFromCamera(centerNDC, camera);
+      const hits = raycaster.intersectObjects(interactables, false);
+      let foundSlot = null;
+      const maxDist = state.zoomed ? 8.5 : 6.4;
+      for (let i = 0; i < hits.length; i++) {
+        if (hits[i].distance <= maxDist) {
+          foundSlot = hits[i].object.userData.slotId;
+          break;
+        }
+      }
+
+      state.hoveredSlotId = foundSlot;
+      if (foundSlot) {
+        elCrosshair.classList.add('active-target');
+        elInspectPrompt.classList.remove('hidden');
+      } else {
+        elCrosshair.classList.remove('active-target');
+        elInspectPrompt.classList.add('hidden');
+      }
+    }
+
+    function handleInspectAction() {
+      if (state.phase !== 'playing' || !state.hoveredSlotId) return;
+      const slotId = state.hoveredSlotId;
+
+      if (state.activeAnomalies.has(slotId)) {
+        if (state.fixed.has(slotId)) {
+          showToast(I18N[lang].toastAlreadyFixed, 'info');
+          return;
+        }
+
+        // Brief fluorescent blackout flicker on fix
+        state.fixed.add(slotId);
+        state.fixBlackoutActive = true;
+        audio.playFix();
+        elFlash.style.background = '#05070a';
+        elFlash.style.opacity = '0.92';
+        applyAnomalyVisuals();
+        updateHud();
+
+        schedule(() => {
+          state.fixBlackoutActive = false;
+          elFlash.style.opacity = '0';
+          applyAnomalyVisuals();
+          showToast(I18N[lang].fixedNames[slotId], 'success');
+        }, 420);
+
+        if (state.fixed.size >= ANOMALIES_PER_RUN) {
+          schedule(() => triggerEnding(), 1050);
+        }
+      } else {
+        // False flag on a normal cabin detail
+        state.strikes += 1;
+        state.totalFalseFlags += 1;
+        audio.playError();
+        flashScreen('#7f1d1d', 0.45, 220);
+
+        if (state.strikes >= 3) {
+          state.strikes = 0;
+          if (state.fixed.size > 0) {
+            const arr = Array.from(state.fixed);
+            state.fixed.delete(arr[arr.length - 1]);
+            applyAnomalyVisuals();
+          }
+          showToast(I18N[lang].toastReset, 'error');
+        } else {
+          showToast(I18N[lang].toastNormal, 'error');
+        }
+        updateHud();
+      }
+    }
+
+    // ==================== INPUT LISTENERS ====================
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 'w' || k === 'arrowup') state.keys.w = true;
+      if (k === 's' || k === 'arrowdown') state.keys.s = true;
+      if (k === 'a' || k === 'arrowleft') state.keys.a = true;
+      if (k === 'd' || k === 'arrowright') state.keys.d = true;
+      if (k === 'q') state.keys.q = true;
+      if (k === 'e') state.keys.e = true;
+      if (k === 'z' && !e.repeat && state.phase === 'playing') {
+        state.zoomToggled = !state.zoomToggled;
+        updateZoomUI();
+      }
+      if (k === ' ' || k === 'enter') {
+        if (state.phase === 'playing' && elHelp.classList.contains('hidden')) {
+          handleInspectAction();
+        }
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 'w' || k === 'arrowup') state.keys.w = false;
+      if (k === 's' || k === 'arrowdown') state.keys.s = false;
+      if (k === 'a' || k === 'arrowleft') state.keys.a = false;
+      if (k === 'd' || k === 'arrowright') state.keys.d = false;
+      if (k === 'q') state.keys.q = false;
+      if (k === 'e') state.keys.e = false;
+    });
+
+    // Right-click hold to zoom
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (state.phase !== 'playing' && state.phase !== 'intro') return;
+      if (e.button === 2) {
+        state.rightMouseDown = true;
+        updateZoomUI();
+        return;
+      }
+      state.isDragging = true;
+      state.dragMoved = false;
+      state.lastPointerX = e.clientX;
+      state.lastPointerY = e.clientY;
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!state.isDragging) return;
+      const dx = e.clientX - state.lastPointerX;
+      const dy = e.clientY - state.lastPointerY;
+      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) state.dragMoved = true;
+      state.lastPointerX = e.clientX;
+      state.lastPointerY = e.clientY;
+
+      const sens = state.zoomed ? 0.0022 : 0.0042;
+      state.yaw -= dx * sens;
+      state.pitch = Math.max(-0.95, Math.min(0.95, state.pitch - dy * (sens * 0.9)));
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (e.button === 2) {
+        state.rightMouseDown = false;
+        updateZoomUI();
+        return;
+      }
+      if (state.isDragging && !state.dragMoved && state.phase === 'playing') {
+        handleInspectAction();
+      }
+      state.isDragging = false;
+    });
+
+    // Touch D-pad
+    document.querySelectorAll('.dpad-btn').forEach((btn) => {
+      const dir = btn.getAttribute('data-move');
+      const press = (ev) => {
+        ev.preventDefault();
+        state.dpad[dir] = true;
+        btn.classList.add('pressed');
+      };
+      const release = (ev) => {
+        ev.preventDefault();
+        state.dpad[dir] = false;
+        btn.classList.remove('pressed');
+      };
+      btn.addEventListener('pointerdown', press);
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointerleave', release);
+      btn.addEventListener('pointercancel', release);
+    });
+
+    elTouchInspect.addEventListener('click', () => handleInspectAction());
+    elBtnZoom.addEventListener('click', () => {
+      if (state.phase !== 'playing') return;
+      state.zoomToggled = !state.zoomToggled;
+      updateZoomUI();
+    });
+
+    document.getElementById('btn-start').addEventListener('click', startGame);
+    document.getElementById('btn-restart').addEventListener('click', startGame);
+
+    document.getElementById('btn-lang').addEventListener('click', () => {
+      lang = lang === 'en' ? 'zh' : 'en';
+      updateLanguageUI();
+    });
+
+    document.getElementById('btn-mute').addEventListener('click', () => {
+      audio.init();
+      audio.setMuted(!audio.muted);
+      updateLanguageUI();
+    });
+
+    document.getElementById('btn-help').addEventListener('click', () => {
+      elHelp.classList.remove('hidden');
+    });
+    document.getElementById('btn-close-help').addEventListener('click', () => {
+      elHelp.classList.add('hidden');
+    });
+    document.getElementById('btn-resume-help').addEventListener('click', () => {
+      elHelp.classList.add('hidden');
+    });
+
+    function onResize() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+    window.addEventListener('resize', onResize);
+
+    // ==================== MAIN ANIMATION LOOP ====================
+    let lastTime = performance.now();
+    let animId = null;
+
+    function animate(now) {
+      animId = requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      const t = now * 0.001;
+
+      // 1. Scroll window textures
+      if (state.trainSpeed > 0.01) {
+        const scrollDelta = dt * 1.45 * state.trainSpeed;
+        normalWindowMats.forEach((m) => {
+          m.map.offset.x = (m.map.offset.x + scrollDelta) % 1;
+        });
+        if (anomalyWindowMat) {
+          const isBackrooms = isSlotCurrentlyWrong('window');
+          anomalyWindowMat.map.offset.x = (anomalyWindowMat.map.offset.x + scrollDelta * (isBackrooms ? 0.35 : 1.0)) % 1;
+        }
+      }
+
+      // 2. Train sway & hanging straps
+      const sway = state.trainSpeed > 0 ? Math.sin(t * 2.2) * 0.008 + Math.sin(t * 5.7) * 0.0025 : 0;
+      cabinGroup.rotation.z = sway;
+
+      handStraps.forEach((pivot, i) => {
+        pivot.rotation.z = state.trainSpeed > 0 ? Math.sin(t * 2.4 + i * 0.35) * 0.09 : 0;
+      });
+
+      const strapsWrong = isSlotCurrentlyWrong('straps');
+      anomalyStrapCluster.forEach(({ pivot }, i) => {
+        if (strapsWrong) {
+          // Defying gravity: frozen rigid sideways
+          pivot.rotation.z = 1.12;
+        } else {
+          pivot.rotation.z = state.trainSpeed > 0 ? Math.sin(t * 2.4 + i * 0.4) * 0.09 : 0;
+        }
+      });
+
+      // Commuters sway
+      if (passengersGroup.visible) {
+        commuters.forEach((c, idx) => {
+          c.rotation.z = Math.sin(t * 1.8 + idx) * 0.025 * state.trainSpeed;
+        });
+      }
+
+      // 3. Liminal Dread Cues (PA loop, flicker, and Look-Away Silhouette)
+      if (state.phase === 'playing' && !state.fixBlackoutActive) {
+        const flicker = Math.sin(t * 37) > 0.96 ? 0.25 : 1.0;
+        ceilingLights[1].intensity = (0.5 + (state.fixed.size / ANOMALIES_PER_RUN) * 0.14) * flicker;
+
+        // Periodic eerie detuned PA announcement
+        state.paTimer -= dt;
+        if (state.paTimer <= 0) {
+          state.paTimer = 24 + Math.random() * 10;
+          audio.playEeriePA(lang);
+          showSubtitle(I18N[lang].subPA, 4200);
+        }
+
+        // Look-Away Stalker Silhouette mechanic
+        if (isSlotCurrentlyWrong('silhouette') && state.silhouetteStage < SILHOUETTE_STAGES_Z.length - 1) {
+          const lookZ = -Math.cos(state.yaw); // -1 means looking straight toward front door (-Z)
+          if (lookZ > -0.25) {
+            state.lookAwayTimer += dt;
+            if (state.lookAwayTimer >= 4.2) {
+              state.lookAwayTimer = 0;
+              state.silhouetteStage += 1;
+              silhouetteGroup.position.z = SILHOUETTE_STAGES_Z[state.silhouetteStage];
+              audio.playGlassKnock();
+              if (state.silhouetteStage === SILHOUETTE_STAGES_Z.length - 1) {
+                showSubtitle(I18N[lang].subKnock, 3600);
+              }
+            }
+          } else {
+            state.lookAwayTimer = 0;
+          }
+        }
+      }
+
+      // 4. Smooth Inspection Zoom FOV lerp
+      const targetFov = state.zoomed ? 32 : 68;
+      if (Math.abs(camera.fov - targetFov) > 0.1) {
+        camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 12);
+        camera.updateProjectionMatrix();
+      }
+
+      // 5. Sliding doors animation at ending
+      if (state.phase === 'ending' && stationGroup.visible) {
+        state.doorOpenProgress = Math.min(1, state.doorOpenProgress + dt * 0.55);
+        slidingDoorPairs.forEach((pair) => {
+          if (pair.side === -1) {
+            const slide = state.doorOpenProgress * 0.68;
+            pair.leafA.position.z = pair.baseZ - 0.4 - slide;
+            pair.leafB.position.z = pair.baseZ + 0.4 + slide;
+          }
+        });
+      } else {
+        slidingDoorPairs.forEach((pair) => {
+          pair.leafA.position.z = pair.baseZ - 0.4;
+          pair.leafB.position.z = pair.baseZ + 0.4;
+        });
+      }
+
+      // 6. Camera & Movement
+      if (state.phase === 'title') {
+        camera.position.set(Math.sin(t * 0.25) * 0.2, 1.55, 4.2 + Math.cos(t * 0.2) * 1.4);
+        camera.lookAt(0, 1.38, -6);
+      } else {
+        if (state.phase === 'playing' && elHelp.classList.contains('hidden')) {
+          const turnSpeed = state.zoomed ? 0.9 : 1.6;
+          if (state.keys.q) state.yaw += dt * turnSpeed;
+          if (state.keys.e) state.yaw -= dt * turnSpeed;
+
+          const moveForward = (state.keys.w || state.dpad.forward ? 1 : 0) - (state.keys.s || state.dpad.backward ? 1 : 0);
+          const moveRight = (state.keys.d || state.dpad.right ? 1 : 0) - (state.keys.a || state.dpad.left ? 1 : 0);
+
+          if (moveForward !== 0 || moveRight !== 0) {
+            const speed = (state.zoomed ? 1.5 : 2.65) * dt;
+            const forwardVec = new THREE.Vector3(-Math.sin(state.yaw), 0, -Math.cos(state.yaw));
+            const rightVec = new THREE.Vector3(Math.cos(state.yaw), 0, -Math.sin(state.yaw));
+            const delta = new THREE.Vector3();
+            delta.addScaledVector(forwardVec, moveForward);
+            delta.addScaledVector(rightVec, moveRight);
+            delta.normalize().multiplyScalar(speed);
+
+            state.pos.x = Math.max(-0.76, Math.min(0.76, state.pos.x + delta.x));
+            state.pos.z = Math.max(-8.35, Math.min(8.35, state.pos.z + delta.z));
+          }
+        }
+
+        const bob = (state.phase === 'playing' && (state.keys.w || state.keys.s || state.keys.a || state.keys.d || state.dpad.forward || state.dpad.backward))
+          ? Math.sin(t * 9.5) * 0.028
+          : 0;
+
+        camera.position.set(state.pos.x, state.pos.y + bob, state.pos.z);
+        camera.rotation.order = 'YXZ';
+        camera.rotation.y = state.yaw;
+        camera.rotation.x = state.pitch;
+        camera.rotation.z = sway * 0.6;
+      }
+
+      checkAimTarget();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('load', () => {
+      updateLanguageUI();
+      updateHud();
+      onResize();
+      if (animId) cancelAnimationFrame(animId);
+      animId = requestAnimationFrame(animate);
+    });
+  })();
+  </script>
+</body>
+</html>

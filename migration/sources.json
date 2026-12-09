@@ -381,5 +381,13 @@
     "revision": "651c824d24279ba35215430b99c12dceb424140d",
     "live": "https://jollychubbystudio.com/optimistic-bob/",
     "mode": "single-html"
+  },
+  {
+    "id": "nowhere-stop",
+    "slug": "nowhere-stop",
+    "repo": "nowhere-stop",
+    "revision": "d9d3b985a5b93adc7f6fb5739a4021e3efed4515",
+    "live": "https://jollychubbystudio.com/nowhere-stop/",
+    "mode": "single-html"
   }
 ]
