@@ -1,0 +1,3669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Late Winter Plaza</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --paper: #ebe5d9;
+      --stone: #cfc7b8;
+      --ink: #1a1917;
+      --muted: #7a7368;
+      --amber: #d98c36;
+      --amber-bright: #f5b459;
+      --rust: #a33e2d;
+      --night-bg: #0a0c10;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--night-bg);
+      color: var(--paper);
+      font-family: Georgia, "Times New Roman", Times, serif;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* WebGL Fallback */
+    #webgl-fallback {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: #0b0d12;
+      color: var(--paper);
+      padding: 24px;
+      text-align: center;
+    }
+
+    #webgl-fallback.visible {
+      display: flex;
+    }
+
+    /* HUD Layer */
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+
+    #hud.visible {
+      opacity: 1;
+    }
+
+    #crosshair {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 6px;
+      height: 6px;
+      margin: -3px 0 0 -3px;
+      border-radius: 50%;
+      background: rgba(235, 229, 217, 0.58);
+      border: 1px solid rgba(20, 19, 17, 0.55);
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+
+    #crosshair.active {
+      transform: scale(1.75);
+      background: var(--amber-bright);
+    }
+
+    #prompt {
+      position: absolute;
+      top: calc(50% + 26px);
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: "Courier New", Courier, monospace;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--paper);
+      background: rgba(16, 15, 13, 0.8);
+      border: 1px solid rgba(235, 229, 217, 0.28);
+      border-radius: 4px;
+      padding: 6px 14px;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      white-space: nowrap;
+    }
+
+    #prompt.visible {
+      opacity: 1;
+    }
+
+    /* Hold Progress Ring (Radio Shutoff) */
+    #hold-ring-wrap {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 56px;
+      height: 56px;
+      margin: -28px 0 0 -28px;
+      opacity: 0;
+      transition: opacity 0.12s ease;
+    }
+
+    #hold-ring-wrap.visible {
+      opacity: 1;
+    }
+
+    #hold-ring-wrap svg {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+
+    #subtitle {
+      position: absolute;
+      bottom: 64px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: 680px;
+      width: 90%;
+      text-align: center;
+      font-size: 17px;
+      line-height: 1.5;
+      letter-spacing: 0.02em;
+      color: var(--paper);
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.92);
+      opacity: 0;
+      transition: opacity 0.45s ease;
+    }
+
+    #subtitle.visible {
+      opacity: 1;
+    }
+
+    #held-indicator {
+      position: absolute;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: "Courier New", Courier, monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--paper);
+      background: rgba(18, 17, 15, 0.8);
+      border: 1px solid rgba(217, 140, 54, 0.55);
+      border-radius: 4px;
+      padding: 5px 14px;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      white-space: nowrap;
+    }
+
+    #held-indicator.visible {
+      opacity: 1;
+    }
+
+    /* Keychain Light Status Pill */
+    #charm-status {
+      position: absolute;
+      bottom: 24px;
+      right: 24px;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--stone);
+      background: rgba(16, 15, 13, 0.72);
+      border: 1px solid rgba(235, 229, 217, 0.2);
+      border-radius: 4px;
+      padding: 6px 11px;
+      opacity: 0;
+      transition: opacity 0.35s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    #charm-status.visible {
+      opacity: 1;
+    }
+
+    #charm-status.lit {
+      color: var(--amber-bright);
+      border-color: rgba(245, 180, 89, 0.55);
+    }
+
+    /* Bottom-Left Sound Meter (dB Bar + Oscillating VU Needle) */
+    #sound-meter {
+      position: absolute;
+      bottom: 24px;
+      left: 24px;
+      width: 224px;
+      padding: 10px 14px;
+      background: rgba(16, 15, 13, 0.8);
+      border: 1px solid rgba(235, 229, 217, 0.24);
+      border-radius: 6px;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+
+    #sound-meter.visible {
+      opacity: 1;
+    }
+
+    .meter-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--stone);
+      margin-bottom: 6px;
+    }
+
+    .meter-vu {
+      position: relative;
+      width: 100%;
+      height: 22px;
+      border-bottom: 1px solid rgba(235, 229, 217, 0.22);
+      margin-bottom: 7px;
+      overflow: hidden;
+    }
+
+    .meter-arc {
+      position: absolute;
+      bottom: -24px;
+      left: 50%;
+      width: 120px;
+      height: 60px;
+      margin-left: -60px;
+      border: 1px dashed rgba(235, 229, 217, 0.28);
+      border-radius: 60px 60px 0 0;
+    }
+
+    #meter-needle {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      width: 2px;
+      height: 21px;
+      background: var(--amber-bright);
+      transform-origin: bottom center;
+      transform: rotate(-48deg);
+      transition: transform 0.08s linear;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 6px;
+      background: rgba(235, 229, 217, 0.14);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    #meter-fill {
+      height: 100%;
+      width: 14%;
+      background: var(--stone);
+      transition: width 0.08s linear, background-color 0.12s ease;
+    }
+
+    /* Controls Hint */
+    #controls-hint {
+      position: absolute;
+      top: 18px;
+      left: 22px;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(235, 229, 217, 0.52);
+      line-height: 1.75;
+    }
+
+    /* Optional Ritual Tracker Checklist */
+    #checklist {
+      position: absolute;
+      top: 22px;
+      right: 22px;
+      width: 274px;
+      background: rgba(235, 229, 217, 0.96);
+      color: var(--ink);
+      padding: 16px 18px;
+      border: 1px solid #b5ab98;
+      border-radius: 6px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      transform: translateY(-10px);
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    #checklist.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #checklist h3 {
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      font-family: "Courier New", Courier, monospace;
+      border-bottom: 1px solid rgba(26, 25, 23, 0.25);
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+    }
+
+    .check-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 13px;
+      padding: 5px 0;
+      border-bottom: 1px dotted rgba(26, 25, 23, 0.2);
+    }
+
+    .check-item.done {
+      color: var(--muted);
+      text-decoration: line-through;
+    }
+
+    .check-count {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Overlays */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+
+    .overlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Live-Rendered Atmospheric Title Screen */
+    #title-screen {
+      background: radial-gradient(circle at center, rgba(10, 12, 16, 0.36) 0%, rgba(7, 9, 13, 0.82) 100%);
+      text-align: center;
+    }
+
+    .title-frame {
+      max-width: 580px;
+      width: 100%;
+      padding: 38px 34px;
+      background: rgba(10, 12, 16, 0.56);
+      backdrop-filter: blur(4px);
+      border-top: 1px solid rgba(235, 229, 217, 0.35);
+      border-bottom: 1px solid rgba(235, 229, 217, 0.35);
+      border-radius: 6px;
+    }
+
+    .eyebrow {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 11px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 12px;
+    }
+
+    h1.main-title {
+      font-size: clamp(28px, 5vw, 44px);
+      font-weight: 400;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+      color: var(--paper);
+    }
+
+    .story-lead {
+      font-size: 15px;
+      line-height: 1.75;
+      color: var(--stone);
+      margin-bottom: 20px;
+    }
+
+    .controls-guide {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 11px;
+      letter-spacing: 0.09em;
+      color: rgba(235, 229, 217, 0.74);
+      line-height: 1.85;
+      margin-bottom: 26px;
+      padding: 12px 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(235, 229, 217, 0.12);
+      border-radius: 6px;
+    }
+
+    .btn-editorial {
+      display: inline-block;
+      background: var(--paper);
+      color: var(--ink);
+      border: 1px solid var(--paper);
+      border-radius: 4px;
+      padding: 12px 28px;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-editorial:hover {
+      background: transparent;
+      color: var(--paper);
+    }
+
+    .btn-secondary {
+      display: inline-block;
+      background: transparent;
+      color: var(--stone);
+      border: 1px solid rgba(235, 229, 217, 0.34);
+      border-radius: 4px;
+      padding: 9px 16px;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--amber);
+      color: var(--paper);
+    }
+
+    /* Plaque Inspection Overlay */
+    #plaque-overlay {
+      background: rgba(10, 11, 13, 0.84);
+    }
+
+    .plaque-slab {
+      max-width: 660px;
+      width: 100%;
+      background: #cfc7b6;
+      color: #201e1b;
+      padding: 28px 30px;
+      border: 2px solid #8a8172;
+      border-radius: 6px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .plaque-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(32, 30, 27, 0.25);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+
+    .plaque-header h2 {
+      font-size: 14px;
+      font-family: "Courier New", Courier, monospace;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .plaque-note {
+      font-size: 13px;
+      font-style: italic;
+      color: #4f4a42;
+      margin-bottom: 16px;
+    }
+
+    .plaque-panel {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 15px 18px;
+      margin-bottom: 12px;
+      background: #c3baa7;
+      border: 1px solid #968c7b;
+      border-radius: 4px;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .plaque-panel.peeled {
+      background: #dfd8ca;
+      border-color: #6f685c;
+    }
+
+    .plaque-panel.scraped {
+      animation: scrapeShake 0.35s ease;
+      border-color: var(--rust);
+    }
+
+    @keyframes scrapeShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-7px); }
+      50% { transform: translateX(7px); }
+      75% { transform: translateX(-4px); }
+    }
+
+    .panel-text {
+      font-size: 15px;
+      line-height: 1.5;
+      color: #1e1c19;
+    }
+
+    .panel-tag {
+      display: block;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #5d564c;
+      margin-bottom: 4px;
+    }
+
+    .btn-peel {
+      flex-shrink: 0;
+      background: #23211d;
+      color: var(--paper);
+      border: 1px solid #23211d;
+      border-radius: 4px;
+      padding: 8px 14px;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .btn-peel:hover {
+      background: var(--rust);
+      border-color: var(--rust);
+    }
+
+    .btn-peel:disabled {
+      opacity: 0.42;
+      cursor: default;
+      background: #5d564c;
+      border-color: #5d564c;
+    }
+
+    /* Pause Menu */
+    #pause-overlay {
+      background: rgba(10, 12, 16, 0.86);
+    }
+
+    .pause-box {
+      max-width: 440px;
+      width: 100%;
+      padding: 28px 26px;
+      background: rgba(15, 17, 22, 0.92);
+      border-top: 1px solid rgba(235, 229, 217, 0.3);
+      border-bottom: 1px solid rgba(235, 229, 217, 0.3);
+      border-radius: 6px;
+    }
+
+    .pause-box h2 {
+      text-align: center;
+      font-size: 20px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      font-weight: 400;
+      margin-bottom: 18px;
+    }
+
+    .pause-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .settings-group {
+      margin: 14px 0 8px;
+      padding: 12px 14px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(235, 229, 217, 0.12);
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--stone);
+    }
+
+    .setting-row input[type="range"] {
+      width: 130px;
+      accent-color: var(--amber);
+      cursor: pointer;
+    }
+
+    .btn-mini {
+      background: transparent;
+      color: var(--paper);
+      border: 1px solid rgba(235, 229, 217, 0.28);
+      border-radius: 4px;
+      padding: 4px 10px;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .btn-mini:hover {
+      border-color: var(--amber);
+      color: var(--amber-bright);
+    }
+
+    .debug-footer {
+      margin-top: 14px;
+      border-top: 1px solid rgba(235, 229, 217, 0.14);
+      padding-top: 10px;
+      text-align: center;
+    }
+
+    .debug-toggle {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-family: "Courier New", Courier, monospace;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      cursor: pointer;
+      padding: 4px 8px;
+    }
+
+    .debug-toggle:hover {
+      color: var(--stone);
+    }
+
+    #debug-tools {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    #debug-tools.open {
+      display: flex;
+    }
+
+    /* Dawn & Limbo Ending Overlays */
+    #dawn-overlay {
+      background: rgba(244, 236, 222, 0.94);
+      color: var(--ink);
+      text-align: center;
+    }
+
+    #dawn-overlay .btn-editorial {
+      background: var(--ink);
+      color: var(--paper);
+      border-color: var(--ink);
+    }
+
+    #dawn-overlay .btn-editorial:hover {
+      background: transparent;
+      color: var(--ink);
+    }
+
+    #limbo-overlay {
+      background: rgba(8, 8, 9, 0.88);
+      color: var(--paper);
+      text-align: center;
+    }
+
+    .end-box {
+      max-width: 500px;
+      width: 100%;
+      padding: 34px 26px;
+      border-top: 1px solid currentColor;
+      border-bottom: 1px solid currentColor;
+    }
+
+    .end-box h2 {
+      font-size: clamp(22px, 4vw, 32px);
+      font-weight: 400;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    .end-box p {
+      font-size: 15px;
+      line-height: 1.7;
+      margin-bottom: 20px;
+      opacity: 0.84;
+    }
+
+    .stats-strip {
+      display: flex;
+      justify-content: center;
+      gap: 28px;
+      margin-bottom: 24px;
+      padding: 12px 16px;
+      border-top: 1px solid rgba(26, 25, 23, 0.2);
+      border-bottom: 1px solid rgba(26, 25, 23, 0.2);
+      font-family: "Courier New", Courier, monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .stat-val {
+      display: block;
+      font-size: 18px;
+      font-weight: bold;
+      margin-top: 4px;
+      color: #6b4519;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- WebGL Fallback -->
+  <div id="webgl-fallback">
+    <div class="title-frame">
+      <div class="eyebrow">Graphics Unavailable</div>
+      <h1 class="main-title">Late Winter Plaza</h1>
+      <p class="story-lead">
+        This interactive 3D experience requires WebGL. Please enable hardware acceleration or open it in a modern WebGL-capable browser.
+      </p>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div id="controls-hint">
+      WASD : MOVE &nbsp;|&nbsp; SHIFT : BRISK WALK<br>
+      MOUSE : LOOK &nbsp;|&nbsp; E / CLICK : INTERACT<br>
+      F : KEYCHAIN LIGHT &nbsp;|&nbsp; ESC : PAUSE
+    </div>
+
+    <div id="crosshair"></div>
+    <div id="prompt">INTERACT</div>
+
+    <div id="hold-ring-wrap">
+      <svg viewBox="0 0 56 56">
+        <circle cx="28" cy="28" r="22" fill="none" stroke="rgba(235,229,217,0.22)" stroke-width="3" />
+        <circle id="hold-ring-arc" cx="28" cy="28" r="22" fill="none" stroke="#f5b459" stroke-width="3"
+                stroke-dasharray="138.23" stroke-dashoffset="138.23" />
+      </svg>
+    </div>
+
+    <div id="subtitle"></div>
+    <div id="held-indicator"></div>
+    <div id="charm-status">CHARM LIGHT [F]: OFF</div>
+
+    <div id="sound-meter">
+      <div class="meter-head">
+        <span>SIGNAL / dB</span>
+        <span id="meter-db">16 dB</span>
+      </div>
+      <div class="meter-vu">
+        <div class="meter-arc"></div>
+        <div id="meter-needle"></div>
+      </div>
+      <div class="meter-track">
+        <div id="meter-fill"></div>
+      </div>
+    </div>
+
+    <div id="checklist">
+      <h3>Ritual Tracker</h3>
+      <div class="check-item" id="chk-candles"><span>Light perimeter candles</span><span class="check-count" id="cnt-candles">0/5</span></div>
+      <div class="check-item" id="chk-plaque"><span>Peel false plaque lines</span><span class="check-count" id="cnt-plaque">0/2</span></div>
+      <div class="check-item" id="chk-frames"><span>Sort three old pictures</span><span class="check-count" id="cnt-frames">0/3</span></div>
+      <div class="check-item" id="chk-trash"><span>Clear plaza litter</span><span class="check-count" id="cnt-trash">0/5</span></div>
+      <div class="check-item" id="chk-radio"><span>Silence hidden broadcast</span><span class="check-count" id="cnt-radio">ACTIVE</span></div>
+      <div class="check-item" id="chk-central" style="border-bottom:none; margin-top:6px;"><span>Light central flame</span><span class="check-count" id="cnt-central">WAIT</span></div>
+    </div>
+  </div>
+
+  <!-- Live Atmospheric Title Screen -->
+  <div id="title-screen" class="overlay visible">
+    <div class="title-frame">
+      <div class="eyebrow">A Memorial Courtyard Experience</div>
+      <h1 class="main-title">Late Winter Plaza</h1>
+      <p class="story-lead">
+        You walked through the quiet memorial park with her earlier tonight.
+        Somewhere near the dark reflecting pool steps, her keychain slipped from her coat.
+        Step into the courtyard and retrieve it.
+      </p>
+      <div class="controls-guide">
+        WASD Move &nbsp;&bull;&nbsp; Mouse Look &nbsp;&bull;&nbsp; Shift Brisk Walk<br>
+        E / Click Interact &nbsp;&bull;&nbsp; F Keychain Light &nbsp;&bull;&nbsp; Esc Pause
+      </div>
+      <button id="btn-start" class="btn-editorial">Enter the Plaza</button>
+    </div>
+  </div>
+
+  <!-- Plaque Inspection Overlay -->
+  <div id="plaque-overlay" class="overlay">
+    <div class="plaque-slab">
+      <div class="plaque-header">
+        <h2>Memorial Inscription Slab</h2>
+        <button id="btn-close-plaque" class="btn-peel" style="background:#5d564c; border-color:#5d564c;">Close [Esc]</button>
+      </div>
+      <p class="plaque-note">
+        Three weathered panels sit recessed in the stone. Two are false vinyl overlays pasted over the true engraving. Peel away the lies.
+      </p>
+      <div id="plaque-panels"></div>
+    </div>
+  </div>
+
+  <!-- Pause Overlay -->
+  <div id="pause-overlay" class="overlay">
+    <div class="pause-box">
+      <h2>Paused</h2>
+      <div class="pause-actions">
+        <button id="btn-resume" class="btn-editorial">Resume</button>
+        <button id="btn-restart-pause" class="btn-secondary">Restart Plaza</button>
+      </div>
+
+      <div class="settings-group">
+        <div class="setting-row">
+          <span>Mouse Sensitivity</span>
+          <input id="opt-sens" type="range" min="0.4" max="2.2" step="0.1" value="1.0" />
+        </div>
+        <div class="setting-row">
+          <span>Master Volume</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <input id="opt-vol" type="range" min="0" max="1" step="0.05" value="0.85" style="width:94px;" />
+            <button id="btn-mute" class="btn-mini">Mute</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <span>Head Bob</span>
+          <button id="btn-headbob" class="btn-mini">ON</button>
+        </div>
+        <div class="setting-row">
+          <span>Ritual Tracker HUD</span>
+          <button id="btn-toggle-tracker" class="btn-mini">Minimalist</button>
+        </div>
+      </div>
+
+      <div class="debug-footer">
+        <button id="btn-debug-toggle" class="debug-toggle">Playtest / Debug &#9662;</button>
+        <div id="debug-tools">
+          <button id="btn-test-fog" class="btn-secondary">Trigger Fog Now</button>
+          <button id="btn-test-dawn" class="btn-secondary">Test Dawn Ending</button>
+          <button id="btn-test-limbo" class="btn-secondary">Test Limbo Collapse (00:00)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dawn Victory Overlay -->
+  <div id="dawn-overlay" class="overlay">
+    <div class="end-box">
+      <div class="eyebrow" style="color:#8b5d24;">Early Morning</div>
+      <h2>The Fog Has Lifted</h2>
+      <p>
+        Hours slipped away inside the quiet courtyard. Pale morning light warms the bronze ribbons and reflecting basin, and the keychain rests safely back in her hand.
+      </p>
+      <div class="stats-strip">
+        <div>Time Remaining<span id="stat-time" class="stat-val">00:00</span></div>
+        <div>Mistakes Made<span id="stat-mistakes" class="stat-val">0</span></div>
+      </div>
+      <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+        <button id="btn-play-again-dawn" class="btn-editorial">Play Again</button>
+        <button id="btn-exit-dawn" class="btn-secondary" style="color:var(--ink); border-color:rgba(26,25,23,0.4);">Exit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Limbo Failure Overlay -->
+  <div id="limbo-overlay" class="overlay">
+    <div class="end-box">
+      <div class="eyebrow" style="color:#a89f91;">00:00</div>
+      <h2>Consumed by Limbo</h2>
+      <p>
+        The candles went out at once. The courtyard folded inward, the split bronze bell pulled apart, and static claimed the rest of the night.
+      </p>
+      <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+        <button id="btn-play-again-limbo" class="btn-editorial">Play Again</button>
+        <button id="btn-exit-limbo" class="btn-secondary">Exit</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    'use strict';
+
+    /* =========================================================================
+       LATE WINTER PLAZA — Publish-Ready Single-File 3D Atmospheric Mystery
+       Three.js r128 + Procedural High-DPI Canvas Textures + Web Audio + GLSL
+       ========================================================================= */
+
+    (function initLateWinterPlaza() {
+      // ---------- WEBGL CAPABILITY CHECK ----------
+      let renderer;
+      try {
+        if (typeof THREE === 'undefined') throw new Error('Three.js failed to load.');
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      } catch (err) {
+        document.getElementById('webgl-fallback').classList.add('visible');
+        document.getElementById('title-screen').classList.remove('visible');
+        return;
+      }
+
+      const container = document.getElementById('canvas-container');
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      // ---------- SHARED CURVED-WORLD VERTEX SHADER UNIFORMS ----------
+      const worldCurveUniforms = {
+        uCurveStrength: { value: 0.0 },
+        uPlayerPos: { value: new THREE.Vector3(0, 0, 0) }
+      };
+
+      function applyCurvedWorld(material) {
+        material.onBeforeCompile = (shader) => {
+          shader.uniforms.uCurveStrength = worldCurveUniforms.uCurveStrength;
+          shader.uniforms.uPlayerPos = worldCurveUniforms.uPlayerPos;
+          shader.vertexShader =
+            'uniform float uCurveStrength;\nuniform vec3 uPlayerPos;\n' +
+            shader.vertexShader;
+          shader.vertexShader = shader.vertexShader.replace(
+            '#include <project_vertex>',
+            `
+            vec4 cwWorldPos = modelMatrix * vec4( transformed, 1.0 );
+            vec2 cwDelta = cwWorldPos.xz - uPlayerPos.xz;
+            cwWorldPos.y += uCurveStrength * dot( cwDelta, cwDelta );
+            vec4 mvPosition = viewMatrix * cwWorldPos;
+            gl_Position = projectionMatrix * mvPosition;
+            `
+          );
+        };
+        material.needsUpdate = true;
+        return material;
+      }
+
+      // ---------- PROCEDURAL HIGH-DPI TEXTURES ----------
+      function createStoneTexture(baseHex, grainHex, tileGrid = false) {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = baseHex;
+        ctx.fillRect(0, 0, 256, 256);
+
+        for (let i = 0; i < 4200; i++) {
+          const x = Math.random() * 256;
+          const y = Math.random() * 256;
+          const s = 1 + Math.random() * 2.4;
+          ctx.fillStyle = Math.random() > 0.5 ? grainHex : 'rgba(255,255,255,0.04)';
+          ctx.fillRect(x, y, s, s);
+        }
+
+        if (tileGrid) {
+          ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+          ctx.lineWidth = 2;
+          for (let i = 0; i <= 256; i += 64) {
+            ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
+          }
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      function createVerdigrisTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 256, 256);
+        g.addColorStop(0, '#3a665b');
+        g.addColorStop(0.5, '#2b4d46');
+        g.addColorStop(1, '#4d7a6c');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 256, 256);
+
+        for (let i = 0; i < 3200; i++) {
+          const x = Math.random() * 256;
+          const y = Math.random() * 256;
+          ctx.fillStyle = Math.random() > 0.45 ? 'rgba(116,174,154,0.12)' : 'rgba(25,36,33,0.18)';
+          ctx.fillRect(x, y, 2 + Math.random() * 4, 2 + Math.random() * 4);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      function createWaterRippleTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#0c1116';
+        ctx.fillRect(0, 0, 256, 256);
+        ctx.strokeStyle = 'rgba(180, 200, 215, 0.14)';
+        ctx.lineWidth = 1.5;
+        for (let r = 16; r < 126; r += 18) {
+          ctx.beginPath();
+          ctx.arc(128, 128, r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      function createArchivalArtTexture(type) {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 320;
+        const ctx = c.getContext('2d');
+
+        ctx.fillStyle = '#ddd4c3';
+        ctx.fillRect(0, 0, 256, 320);
+
+        for (let i = 0; i < 1800; i++) {
+          ctx.fillStyle = Math.random() > 0.5 ? 'rgba(30,26,22,0.06)' : 'rgba(255,250,240,0.08)';
+          ctx.fillRect(Math.random() * 256, Math.random() * 320, 2, 2);
+        }
+
+        ctx.strokeStyle = '#1d1b18';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(12, 12, 232, 296);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(18, 18, 220, 284);
+        ctx.clip();
+
+        if (type === 0) {
+          // Frame I: The Dusk Spark — Tipped wooden cart under rain-slick streetlamps
+          const grad = ctx.createLinearGradient(0, 18, 0, 240);
+          grad.addColorStop(0, '#1e1c1a');
+          grad.addColorStop(1, '#585147');
+          ctx.fillStyle = grad;
+          ctx.fillRect(18, 18, 220, 200);
+
+          ctx.fillStyle = '#2a2723';
+          ctx.fillRect(18, 210, 220, 92);
+
+          ctx.fillStyle = '#e7ddc8';
+          ctx.beginPath(); ctx.arc(185, 76, 18, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#151412';
+          ctx.fillRect(182, 92, 6, 125);
+          ctx.fillRect(166, 76, 20, 4);
+
+          ctx.fillStyle = 'rgba(231,221,200,0.35)';
+          ctx.fillRect(174, 224, 24, 4);
+          ctx.fillRect(168, 240, 34, 3);
+
+          ctx.save();
+          ctx.translate(105, 220);
+          ctx.rotate(-0.42);
+          ctx.fillStyle = '#171513';
+          ctx.fillRect(-48, -22, 86, 30);
+          ctx.strokeStyle = '#ddd4c3';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(-44, -18, 78, 22);
+          ctx.beginPath(); ctx.arc(-20, -28, 20, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+
+          ctx.strokeStyle = 'rgba(230,223,210,0.35)';
+          ctx.lineWidth = 1;
+          for (let i = 0; i < 45; i++) {
+            const rx = 20 + Math.random() * 215;
+            const ry = 20 + Math.random() * 240;
+            ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 8, ry + 26); ctx.stroke();
+          }
+        } else if (type === 1) {
+          // Frame II: The Voice in the Trees — Stone broadcast house beside park pond
+          const grad = ctx.createLinearGradient(0, 18, 0, 210);
+          grad.addColorStop(0, '#c8bfae');
+          grad.addColorStop(1, '#7c7468');
+          ctx.fillStyle = grad;
+          ctx.fillRect(18, 18, 220, 195);
+
+          ctx.fillStyle = '#23211e';
+          ctx.fillRect(18, 210, 220, 92);
+
+          ctx.fillStyle = '#1b1917';
+          ctx.fillRect(58, 130, 138, 82);
+          ctx.fillRect(108, 92, 38, 42);
+          ctx.fillRect(125, 42, 4, 52);
+
+          ctx.strokeStyle = '#1b1917';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(127, 50, 14, -0.7, 0.7); ctx.stroke();
+          ctx.beginPath(); ctx.arc(127, 50, 24, -0.7, 0.7); ctx.stroke();
+          ctx.beginPath(); ctx.arc(127, 50, 14, Math.PI - 0.7, Math.PI + 0.7); ctx.stroke();
+          ctx.beginPath(); ctx.arc(127, 50, 24, Math.PI - 0.7, Math.PI + 0.7); ctx.stroke();
+
+          ctx.fillStyle = '#e8dec9';
+          for (let wx = 72; wx <= 172; wx += 24) {
+            ctx.fillRect(wx, 152, 12, 20);
+          }
+
+          ctx.fillStyle = '#121110';
+          ctx.beginPath(); ctx.arc(42, 145, 36, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(212, 150, 34, 0, Math.PI * 2); ctx.fill();
+
+          ctx.strokeStyle = 'rgba(221,212,195,0.35)';
+          for (let y = 225; y < 290; y += 14) {
+            ctx.beginPath(); ctx.moveTo(45, y); ctx.lineTo(205, y); ctx.stroke();
+          }
+        } else {
+          // Frame III: The Long Winter — White lilies before empty stone plinth in mist
+          const grad = ctx.createLinearGradient(0, 18, 0, 290);
+          grad.addColorStop(0, '#3a3732');
+          grad.addColorStop(0.6, '#9c9384');
+          grad.addColorStop(1, '#252320');
+          ctx.fillStyle = grad;
+          ctx.fillRect(18, 18, 220, 284);
+
+          ctx.fillStyle = '#1a1816';
+          ctx.fillRect(102, 60, 52, 150);
+          ctx.fillRect(78, 204, 100, 18);
+          ctx.fillRect(62, 220, 132, 16);
+
+          ctx.fillStyle = 'rgba(225,218,205,0.28)';
+          ctx.fillRect(18, 140, 220, 22);
+          ctx.fillRect(18, 184, 220, 14);
+
+          ctx.fillStyle = '#f5efe4';
+          const lilies = [[96, 246], [122, 252], [148, 244], [134, 236]];
+          lilies.forEach(([lx, ly]) => {
+            ctx.beginPath(); ctx.ellipse(lx, ly, 10, 5, -0.3, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(lx + 4, ly + 3, 8, 4, 0.4, 0, Math.PI * 2); ctx.fill();
+          });
+        }
+        ctx.restore();
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      function createBrassPlaqueTexture(romanTitle, description) {
+        const c = document.createElement('canvas');
+        c.width = 640;
+        c.height = 240;
+        const ctx = c.getContext('2d');
+
+        const grad = ctx.createLinearGradient(0, 0, 640, 240);
+        grad.addColorStop(0, '#c8a662');
+        grad.addColorStop(0.5, '#dfb96e');
+        grad.addColorStop(1, '#a98542');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 640, 240);
+
+        for (let i = 0; i < 650; i++) {
+          ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,248,225,0.08)' : 'rgba(40,28,10,0.06)';
+          ctx.fillRect(Math.random() * 640, Math.random() * 240, 36 + Math.random() * 80, 1.5);
+        }
+
+        ctx.strokeStyle = '#33240d';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(12, 12, 616, 216);
+        ctx.lineWidth = 2;
+        ctx.strokeRect(22, 22, 596, 196);
+
+        const rivets = [[30, 30], [610, 30], [30, 210], [610, 210]];
+        ctx.fillStyle = '#4a3515';
+        rivets.forEach(([rx, ry]) => {
+          ctx.beginPath(); ctx.arc(rx, ry, 5, 0, Math.PI * 2); ctx.fill();
+        });
+
+        ctx.fillStyle = '#1b1307';
+        ctx.font = 'bold 30px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(romanTitle, 320, 74);
+
+        ctx.strokeStyle = 'rgba(27,19,7,0.45)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(110, 106); ctx.lineTo(530, 106); ctx.stroke();
+
+        ctx.font = '24px Georgia, serif';
+        const words = description.split(' ');
+        let line1 = '', line2 = '';
+        words.forEach((w) => {
+          if ((line1 + ' ' + w).trim().length <= 34 && line2 === '') {
+            line1 = (line1 + ' ' + w).trim();
+          } else {
+            line2 = (line2 + ' ' + w).trim();
+          }
+        });
+        ctx.fillText(line1, 320, 146);
+        if (line2) ctx.fillText(line2, 320, 182);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.anisotropy = 8;
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      // ---------- PROCEDURAL WEB AUDIO ENGINE ----------
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.masterGain = null;
+          this.unlocked = false;
+          this.volume = 0.85;
+          this.muted = false;
+          this.windGain = null;
+          this.droneGain = null;
+          this.radioGain = null;
+          this.radioPanner = null;
+          this.groanOsc = null;
+          this.groanGain = null;
+          this.staticGain = null;
+          this.carrierOsc = null;
+          this.carrierGain = null;
+          this.birdTimer = null;
+        }
+
+        unlock() {
+          if (this.unlocked) {
+            if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+            return;
+          }
+          try {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AC();
+            this.masterGain = this.ctx.createGain();
+            this.masterGain.gain.value = this.muted ? 0 : this.volume;
+            this.masterGain.connect(this.ctx.destination);
+            this.unlocked = true;
+            this._buildLoops();
+          } catch (e) {
+            console.warn('Web Audio unavailable:', e);
+          }
+        }
+
+        setMasterVolume(vol) {
+          this.volume = vol;
+          if (this.masterGain && !this.muted) {
+            this.masterGain.gain.setTargetAtTime(vol, this.ctx.currentTime, 0.04);
+          }
+        }
+
+        setMuted(m) {
+          this.muted = m;
+          if (this.masterGain) {
+            this.masterGain.gain.setTargetAtTime(m ? 0 : this.volume, this.ctx.currentTime, 0.04);
+          }
+        }
+
+        _createNoiseBuffer(seconds = 3) {
+          const len = this.ctx.sampleRate * seconds;
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          let last = 0;
+          for (let i = 0; i < len; i++) {
+            const white = Math.random() * 2 - 1;
+            last = (last + 0.04 * white) / 1.04;
+            data[i] = last * 3.2;
+          }
+          return buf;
+        }
+
+        _createWhiteBuffer(seconds = 2) {
+          const len = this.ctx.sampleRate * seconds;
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+          return buf;
+        }
+
+        _buildLoops() {
+          const now = this.ctx.currentTime;
+
+          // 1. Night / Fog Wind
+          const windSrc = this.ctx.createBufferSource();
+          windSrc.buffer = this._createNoiseBuffer(4);
+          windSrc.loop = true;
+          const windFilter = this.ctx.createBiquadFilter();
+          windFilter.type = 'bandpass';
+          windFilter.frequency.value = 260;
+          windFilter.Q.value = 1.6;
+          this.windGain = this.ctx.createGain();
+          this.windGain.gain.setValueAtTime(0.05, now);
+          windSrc.connect(windFilter).connect(this.windGain).connect(this.masterGain);
+          windSrc.start();
+
+          // 2. Low Tension Drone (ramps under 35% time)
+          const droneOsc = this.ctx.createOscillator();
+          droneOsc.type = 'triangle';
+          droneOsc.frequency.value = 55;
+          const droneLP = this.ctx.createBiquadFilter();
+          droneLP.type = 'lowpass';
+          droneLP.frequency.value = 120;
+          this.droneGain = this.ctx.createGain();
+          this.droneGain.gain.value = 0.0;
+          droneOsc.connect(droneLP).connect(this.droneGain).connect(this.masterGain);
+          droneOsc.start();
+
+          // 3. Hidden Broadcast Radio (AM Static + Muffled Cadence + Stereo Pan)
+          const radioNoise = this.ctx.createBufferSource();
+          radioNoise.buffer = this._createWhiteBuffer(2);
+          radioNoise.loop = true;
+          const radioBP = this.ctx.createBiquadFilter();
+          radioBP.type = 'bandpass';
+          radioBP.frequency.value = 1450;
+          radioBP.Q.value = 2.4;
+
+          const voiceOsc = this.ctx.createOscillator();
+          voiceOsc.type = 'sawtooth';
+          voiceOsc.frequency.value = 165;
+          const voiceFilter = this.ctx.createBiquadFilter();
+          voiceFilter.type = 'bandpass';
+          voiceFilter.frequency.value = 720;
+          voiceFilter.Q.value = 4.0;
+          const voiceGain = this.ctx.createGain();
+          voiceGain.gain.value = 0.08;
+
+          const lfo = this.ctx.createOscillator();
+          lfo.frequency.value = 3.2;
+          const lfoGain = this.ctx.createGain();
+          lfoGain.gain.value = 0.07;
+          lfo.connect(lfoGain).connect(voiceGain.gain);
+
+          this.radioGain = this.ctx.createGain();
+          this.radioGain.gain.value = 0.0;
+          this.radioPanner = this.ctx.createStereoPanner();
+
+          radioNoise.connect(radioBP).connect(this.radioGain);
+          voiceOsc.connect(voiceFilter).connect(voiceGain).connect(this.radioGain);
+          this.radioGain.connect(this.radioPanner).connect(this.masterGain);
+          radioNoise.start();
+          voiceOsc.start();
+          lfo.start();
+
+          // 4. Limbo 40Hz Concrete Groan + Static Snow + Dead Carrier
+          this.groanOsc = this.ctx.createOscillator();
+          this.groanOsc.type = 'sawtooth';
+          this.groanOsc.frequency.value = 40;
+          const groanLP = this.ctx.createBiquadFilter();
+          groanLP.type = 'lowpass';
+          groanLP.frequency.value = 95;
+          this.groanGain = this.ctx.createGain();
+          this.groanGain.gain.value = 0.0;
+          this.groanOsc.connect(groanLP).connect(this.groanGain).connect(this.masterGain);
+          this.groanOsc.start();
+
+          const staticSrc = this.ctx.createBufferSource();
+          staticSrc.buffer = this._createWhiteBuffer(2);
+          staticSrc.loop = true;
+          this.staticGain = this.ctx.createGain();
+          this.staticGain.gain.value = 0.0;
+          staticSrc.connect(this.staticGain).connect(this.masterGain);
+          staticSrc.start();
+
+          this.carrierOsc = this.ctx.createOscillator();
+          this.carrierOsc.type = 'sine';
+          this.carrierOsc.frequency.value = 440;
+          this.carrierGain = this.ctx.createGain();
+          this.carrierGain.gain.value = 0.0;
+          this.carrierOsc.connect(this.carrierGain).connect(this.masterGain);
+          this.carrierOsc.start();
+        }
+
+        setWindLevel(level, ramp = 0.8) {
+          if (!this.windGain) return;
+          const now = this.ctx.currentTime;
+          this.windGain.gain.cancelScheduledValues(now);
+          this.windGain.gain.linearRampToValueAtTime(level, now + ramp);
+        }
+
+        setDroneLevel(level) {
+          if (!this.droneGain) return;
+          this.droneGain.gain.setTargetAtTime(level, this.ctx.currentTime, 0.4);
+        }
+
+        updateRadio(gain, pan) {
+          if (!this.radioGain || !this.radioPanner) return;
+          const now = this.ctx.currentTime;
+          this.radioGain.gain.setTargetAtTime(gain, now, 0.06);
+          this.radioPanner.pan.setTargetAtTime(Math.max(-1, Math.min(1, pan)), now, 0.06);
+        }
+
+        playFootstep(brisk = false) {
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const src = this.ctx.createBufferSource();
+          src.buffer = this._createNoiseBuffer(0.12);
+          const lp = this.ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = brisk ? 460 : 340;
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(brisk ? 0.075 : 0.048, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+          src.connect(lp).connect(g).connect(this.masterGain);
+          src.start(now);
+        }
+
+        playClockClack() {
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(680, now);
+          osc.frequency.exponentialRampToValueAtTime(92, now + 0.075);
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.25, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.connect(g).connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.15);
+        }
+
+        playMatchStrike() {
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const src = this.ctx.createBufferSource();
+          src.buffer = this._createWhiteBuffer(0.35);
+          const hp = this.ctx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.value = 2200;
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.22, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+          src.connect(hp).connect(g).connect(this.masterGain);
+          src.start(now);
+        }
+
+        playVinylTear() {
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const src = this.ctx.createBufferSource();
+          src.buffer = this._createWhiteBuffer(0.45);
+          const bp = this.ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(1200, now);
+          bp.frequency.linearRampToValueAtTime(2800, now + 0.38);
+          bp.Q.value = 2.0;
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.25, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+          src.connect(bp).connect(g).connect(this.masterGain);
+          src.start(now);
+        }
+
+        playStoneScrape() {
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const src = this.ctx.createBufferSource();
+          src.buffer = this._createWhiteBuffer(0.35);
+          const bp = this.ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.value = 3400;
+          bp.Q.value = 6.0;
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.26, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+          src.connect(bp).connect(g).connect(this.masterGain);
+          src.start(now);
+        }
+
+        playPickup() {
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(780, now + 0.08);
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.12, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.connect(g).connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.13);
+        }
+
+        playBinFlap() {
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(310, now);
+          osc.frequency.exponentialRampToValueAtTime(115, now + 0.16);
+          const bp = this.ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.value = 640;
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.22, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.connect(bp).connect(g).connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.24);
+        }
+
+        playWoodSwap() {
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(165, now);
+          osc.frequency.exponentialRampToValueAtTime(68, now + 0.14);
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.24, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          osc.connect(g).connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.18);
+        }
+
+        playChime() {
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          [523.25, 659.25, 783.99].forEach((freq, i) => {
+            const osc = this.ctx.createOscillator();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.11);
+            const g = this.ctx.createGain();
+            g.gain.setValueAtTime(0.001, now + i * 0.11);
+            g.gain.linearRampToValueAtTime(0.11, now + i * 0.11 + 0.04);
+            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 1.1);
+            osc.connect(g).connect(this.masterGain);
+            osc.start(now + i * 0.11);
+            osc.stop(now + i * 0.11 + 1.15);
+          });
+        }
+
+        playWindSnuff() {
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const src = this.ctx.createBufferSource();
+          src.buffer = this._createNoiseBuffer(0.8);
+          const bp = this.ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(520, now);
+          bp.frequency.exponentialRampToValueAtTime(160, now + 0.7);
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.28, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.75);
+          src.connect(bp).connect(g).connect(this.masterGain);
+          src.start(now);
+        }
+
+        playLimboSnuffDrop() {
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          this.setWindLevel(0.0, 0.12);
+          this.setDroneLevel(0.0);
+          this.updateRadio(0.0, 0.0);
+
+          const sub = this.ctx.createOscillator();
+          sub.type = 'sine';
+          sub.frequency.setValueAtTime(115, now);
+          sub.frequency.exponentialRampToValueAtTime(26, now + 0.75);
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.45, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+          sub.connect(g).connect(this.masterGain);
+          sub.start(now);
+          sub.stop(now + 0.95);
+
+          if (this.groanGain) {
+            this.groanGain.gain.cancelScheduledValues(now);
+            this.groanGain.gain.setValueAtTime(0.0, now);
+            this.groanGain.gain.linearRampToValueAtTime(0.22, now + 1.2);
+          }
+        }
+
+        updateLimboAudio(t) {
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          if (t >= 6.0) {
+            const p = Math.min(1, (t - 6.0) / 2.0);
+            if (this.staticGain) this.staticGain.gain.setTargetAtTime(p * 0.24, now, 0.05);
+            if (this.carrierGain) this.carrierGain.gain.setTargetAtTime(0.11 * (1 - p * 0.5), now, 0.05);
+            if (this.carrierOsc) this.carrierOsc.frequency.setTargetAtTime(420 - p * 365, now, 0.05);
+          }
+        }
+
+        stopLimboAudio() {
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          if (this.groanGain) this.groanGain.gain.setTargetAtTime(0.0, now, 0.15);
+          if (this.staticGain) this.staticGain.gain.setTargetAtTime(0.0, now, 0.25);
+          if (this.carrierGain) this.carrierGain.gain.setTargetAtTime(0.0, now, 0.15);
+          this.setDroneLevel(0.0);
+        }
+
+        startDawnBirds() {
+          this.stopDawnBirds();
+          if (!this.ctx) return;
+          const chirp = () => {
+            if (!this.ctx) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            osc.type = 'sine';
+            const base = 2400 + Math.random() * 1100;
+            osc.frequency.setValueAtTime(base, now);
+            osc.frequency.exponentialRampToValueAtTime(base * 1.28, now + 0.07);
+            osc.frequency.exponentialRampToValueAtTime(base * 0.92, now + 0.16);
+            const g = this.ctx.createGain();
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.05, now + 0.03);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+            osc.connect(g).connect(this.masterGain);
+            osc.start(now);
+            osc.stop(now + 0.2);
+          };
+          chirp();
+          this.birdTimer = setInterval(chirp, 1600);
+        }
+
+        stopDawnBirds() {
+          if (this.birdTimer) {
+            clearInterval(this.birdTimer);
+            this.birdTimer = null;
+          }
+        }
+      }
+
+      const sound = new SoundEngine();
+
+      // ---------- SCENE & POST-PROCESSING PIPELINE ----------
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0b0e14);
+      scene.fog = new THREE.FogExp2(0x0b0e14, 0.02);
+
+      const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 150);
+
+      // Keychain Charm Close-Range Light (Toggleable via F in Foggy Mode)
+      const charmLight = new THREE.PointLight(0xffd796, 0.0, 7.5, 1.8);
+      camera.add(charmLight);
+      scene.add(camera);
+
+      const renderTarget = new THREE.WebGLRenderTarget(
+        window.innerWidth * renderer.getPixelRatio(),
+        window.innerHeight * renderer.getPixelRatio(),
+        { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat }
+      );
+
+      const postScene = new THREE.Scene();
+      const postCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+      const postUniforms = {
+        tDiffuse: { value: renderTarget.texture },
+        uTime: { value: 0.0 },
+        uCyanFlash: { value: 0.0 },
+        uChromatic: { value: 0.0 },
+        uInvert: { value: 0.0 },
+        uErosion: { value: 0.0 },
+        uVignette: { value: 0.26 }
+      };
+
+      const postMaterial = new THREE.ShaderMaterial({
+        uniforms: postUniforms,
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform sampler2D tDiffuse;
+          uniform float uTime;
+          uniform float uCyanFlash;
+          uniform float uChromatic;
+          uniform float uInvert;
+          uniform float uErosion;
+          uniform float uVignette;
+          varying vec2 vUv;
+
+          float hash21(vec2 p) {
+            p = fract(p * vec2(123.34, 456.21));
+            p += dot(p, p + 45.32);
+            return fract(p.x * p.y);
+          }
+
+          float voronoi(vec2 x) {
+            vec2 n = floor(x);
+            vec2 f = fract(x);
+            float md = 8.0;
+            for (int j = -1; j <= 1; j++) {
+              for (int i = -1; i <= 1; i++) {
+                vec2 g = vec2(float(i), float(j));
+                vec2 o = vec2(hash21(n + g), hash21(n + g + 17.3));
+                vec2 r = g + o - f;
+                float d = dot(r, r);
+                if (d < md) md = d;
+              }
+            }
+            return sqrt(md);
+          }
+
+          void main() {
+            vec2 center = vUv - 0.5;
+            float dist = length(center);
+
+            vec2 uv = vUv;
+            if (uChromatic > 0.001) {
+              uv = 0.5 + center * (1.0 + uChromatic * 0.35 * dist * dist);
+            }
+
+            vec2 dir = normalize(center + 0.0001) * uChromatic * dist * 0.038;
+            float r = texture2D(tDiffuse, uv + dir).r;
+            float g = texture2D(tDiffuse, uv).g;
+            float b = texture2D(tDiffuse, uv - dir).b;
+            vec3 col = vec3(r, g, b);
+
+            if (uCyanFlash > 0.01) {
+              vec3 negCyan = vec3(0.15, 0.92, 0.96) * (1.0 - dot(col, vec3(0.3, 0.59, 0.11)));
+              col = mix(col, negCyan, uCyanFlash);
+            }
+
+            if (uInvert > 0.001) {
+              float luma = dot(col, vec3(0.299, 0.587, 0.114));
+              float inv = 1.0 - luma;
+              float post = floor(inv * 5.0) / 5.0;
+              vec3 boneCharcoal = mix(vec3(0.07, 0.07, 0.08), vec3(0.92, 0.89, 0.82), smoothstep(0.18, 0.85, post));
+              col = mix(col, boneCharcoal, uInvert);
+            }
+
+            float vig = smoothstep(0.95, 0.25, dist * (1.0 + uVignette));
+            col *= mix(1.0, vig, 0.55);
+
+            if (uErosion > 0.001) {
+              float vCell = voronoi(vUv * 12.0 + vec2(uTime * 0.4, -uTime * 0.3));
+              float edgeMask = dist * 1.45 + vCell * 0.42;
+              float threshold = mix(1.85, -0.15, uErosion);
+              float erode = smoothstep(threshold - 0.12, threshold + 0.12, edgeMask);
+              float snow = hash21(vUv * 600.0 + fract(uTime * 47.0));
+              float scanline = 0.82 + 0.18 * sin(vUv.y * 620.0 + uTime * 20.0);
+              vec3 staticCol = vec3(snow * 0.85 + 0.08) * scanline;
+              col = mix(col, staticCol, erode);
+            }
+
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `
+      });
+
+      const postQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMaterial);
+      postScene.add(postQuad);
+
+      // ---------- LIGHTING ----------
+      const ambientLight = new THREE.AmbientLight(0x283244, 0.58);
+      scene.add(ambientLight);
+
+      const moonLight = new THREE.DirectionalLight(0x9ab0d4, 0.58);
+      moonLight.position.set(16, 28, 12);
+      moonLight.castShadow = true;
+      moonLight.shadow.mapSize.width = 1024;
+      moonLight.shadow.mapSize.height = 1024;
+      moonLight.shadow.camera.near = 2;
+      moonLight.shadow.camera.far = 75;
+      moonLight.shadow.camera.left = -28;
+      moonLight.shadow.camera.right = 28;
+      moonLight.shadow.camera.top = 28;
+      moonLight.shadow.camera.bottom = -28;
+      scene.add(moonLight);
+
+      const limboSweepLight = new THREE.DirectionalLight(0xffb454, 0.0);
+      limboSweepLight.position.set(0, 14, -12);
+      scene.add(limboSweepLight);
+
+      // ---------- MATERIALS ----------
+      const plazaTex = createStoneTexture('#25272b', 'rgba(0,0,0,0.2)', true);
+      plazaTex.repeat.set(14, 14);
+      const basaltTex = createStoneTexture('#2d2e30', 'rgba(0,0,0,0.28)', false);
+      const stoneTex = createStoneTexture('#9e9688', 'rgba(0,0,0,0.12)', false);
+      const darkStoneTex = createStoneTexture('#454340', 'rgba(0,0,0,0.2)', false);
+      const verdigrisTex = createVerdigrisTexture();
+      const waterTex = createWaterRippleTexture();
+
+      const matGround = applyCurvedWorld(new THREE.MeshStandardMaterial({ map: plazaTex, roughness: 0.72, metalness: 0.08 }));
+      const matBasalt = applyCurvedWorld(new THREE.MeshStandardMaterial({ map: basaltTex, roughness: 0.88, metalness: 0.08 }));
+      const matStone = applyCurvedWorld(new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.84 }));
+      const matDarkStone = applyCurvedWorld(new THREE.MeshStandardMaterial({ map: darkStoneTex, roughness: 0.88 }));
+      const matVerdigris = applyCurvedWorld(new THREE.MeshStandardMaterial({ map: verdigrisTex, roughness: 0.55, metalness: 0.42 }));
+      const matBrass = applyCurvedWorld(new THREE.MeshStandardMaterial({ color: 0xc29b50, roughness: 0.32, metalness: 0.78 }));
+      const matDarkBronze = applyCurvedWorld(new THREE.MeshStandardMaterial({ color: 0x5c472c, roughness: 0.42, metalness: 0.72 }));
+      const matWater = applyCurvedWorld(new THREE.MeshStandardMaterial({
+        map: waterTex,
+        color: 0x101820,
+        roughness: 0.12,
+        metalness: 0.65,
+        transparent: true,
+        opacity: 0.92
+      }));
+      const matIron = applyCurvedWorld(new THREE.MeshStandardMaterial({ color: 0x1c1e21, roughness: 0.5, metalness: 0.55 }));
+      const matParkBin = applyCurvedWorld(new THREE.MeshStandardMaterial({ color: 0x1f3629, roughness: 0.55, metalness: 0.35 }));
+      const matBark = applyCurvedWorld(new THREE.MeshStandardMaterial({ color: 0x2c2620, roughness: 0.95 }));
+      const matFoliage = applyCurvedWorld(new THREE.MeshStandardMaterial({ color: 0x1e2820, roughness: 0.92 }));
+
+      // ---------- COLLISION & INTERACTABLES ----------
+      const circleColliders = [];
+      const aabbColliders = [];
+      const interactables = [];
+
+      // Ground Disc
+      const ground = new THREE.Mesh(new THREE.CircleGeometry(32, 56), matGround);
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      // Radial Brass Pavement Inlays
+      const inlayAngles = [0, Math.PI / 2, Math.PI, -Math.PI / 2, Math.PI * 0.25, -Math.PI * 0.25, Math.PI * 0.75, -Math.PI * 0.75];
+      inlayAngles.forEach((ang) => {
+        const strip = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 16.5), matBrass);
+        strip.rotation.x = -Math.PI / 2;
+        strip.rotation.z = -ang;
+        strip.position.set(Math.sin(ang) * 14.5, 0.012, Math.cos(ang) * 14.5);
+        scene.add(strip);
+      });
+
+      // Outer Park Retaining Wall (North walkway gap)
+      for (let i = 0; i < 24; i++) {
+        const ang = (i / 24) * Math.PI * 2;
+        if (Math.abs(ang - Math.PI * 1.5) < 0.22) continue;
+        const r = 23.8;
+        const wall = new THREE.Mesh(new THREE.BoxGeometry(6.4, 1.35, 0.72), matDarkStone);
+        wall.position.set(Math.cos(ang) * r, 0.675, Math.sin(ang) * r);
+        wall.rotation.y = -ang + Math.PI / 2;
+        wall.castShadow = true;
+        wall.receiveShadow = true;
+        scene.add(wall);
+      }
+
+      // Distant Colonnade Pavilion Silhouette
+      const pavilion = new THREE.Group();
+      pavilion.position.set(-14, 0, -21);
+      const pavBase = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.5, 0.4, 16), matStone);
+      pavBase.position.y = 0.2;
+      const pavRoof = new THREE.Mesh(new THREE.CylinderGeometry(4.3, 4.3, 0.45, 16), matDarkStone);
+      pavRoof.position.y = 3.85;
+      pavilion.add(pavBase, pavRoof);
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 3.4, 10), matStone);
+        col.position.set(Math.cos(a) * 3.5, 2.0, Math.sin(a) * 3.5);
+        pavilion.add(col);
+      }
+      scene.add(pavilion);
+
+      // =========================================================================
+      // MODERNIST CIVIC MEMORIAL SCULPTURE (Centerpiece)
+      // =========================================================================
+      const sculptureGroup = new THREE.Group();
+      scene.add(sculptureGroup);
+
+      const outerRim = new THREE.Mesh(new THREE.CylinderGeometry(6.6, 6.9, 0.34, 48), matBasalt);
+      outerRim.position.y = 0.17;
+      outerRim.receiveShadow = true;
+      sculptureGroup.add(outerRim);
+
+      const poolWallOuter = new THREE.Mesh(new THREE.TorusGeometry(6.35, 0.24, 10, 48), matBasalt);
+      poolWallOuter.rotation.x = Math.PI / 2;
+      poolWallOuter.position.y = 0.42;
+      sculptureGroup.add(poolWallOuter);
+
+      const waterMesh = new THREE.Mesh(new THREE.RingGeometry(3.2, 6.25, 48), matWater);
+      waterMesh.rotation.x = -Math.PI / 2;
+      waterMesh.position.y = 0.39;
+      sculptureGroup.add(waterMesh);
+
+      const innerStep1 = new THREE.Mesh(new THREE.CylinderGeometry(3.35, 3.55, 0.46, 36), matBasalt);
+      innerStep1.position.y = 0.23;
+      innerStep1.receiveShadow = true;
+      sculptureGroup.add(innerStep1);
+
+      const innerStep2 = new THREE.Mesh(new THREE.CylinderGeometry(2.55, 2.75, 0.24, 36), matDarkStone);
+      innerStep2.position.y = 0.58;
+      innerStep2.receiveShadow = true;
+      sculptureGroup.add(innerStep2);
+
+      // South Access Bridge over Reflecting Pool
+      const southBridge = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.36, 3.6), matBasalt);
+      southBridge.position.set(0, 0.26, 4.9);
+      southBridge.receiveShadow = true;
+      sculptureGroup.add(southBridge);
+
+      // 5 Tall Sweeping Asymmetrical Curved Modernist Monolith Fins
+      function buildCurvedFin(baseAngle, height, leanIn, twist, width, depth, matMain, matTrim) {
+        const finGroup = new THREE.Group();
+        const segs = 14;
+        const pts = [];
+        for (let i = 0; i <= segs; i++) {
+          const t = i / segs;
+          const r = 4.65 - Math.sin(t * Math.PI * 0.72) * leanIn;
+          const ang = baseAngle + t * twist;
+          const y = 0.35 + t * height;
+          pts.push(new THREE.Vector3(Math.cos(ang) * r, y, Math.sin(ang) * r));
+        }
+        const curve = new THREE.CatmullRomCurve3(pts);
+
+        for (let i = 0; i < segs; i++) {
+          const t0 = i / segs;
+          const t1 = (i + 1) / segs;
+          const p0 = curve.getPoint(t0);
+          const p1 = curve.getPoint(t1);
+          const mid = p0.clone().add(p1).multiplyScalar(0.5);
+          const segLen = p0.distanceTo(p1) * 1.14;
+          const taper = 1.0 - t0 * 0.48;
+
+          const block = new THREE.Mesh(
+            new THREE.BoxGeometry(width * taper, segLen, depth * taper),
+            matMain
+          );
+          block.position.copy(mid);
+          block.lookAt(p1);
+          block.rotateX(Math.PI / 2);
+          block.castShadow = true;
+          block.receiveShadow = true;
+          finGroup.add(block);
+
+          const trim = new THREE.Mesh(
+            new THREE.BoxGeometry(width * taper * 0.22, segLen * 1.02, depth * taper * 1.06),
+            matTrim
+          );
+          trim.position.copy(mid);
+          trim.lookAt(p1);
+          trim.rotateX(Math.PI / 2);
+          finGroup.add(trim);
+        }
+        return { finGroup, tip: pts[pts.length - 1] };
+      }
+
+      const finSpecs = [
+        { ang: -2.45, h: 7.4, lean: 2.35, twist: 0.45, w: 0.68, d: 1.05, mat: matBasalt },
+        { ang: -1.15, h: 6.5, lean: 2.15, twist: -0.42, w: 0.56, d: 0.92, mat: matVerdigris },
+        { ang: 0.12,  h: 6.9, lean: 2.25, twist: 0.48, w: 0.58, d: 0.96, mat: matVerdigris },
+        { ang: 2.05,  h: 5.9, lean: 1.95, twist: -0.38, w: 0.54, d: 0.88, mat: matVerdigris },
+        { ang: 2.85,  h: 7.8, lean: 2.55, twist: 0.36, w: 0.72, d: 1.08, mat: matBasalt }
+      ];
+      const finTips = [];
+      finSpecs.forEach((s) => {
+        const { finGroup, tip } = buildCurvedFin(s.ang, s.h, s.lean, s.twist, s.w, s.d, s.mat, matBrass);
+        sculptureGroup.add(finGroup);
+        finTips.push(tip);
+      });
+
+      // Suspended Split Cast-Bronze Openwork Sphere/Bell + Tension Cables
+      const bellCenter = new THREE.Vector3(0, 4.15, 0);
+      const bellGroup = new THREE.Group();
+      bellGroup.position.copy(bellCenter);
+      sculptureGroup.add(bellGroup);
+
+      const bellHalfL = new THREE.Group();
+      const bellHalfR = new THREE.Group();
+      bellGroup.add(bellHalfL, bellHalfR);
+
+      function populateBellHalf(targetGroup, isLeft) {
+        const sign = isLeft ? -1 : 1;
+        const phiStart = isLeft ? Math.PI * 0.54 : -Math.PI * 0.46;
+        const phiLen = Math.PI * 0.92;
+
+        const outerRib = new THREE.Mesh(
+          new THREE.SphereGeometry(0.92, 14, 10, phiStart, phiLen, 0.15, Math.PI - 0.3),
+          applyCurvedWorld(new THREE.MeshStandardMaterial({
+            color: 0x8c6d3b,
+            roughness: 0.35,
+            metalness: 0.78,
+            wireframe: true
+          }))
+        );
+        targetGroup.add(outerRib);
+
+        for (let i = 0; i < 3; i++) {
+          const ring = new THREE.Mesh(
+            new THREE.TorusGeometry(0.88, 0.045, 8, 24, Math.PI * 0.88),
+            matDarkBronze
+          );
+          ring.rotation.y = isLeft ? Math.PI * 0.55 : -Math.PI * 0.45;
+          ring.rotation.x = (i - 1) * 0.45;
+          ring.position.x = sign * 0.06;
+          targetGroup.add(ring);
+        }
+
+        const flange = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.04, 8, 24), matBrass);
+        flange.rotation.y = Math.PI / 2;
+        flange.position.x = sign * 0.09;
+        targetGroup.add(flange);
+      }
+
+      populateBellHalf(bellHalfL, true);
+      populateBellHalf(bellHalfR, false);
+
+      finTips.forEach((tip) => {
+        const cableVec = tip.clone().sub(bellCenter);
+        const cableLen = cableVec.length();
+        const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, cableLen, 5), matIron);
+        cable.position.copy(bellCenter).add(tip).multiplyScalar(0.5);
+        cable.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), cableVec.normalize());
+        sculptureGroup.add(cable);
+      });
+
+      // Central Stone Altar Pedestal & Sheltered Central Memorial Candle
+      const altarBase = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.66, 0.92, 8), matDarkStone);
+      altarBase.position.set(0, 1.15, 0);
+      altarBase.castShadow = true;
+      sculptureGroup.add(altarBase);
+
+      const altarTop = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.16, 1.15), matStone);
+      altarTop.position.set(0, 1.66, 0);
+      sculptureGroup.add(altarTop);
+
+      const centralCandleWax = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11, 0.12, 0.36, 12),
+        applyCurvedWorld(new THREE.MeshStandardMaterial({ color: 0xe8e0d0, roughness: 0.6 }))
+      );
+      centralCandleWax.position.set(0, 1.92, 0);
+      sculptureGroup.add(centralCandleWax);
+
+      const centralFlame = new THREE.Mesh(
+        new THREE.ConeGeometry(0.065, 0.24, 8),
+        applyCurvedWorld(new THREE.MeshBasicMaterial({ color: 0xffd27d }))
+      );
+      centralFlame.position.set(0, 2.22, 0);
+      centralFlame.visible = false;
+      sculptureGroup.add(centralFlame);
+
+      const centralLight = new THREE.PointLight(0xffb854, 0.0, 28, 1.5);
+      centralLight.position.set(0, 2.45, 0);
+      sculptureGroup.add(centralLight);
+
+      const centralHit = new THREE.Mesh(new THREE.SphereGeometry(0.65, 8, 8), new THREE.MeshBasicMaterial({ visible: false }));
+      centralHit.position.set(0, 1.9, 0);
+      scene.add(centralHit);
+      interactables.push({ mesh: centralHit, type: 'centralCandle', label: 'Light Central Memorial Flame' });
+
+      const sculptureCoreLight = new THREE.PointLight(0xd99b4e, 0.45, 11, 1.8);
+      sculptureCoreLight.position.set(0, 3.0, 0);
+      sculptureGroup.add(sculptureCoreLight);
+
+      circleColliders.push({ x: 0, z: 0, r: 1.05 });
+      finSpecs.forEach((s) => {
+        circleColliders.push({ x: Math.cos(s.ang) * 4.5, z: Math.sin(s.ang) * 4.5, r: 0.85 });
+      });
+
+      // ---------- PUZZLE 2: REVISIONIST PLAQUE PEDESTAL (South Front) ----------
+      const plaquePedestal = new THREE.Group();
+      plaquePedestal.position.set(0, 0, 7.6);
+      const pBase = new THREE.Mesh(new THREE.BoxGeometry(2.15, 1.25, 0.6), matBasalt);
+      pBase.position.y = 0.625;
+      pBase.castShadow = true;
+      const pFace = new THREE.Mesh(
+        new THREE.BoxGeometry(1.85, 0.92, 0.08),
+        applyCurvedWorld(new THREE.MeshStandardMaterial({ color: 0xc8bfb0, roughness: 0.78 }))
+      );
+      pFace.position.set(0, 0.78, 0.32);
+      plaquePedestal.add(pBase, pFace);
+      scene.add(plaquePedestal);
+      aabbColliders.push({ minX: -1.35, maxX: 1.35, minZ: 7.05, maxZ: 8.15 });
+      interactables.push({ mesh: pFace, type: 'plaque', label: 'Inspect Memorial Inscription Slab' });
+
+      // ---------- GIRLFRIEND'S DROPPED KEYCHAIN ----------
+      const keychainGroup = new THREE.Group();
+      const keyRing = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.016, 8, 16), matBrass);
+      keyRing.rotation.x = Math.PI / 2;
+      const keyCharm = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.07),
+        applyCurvedWorld(new THREE.MeshStandardMaterial({
+          color: 0xf2c97d,
+          emissive: 0x855f1e,
+          emissiveIntensity: 0.8,
+          roughness: 0.2,
+          metalness: 0.85
+        }))
+      );
+      keyCharm.position.set(0.09, 0.02, 0);
+      keychainGroup.add(keyRing, keyCharm);
+      keychainGroup.position.set(2.15, 0.42, 6.45);
+      scene.add(keychainGroup);
+
+      const keychainHit = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 8), new THREE.MeshBasicMaterial({ visible: false }));
+      keychainHit.position.copy(keychainGroup.position);
+      scene.add(keychainHit);
+      interactables.push({ mesh: keychainHit, type: 'keychain', label: 'Pick Up Keychain' });
+
+      // ---------- PHYSICAL PLAZA CLOCK PILLAR (North) ----------
+      const clockPillar = new THREE.Group();
+      clockPillar.position.set(0, 0, -14.2);
+
+      const clockBody = new THREE.Mesh(new THREE.BoxGeometry(2.0, 5.6, 1.55), matDarkStone);
+      clockBody.position.y = 2.8;
+      clockBody.castShadow = true;
+      clockPillar.add(clockBody);
+
+      const clockCap = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.36, 1.9), matStone);
+      clockCap.position.y = 5.75;
+      clockPillar.add(clockCap);
+
+      const clockDome = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 1.05, 0.75, 8), matBasalt);
+      clockDome.position.y = 6.3;
+      clockPillar.add(clockDome);
+
+      const clockCanvas = document.createElement('canvas');
+      clockCanvas.width = 256;
+      clockCanvas.height = 384;
+      const clockCtx = clockCanvas.getContext('2d');
+      const clockTex = new THREE.CanvasTexture(clockCanvas);
+
+      const clockFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.48, 2.2),
+        applyCurvedWorld(new THREE.MeshBasicMaterial({ map: clockTex }))
+      );
+      clockFace.position.set(0, 3.85, 0.8);
+      clockPillar.add(clockFace);
+
+      const clockGlow = new THREE.PointLight(0xd98c36, 0.0, 14, 1.7);
+      clockGlow.position.set(0, 3.9, 1.7);
+      clockPillar.add(clockGlow);
+
+      scene.add(clockPillar);
+      aabbColliders.push({ minX: -1.35, maxX: 1.35, minZ: -15.3, maxZ: -13.1 });
+
+      function drawPlazaClock(remainingSec, active, limboPhase3 = false, whipAngle = 0) {
+        const ctx = clockCtx;
+        ctx.fillStyle = '#121110';
+        ctx.fillRect(0, 0, 256, 384);
+
+        ctx.strokeStyle = active ? '#8c6230' : '#3a3630';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(8, 8, 240, 368);
+
+        const cx = 128, cy = 126, rad = 84;
+        ctx.fillStyle = active ? (limboPhase3 ? '#3b2408' : '#1b1712') : '#151413';
+        ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = active ? '#d98c36' : '#544e46';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(a) * (rad - 12), cy + Math.sin(a) * (rad - 12));
+          ctx.lineTo(cx + Math.cos(a) * (rad - 3), cy + Math.sin(a) * (rad - 3));
+          ctx.stroke();
+        }
+
+        const elapsed = 300 - remainingSec;
+        const minAng = limboPhase3
+          ? -whipAngle
+          : (active ? -Math.PI / 2 - ((remainingSec / 60) / 60) * Math.PI * 2 : -Math.PI / 2 - (5 / 60) * Math.PI * 2);
+        const secAng = limboPhase3
+          ? -whipAngle * 4.2
+          : (active ? -Math.PI / 2 + ((elapsed % 60) / 60) * Math.PI * 2 : -Math.PI / 2);
+
+        ctx.strokeStyle = active ? '#f5b459' : '#736c61';
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(minAng) * 56, cy + Math.sin(minAng) * 56); ctx.stroke();
+
+        ctx.strokeStyle = active ? '#d95336' : '#524c44';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(secAng) * 70, cy + Math.sin(secAng) * 70); ctx.stroke();
+
+        ctx.fillStyle = '#0a0908';
+        ctx.fillRect(28, 250, 200, 82);
+        ctx.strokeStyle = active ? '#5c401d' : '#26231f';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(28, 250, 200, 82);
+
+        const mins = Math.max(0, Math.floor(remainingSec / 60));
+        const secs = Math.max(0, Math.floor(remainingSec % 60));
+        const str = active
+          ? `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
+          : '23:55';
+
+        ctx.font = 'bold 54px "Courier New", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = active ? (limboPhase3 ? '#fff0cc' : '#f5a642') : '#4a4339';
+        ctx.fillText(str, 128, 294);
+
+        clockTex.needsUpdate = true;
+      }
+
+      // ---------- STREETLAMPS, BENCHES, TREES, UTILITY BOX, TRASH BIN ----------
+      const streetLamps = [];
+      [0.4, 1.3, 2.25, 3.15, 4.15, 5.2].forEach((ang) => {
+        const r = 17.5;
+        const lx = Math.cos(ang) * r;
+        const lz = Math.sin(ang) * r;
+        const g = new THREE.Group();
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 5.4, 8), matIron);
+        pole.position.y = 2.7;
+        const head = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.18, 0.45, 8), matIron);
+        head.position.y = 5.5;
+        const bulbMat = applyCurvedWorld(new THREE.MeshBasicMaterial({ color: 0xf5d49a }));
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), bulbMat);
+        bulb.position.y = 5.32;
+        const light = new THREE.PointLight(0xf5c882, 0.85, 17, 1.8);
+        light.position.y = 5.1;
+        g.add(pole, head, bulb, light);
+        g.position.set(lx, 0, lz);
+        scene.add(g);
+        streetLamps.push({ light, bulbMat });
+        circleColliders.push({ x: lx, z: lz, r: 0.42 });
+      });
+
+      const benchSpecs = [
+        { x: -12.5, z: 4.5, ry: 1.2 },
+        { x: -12.5, z: -6.5, ry: 2.0 },
+        { x: 11.5, z: 11.5, ry: -0.8 },
+        { x: 0, z: 16.5, ry: 0 }
+      ];
+      benchSpecs.forEach((b) => {
+        const grp = new THREE.Group();
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.16, 0.72), matStone);
+        seat.position.y = 0.52;
+        const legL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.5, 0.6), matDarkStone);
+        legL.position.set(-1.05, 0.25, 0);
+        const legR = legL.clone();
+        legR.position.x = 1.05;
+        grp.add(seat, legL, legR);
+        grp.position.set(b.x, 0, b.z);
+        grp.rotation.y = b.ry;
+        scene.add(grp);
+        circleColliders.push({ x: b.x, z: b.z, r: 1.15 });
+      });
+
+      const treePositions = [
+        [-17.5, -11], [17.5, -11], [-18.5, 8.5], [18.5, 8.5], [-10.5, 18.5], [10.5, 18.5]
+      ];
+      treePositions.forEach(([tx, tz]) => {
+        const tree = new THREE.Group();
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.72, 4.2, 8), matBark);
+        trunk.position.y = 2.1;
+        trunk.castShadow = true;
+        tree.add(trunk);
+
+        for (let r = 0; r < 5; r++) {
+          const a = (r / 5) * Math.PI * 2;
+          const root = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.6, 5), matBark);
+          root.position.set(Math.cos(a) * 0.95, 1.8, Math.sin(a) * 0.95);
+          root.rotation.z = Math.cos(a) * 0.15;
+          tree.add(root);
+        }
+
+        const c1 = new THREE.Mesh(new THREE.DodecahedronGeometry(3.1, 1), matFoliage);
+        c1.position.set(0, 5.2, 0);
+        c1.scale.set(1.2, 0.75, 1.2);
+        const c2 = new THREE.Mesh(new THREE.DodecahedronGeometry(2.1, 1), matFoliage);
+        c2.position.set(1.5, 4.6, 0.8);
+        tree.add(c1, c2);
+
+        tree.position.set(tx, 0, tz);
+        scene.add(tree);
+        circleColliders.push({ x: tx, z: tz, r: 1.25 });
+      });
+
+      // Park Utility Box
+      const utilityBox = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.0, 0.9), matIron);
+      utilityBox.position.set(-19.5, 1.0, -2.5);
+      utilityBox.rotation.y = 0.3;
+      scene.add(utilityBox);
+      circleColliders.push({ x: -19.5, z: -2.5, r: 1.05 });
+
+      // Dark-Green Park Trash Bin (Puzzle 4 Deposit)
+      const trashBin = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.38, 1.08, 12), matParkBin);
+      trashBin.position.set(-7.8, 0.54, 12.2);
+      trashBin.castShadow = true;
+      scene.add(trashBin);
+      circleColliders.push({ x: -7.8, z: 12.2, r: 0.7 });
+      interactables.push({ mesh: trashBin, type: 'trashBin', label: 'Deposit Litter in Park Bin' });
+
+      // ---------- PUZZLE 1: 5 PERIMETER CANDLES ----------
+      const candleLocations = [
+        { x: -3.2, y: 0.36, z: 5.6 },
+        { x: 3.2,  y: 0.36, z: 5.6 },
+        { x: -6.4, y: 0.36, z: 0.2 },
+        { x: 6.4,  y: 0.36, z: 0.2 },
+        { x: 0.0,  y: 0.36, z: -6.4 }
+      ];
+      const candles = [];
+      candleLocations.forEach((loc, idx) => {
+        const grp = new THREE.Group();
+        const wax = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.08, 0.09, 0.34, 10),
+          applyCurvedWorld(new THREE.MeshStandardMaterial({ color: 0xe6decb, roughness: 0.7 }))
+        );
+        wax.position.y = 0.17;
+        const flame = new THREE.Mesh(
+          new THREE.ConeGeometry(0.045, 0.16, 7),
+          applyCurvedWorld(new THREE.MeshBasicMaterial({ color: 0xffc864 }))
+        );
+        flame.position.y = 0.42;
+        flame.visible = false;
+        const light = new THREE.PointLight(0xffa942, 0.0, 14, 1.65);
+        light.position.y = 0.7;
+        grp.add(wax, flame, light);
+        grp.position.set(loc.x, loc.y, loc.z);
+        scene.add(grp);
+
+        const hit = new THREE.Mesh(new THREE.SphereGeometry(0.48, 8, 8), new THREE.MeshBasicMaterial({ visible: false }));
+        hit.position.set(loc.x, loc.y + 0.25, loc.z);
+        scene.add(hit);
+
+        const obj = { idx, lit: false, flame, light, hit };
+        candles.push(obj);
+        interactables.push({ mesh: hit, type: 'candle', label: 'Light Memorial Candle', data: obj });
+      });
+
+      // ---------- PUZZLE 3: 3 OLD PICTURES (EAST MEMORIAL GALLERY WALL) ----------
+      const artTitles = ['I. THE DUSK SPARK', 'II. THE VOICE IN THE TREES', 'III. THE LONG WINTER'];
+      const artVisualHints = ['Overturned Cart in Rain', 'Broadcast House & Pond', 'White Lilies & Plinth'];
+      const artCaptions = [
+        'A tipped wooden cart under rain-slick streetlamps.',
+        'A stone broadcast house standing beside the park pond.',
+        'White lilies laid before an empty stone plinth in mist.'
+      ];
+      const artTextures = [
+        createArchivalArtTexture(0),
+        createArchivalArtTexture(1),
+        createArchivalArtTexture(2)
+      ];
+
+      const galleryGroup = new THREE.Group();
+      galleryGroup.position.set(11.2, 0, -1.0);
+      galleryGroup.rotation.y = -Math.PI / 2;
+
+      const galleryWall = new THREE.Mesh(new THREE.BoxGeometry(7.8, 3.5, 0.55), matDarkStone);
+      galleryWall.position.y = 1.75;
+      galleryWall.castShadow = true;
+      galleryWall.receiveShadow = true;
+      galleryGroup.add(galleryWall);
+
+      const galleryCap = new THREE.Mesh(new THREE.BoxGeometry(8.1, 0.24, 0.78), matStone);
+      galleryCap.position.y = 3.58;
+      galleryGroup.add(galleryCap);
+
+      const galleryLightL = new THREE.PointLight(0xffd599, 1.4, 12, 1.5);
+      galleryLightL.position.set(-2.1, 3.15, 1.55);
+      const galleryLightR = new THREE.PointLight(0xffd599, 1.4, 12, 1.5);
+      galleryLightR.position.set(2.1, 3.15, 1.55);
+      galleryGroup.add(galleryLightL, galleryLightR);
+
+      scene.add(galleryGroup);
+      aabbColliders.push({ minX: 10.55, maxX: 11.85, minZ: -5.1, maxZ: 3.1 });
+
+      const photoFrames = [];
+      [-2.3, 0, 2.3].forEach((ox, idx) => {
+        const slotGrp = new THREE.Group();
+        slotGrp.position.set(ox, 0, 0.3);
+
+        const frameOuter = new THREE.Mesh(
+          new THREE.BoxGeometry(1.34, 1.64, 0.12),
+          applyCurvedWorld(new THREE.MeshStandardMaterial({ color: 0x2b221a, roughness: 0.75 }))
+        );
+        frameOuter.position.y = 2.18;
+
+        const outlineMat = applyCurvedWorld(new THREE.MeshBasicMaterial({ color: 0xffb84d, transparent: true, opacity: 0.95 }));
+        const selectOutline = new THREE.Mesh(new THREE.BoxGeometry(1.46, 1.76, 0.08), outlineMat);
+        selectOutline.position.set(0, 2.18, -0.02);
+        selectOutline.visible = false;
+
+        const artMat = applyCurvedWorld(new THREE.MeshStandardMaterial({ map: artTextures[0], roughness: 0.65 }));
+        const artPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.14, 1.42), artMat);
+        artPlane.position.set(0, 2.18, 0.07);
+
+        const flashMat = applyCurvedWorld(new THREE.MeshBasicMaterial({ color: 0xffe4ad, transparent: true, opacity: 0.0 }));
+        const swapFlash = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 1.46), flashMat);
+        swapFlash.position.set(0, 2.18, 0.082);
+
+        const plaqueTex = createBrassPlaqueTexture(artTitles[idx], artCaptions[idx]);
+        const plaqueMat = applyCurvedWorld(new THREE.MeshStandardMaterial({
+          map: plaqueTex,
+          roughness: 0.42,
+          metalness: 0.35,
+          emissive: 0x3b2c12,
+          emissiveIntensity: 0.28
+        }));
+        const brassPlaque = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.74, 0.06), plaqueMat);
+        brassPlaque.position.set(0, 0.88, 0.04);
+
+        const sheenMat = applyCurvedWorld(new THREE.MeshBasicMaterial({ color: 0xffdf85, transparent: true, opacity: 0.0 }));
+        const matchSheen = new THREE.Mesh(new THREE.CircleGeometry(0.068, 16), sheenMat);
+        matchSheen.position.set(0.83, 1.13, 0.08);
+
+        slotGrp.add(frameOuter, selectOutline, artPlane, swapFlash, brassPlaque, matchSheen);
+        galleryGroup.add(slotGrp);
+
+        const frameObj = {
+          slotIdx: idx,
+          expectedArt: idx,
+          currentArt: (idx + 1) % 3,
+          artMat,
+          selectOutline,
+          outlineMat,
+          flashMat,
+          sheenMat,
+          plaqueMat,
+          flashAlpha: 0
+        };
+        artMat.map = artTextures[frameObj.currentArt];
+        photoFrames.push(frameObj);
+
+        interactables.push({
+          mesh: frameOuter,
+          type: 'photoFrame',
+          label: '[E / Click] Select Photo to Swap',
+          data: frameObj
+        });
+      });
+
+      // ---------- PUZZLE 4: 5 PARK LITTER ITEMS ----------
+      const litterSpecs = [
+        { x: -4.2, z: 9.2, name: 'Crushed Can', geo: new THREE.CylinderGeometry(0.06, 0.06, 0.14, 8), col: 0x8f8a82 },
+        { x: 6.4, z: 7.5, name: 'Crumpled Wrapper', geo: new THREE.DodecahedronGeometry(0.09), col: 0xc2b69e },
+        { x: -9.8, z: 6.5, name: 'Paper Cup', geo: new THREE.CylinderGeometry(0.08, 0.055, 0.16, 8), col: 0xd9d2c4 },
+        { x: 4.5, z: -8.8, name: 'Discarded Flyer', geo: new THREE.BoxGeometry(0.26, 0.015, 0.19), col: 0xd4cbb8 },
+        { x: -5.4, z: -10.5, name: 'Glass Bottle', geo: new THREE.CylinderGeometry(0.04, 0.065, 0.26, 8), col: 0x45634f }
+      ];
+      const litterItems = [];
+      litterSpecs.forEach((spec, idx) => {
+        const mat = applyCurvedWorld(new THREE.MeshStandardMaterial({ color: spec.col, roughness: 0.52, metalness: 0.15 }));
+        const mesh = new THREE.Mesh(spec.geo, mat);
+        mesh.position.set(spec.x, 0.09, spec.z);
+        mesh.rotation.set(0.2, idx * 1.1, 0.3);
+        scene.add(mesh);
+
+        const hit = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 8), new THREE.MeshBasicMaterial({ visible: false }));
+        hit.position.set(spec.x, 0.15, spec.z);
+        scene.add(hit);
+
+        const obj = { idx, name: spec.name, collected: false, mesh, hit };
+        litterItems.push(obj);
+        interactables.push({ mesh: hit, type: 'litter', label: `Pick Up ${spec.name}`, data: obj });
+      });
+
+      // ---------- PUZZLE 5: HIDDEN BROADCAST RADIO ----------
+      const radioHidingSpots = [
+        { x: -20.6, y: 0.14, z: -2.4 },
+        { x: 17.6,  y: 0.14, z: -10.2 },
+        { x: 15.8,  y: 0.14, z: 16.2 },
+        { x: -12.6, y: 0.14, z: -6.6 }
+      ];
+
+      const radioGroup = new THREE.Group();
+      const radioBody = new THREE.Mesh(
+        new THREE.BoxGeometry(0.38, 0.24, 0.15),
+        applyCurvedWorld(new THREE.MeshStandardMaterial({ color: 0x332c24, roughness: 0.75 }))
+      );
+      const radioDial = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.24, 0.07),
+        applyCurvedWorld(new THREE.MeshBasicMaterial({ color: 0xf59e3d }))
+      );
+      radioDial.position.set(0, 0.04, 0.078);
+      const radioAntenna = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.55, 6), matIron);
+      radioAntenna.position.set(0.14, 0.34, 0);
+      radioAntenna.rotation.z = -0.18;
+      radioGroup.add(radioBody, radioDial, radioAntenna);
+      scene.add(radioGroup);
+
+      const radioHit = new THREE.Mesh(new THREE.SphereGeometry(0.6, 8, 8), new THREE.MeshBasicMaterial({ visible: false }));
+      scene.add(radioHit);
+      interactables.push({ mesh: radioHit, type: 'radio', label: 'Hold [E / Click] to Silence Broadcast' });
+
+      // ---------- STYLIZED GIRLFRIEND FIGURE (DAWN ENDING) ----------
+      const gfGroup = new THREE.Group();
+      const gfBody = new THREE.Mesh(
+        new THREE.ConeGeometry(0.42, 1.35, 12),
+        applyCurvedWorld(new THREE.MeshStandardMaterial({ color: 0xc9b59c, roughness: 0.85 }))
+      );
+      gfBody.position.y = 0.68;
+      const gfHead = new THREE.Mesh(
+        new THREE.SphereGeometry(0.19, 12, 12),
+        applyCurvedWorld(new THREE.MeshStandardMaterial({ color: 0xe6d4c3, roughness: 0.7 }))
+      );
+      gfHead.position.y = 1.52;
+      const gfHair = new THREE.Mesh(
+        new THREE.SphereGeometry(0.205, 12, 12),
+        applyCurvedWorld(new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.9 }))
+      );
+      gfHair.position.set(0, 1.55, -0.04);
+      gfGroup.add(gfBody, gfHead, gfHair);
+      gfGroup.position.set(0, 0, -19.5);
+      gfGroup.visible = false;
+      scene.add(gfGroup);
+
+      // ---------- FLOATING ASH / DUST PARTICLES ----------
+      const particleCount = 320;
+      const pGeo = new THREE.BufferGeometry();
+      const pPos = new Float32Array(particleCount * 3);
+      const pVel = new Float32Array(particleCount * 3);
+      for (let i = 0; i < particleCount; i++) {
+        pPos[i * 3] = (Math.random() - 0.5) * 44;
+        pPos[i * 3 + 1] = 0.4 + Math.random() * 9.5;
+        pPos[i * 3 + 2] = (Math.random() - 0.5) * 44;
+        pVel[i * 3] = (Math.random() - 0.5) * 0.15;
+        pVel[i * 3 + 1] = (Math.random() - 0.5) * 0.08;
+        pVel[i * 3 + 2] = (Math.random() - 0.5) * 0.15;
+      }
+      pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+      const pMat = new THREE.PointsMaterial({ color: 0xd9d2c5, size: 0.065, transparent: true, opacity: 0.45 });
+      const particles = new THREE.Points(pGeo, pMat);
+      scene.add(particles);
+
+      // ---------- GAME STATE & SETTINGS ----------
+      const STATE = {
+        TITLE: 'TITLE',
+        NIGHT: 'NIGHT',
+        FOGGY: 'FOGGY',
+        DAWN: 'DAWN',
+        LIMBO: 'LIMBO',
+        ENDED: 'ENDED'
+      };
+
+      const settings = {
+        sensitivity: 1.0,
+        headBob: true,
+        trackerGuided: false
+      };
+
+      const plaqueDataInitial = [
+        {
+          id: 'A',
+          isFalse: true,
+          peeled: false,
+          falseText: 'Late winter celebrates the joyful arrival of the island’s new guardians.',
+          trueText: 'Late winter remembers the silence that took an entire generation.'
+        },
+        {
+          id: 'B',
+          isFalse: false,
+          peeled: false,
+          falseText: 'It began at dusk beside a small street vendor’s overturned cart.',
+          trueText: 'It began at dusk beside a small street vendor’s overturned cart.'
+        },
+        {
+          id: 'C',
+          isFalse: true,
+          peeled: false,
+          falseText: 'This quiet park has known only unbroken peace and public harmony.',
+          trueText: 'For forty winters, no one dared speak aloud what happened here.'
+        }
+      ];
+
+      const game = {
+        mode: STATE.TITLE,
+        paused: false,
+        plaqueOpen: false,
+        timeRemaining: 300,
+        lastMinuteMark: 5,
+        mistakesMade: 0,
+        candlesLit: 0,
+        plaquePanels: [],
+        plaqueSolved: false,
+        selectedFrameIdx: null,
+        framesSolved: false,
+        litterCarried: 0,
+        litterDeposited: 0,
+        radioSilenced: false,
+        radioHoldTime: 0,
+        charmLightOn: false,
+        fogRelief: 0,
+        dawnTimer: 0,
+        limboTimer: 0,
+        subtitleTimeout: null
+      };
+
+      const player = {
+        pos: new THREE.Vector3(0, 1.65, 13.5),
+        yaw: 0,
+        pitch: 0,
+        baseSpeed: 5.0,
+        briskSpeed: 7.1,
+        bobPhase: 0,
+        stepAccum: 0,
+        keys: {}
+      };
+
+      // ---------- UI ELEMENTS ----------
+      const elHud = document.getElementById('hud');
+      const elCrosshair = document.getElementById('crosshair');
+      const elPrompt = document.getElementById('prompt');
+      const elHoldWrap = document.getElementById('hold-ring-wrap');
+      const elHoldArc = document.getElementById('hold-ring-arc');
+      const elSubtitle = document.getElementById('subtitle');
+      const elHeld = document.getElementById('held-indicator');
+      const elCharmStatus = document.getElementById('charm-status');
+      const elSoundMeter = document.getElementById('sound-meter');
+      const elMeterFill = document.getElementById('meter-fill');
+      const elMeterNeedle = document.getElementById('meter-needle');
+      const elMeterDb = document.getElementById('meter-db');
+      const elChecklist = document.getElementById('checklist');
+
+      const ovTitle = document.getElementById('title-screen');
+      const ovPlaque = document.getElementById('plaque-overlay');
+      const ovPause = document.getElementById('pause-overlay');
+      const ovDawn = document.getElementById('dawn-overlay');
+      const ovLimbo = document.getElementById('limbo-overlay');
+
+      function showSubtitle(text, duration = 4500) {
+        elSubtitle.textContent = text;
+        elSubtitle.classList.add('visible');
+        if (game.subtitleTimeout) clearTimeout(game.subtitleTimeout);
+        if (duration > 0) {
+          game.subtitleTimeout = setTimeout(() => {
+            elSubtitle.classList.remove('visible');
+          }, duration);
+        }
+      }
+
+      function updateHeldIndicator() {
+        const parts = [];
+        if (game.selectedFrameIdx !== null) {
+          const curArt = photoFrames[game.selectedFrameIdx].currentArt;
+          parts.push(`SWAPPING PHOTO: [${artVisualHints[curArt]}] — Click another frame to swap | Right-Click to cancel`);
+        }
+        if (game.litterCarried > 0) parts.push(`Carrying Litter: ${game.litterCarried}`);
+        if (parts.length > 0) {
+          elHeld.textContent = parts.join('   |   ');
+          elHeld.classList.add('visible');
+        } else {
+          elHeld.classList.remove('visible');
+        }
+      }
+
+      function updateFrameVisuals() {
+        photoFrames.forEach((f) => {
+          f.selectOutline.visible = (game.selectedFrameIdx === f.slotIdx && !game.framesSolved);
+          const matched = (f.currentArt === f.expectedArt);
+          f.sheenMat.opacity = matched ? (game.framesSolved ? 0.95 : 0.7) : 0.0;
+          f.plaqueMat.emissiveIntensity = game.framesSolved ? 0.45 : (matched ? 0.35 : 0.25);
+        });
+      }
+
+      function allFiveSolved() {
+        return (
+          game.candlesLit >= 5 &&
+          game.plaqueSolved &&
+          game.framesSolved &&
+          game.litterDeposited >= 5 &&
+          game.radioSilenced
+        );
+      }
+
+      function updateChecklistUI() {
+        const setItem = (id, cntId, done, text) => {
+          const el = document.getElementById(id);
+          document.getElementById(cntId).textContent = text;
+          if (done) el.classList.add('done'); else el.classList.remove('done');
+        };
+        setItem('chk-candles', 'cnt-candles', game.candlesLit >= 5, `${game.candlesLit}/5`);
+        const peeledCount = game.plaquePanels.filter(p => p.isFalse && p.peeled).length;
+        setItem('chk-plaque', 'cnt-plaque', game.plaqueSolved, `${peeledCount}/2`);
+        const matchedFrames = photoFrames.filter(f => f.currentArt === f.expectedArt).length;
+        setItem('chk-frames', 'cnt-frames', game.framesSolved, `${matchedFrames}/3`);
+        setItem('chk-trash', 'cnt-trash', game.litterDeposited >= 5, `${game.litterDeposited}/5`);
+        setItem('chk-radio', 'cnt-radio', game.radioSilenced, game.radioSilenced ? 'DONE' : 'ACTIVE');
+        setItem('chk-central', 'cnt-central', game.mode === STATE.DAWN, allFiveSolved() ? 'READY' : 'WAIT');
+      }
+
+      function toggleCharmLight() {
+        if (game.mode !== STATE.FOGGY) return;
+        game.charmLightOn = !game.charmLightOn;
+        charmLight.intensity = game.charmLightOn ? 1.15 : 0.0;
+        elCharmStatus.textContent = `CHARM LIGHT [F]: ${game.charmLightOn ? 'ON' : 'OFF'}`;
+        elCharmStatus.classList.toggle('lit', game.charmLightOn);
+        sound.playPickup();
+      }
+
+      // ---------- PLAQUE OVERLAY LOGIC ----------
+      function renderPlaqueOverlay() {
+        const box = document.getElementById('plaque-panels');
+        box.innerHTML = '';
+        game.plaquePanels.forEach((p, idx) => {
+          const div = document.createElement('div');
+          div.className = 'plaque-panel' + (p.peeled ? ' peeled' : '');
+          const textWrap = document.createElement('div');
+          textWrap.innerHTML = `
+            <span class="panel-tag">Panel ${p.id} ${p.peeled ? '— Carved Stone Restored' : ''}</span>
+            <div class="panel-text">${p.peeled ? p.trueText : p.falseText}</div>
+          `;
+          const btn = document.createElement('button');
+          btn.className = 'btn-peel';
+          btn.textContent = p.peeled ? 'Peeled' : 'Peel';
+          btn.disabled = p.peeled;
+          btn.addEventListener('click', () => handlePlaquePeel(idx, div));
+          div.appendChild(textWrap);
+          div.appendChild(btn);
+          box.appendChild(div);
+        });
+      }
+
+      function handlePlaquePeel(idx, panelEl) {
+        const p = game.plaquePanels[idx];
+        if (p.peeled) return;
+        if (p.isFalse) {
+          p.peeled = true;
+          sound.playVinylTear();
+          const remainingFalse = game.plaquePanels.filter(x => x.isFalse && !x.peeled).length;
+          if (remainingFalse === 0) {
+            game.plaqueSolved = true;
+            game.fogRelief = Math.min(0.025, game.fogRelief + 0.008);
+            showSubtitle('The false vinyl overlays curl away into the mist. The carved stone endures.', 4000);
+          }
+          renderPlaqueOverlay();
+          updateChecklistUI();
+        } else {
+          game.mistakesMade++;
+          sound.playStoneScrape();
+          sound.playClockClack();
+          panelEl.classList.remove('scraped');
+          void panelEl.offsetWidth;
+          panelEl.classList.add('scraped');
+          game.timeRemaining = Math.max(0, game.timeRemaining - 15);
+          postUniforms.uChromatic.value = 0.65;
+          setTimeout(() => {
+            if (game.mode === STATE.FOGGY) postUniforms.uChromatic.value = 0.0;
+          }, 280);
+          showSubtitle('Solid carved stone. Across the plaza, the Clock Pillar snaps off fifteen seconds.', 3400);
+        }
+      }
+
+      function openPlaque() {
+        game.plaqueOpen = true;
+        if (document.pointerLockElement) document.exitPointerLock();
+        renderPlaqueOverlay();
+        ovPlaque.classList.add('visible');
+      }
+
+      function closePlaque() {
+        game.plaqueOpen = false;
+        ovPlaque.classList.remove('visible');
+        requestLockSafe();
+      }
+
+      // ---------- RESET & STATE TRANSITIONS ----------
+      function resetPlaza(toTitle = false) {
+        sound.stopLimboAudio();
+        sound.stopDawnBirds();
+
+        game.mode = toTitle ? STATE.TITLE : STATE.NIGHT;
+        game.paused = false;
+        game.plaqueOpen = false;
+        game.timeRemaining = 300;
+        game.lastMinuteMark = 5;
+        game.mistakesMade = 0;
+        game.candlesLit = 0;
+        game.plaquePanels = plaqueDataInitial.map(p => ({ ...p }));
+        game.plaqueSolved = false;
+        game.selectedFrameIdx = null;
+        game.framesSolved = false;
+        game.litterCarried = 0;
+        game.litterDeposited = 0;
+        game.radioSilenced = false;
+        game.radioHoldTime = 0;
+        game.charmLightOn = false;
+        game.fogRelief = 0;
+        game.dawnTimer = 0;
+        game.limboTimer = 0;
+
+        charmLight.intensity = 0.0;
+        elCharmStatus.textContent = 'CHARM LIGHT [F]: OFF';
+        elCharmStatus.classList.remove('visible', 'lit');
+
+        player.pos.set(0, 1.65, 13.5);
+        player.yaw = 0;
+        player.pitch = 0;
+        player.bobPhase = 0;
+        player.stepAccum = 0;
+        camera.fov = 68;
+        camera.updateProjectionMatrix();
+
+        worldCurveUniforms.uCurveStrength.value = 0.0;
+        postUniforms.uCyanFlash.value = 0.0;
+        postUniforms.uChromatic.value = 0.0;
+        postUniforms.uInvert.value = 0.0;
+        postUniforms.uErosion.value = 0.0;
+
+        bellHalfL.position.set(0, 0, 0);
+        bellHalfR.position.set(0, 0, 0);
+
+        scene.background.setHex(0x0b0e14);
+        scene.fog.color.setHex(0x0b0e14);
+        scene.fog.density = 0.02;
+        ambientLight.color.setHex(0x283244);
+        ambientLight.intensity = 0.58;
+        moonLight.color.setHex(0x9ab0d4);
+        moonLight.intensity = 0.58;
+        moonLight.position.set(16, 28, 12);
+        limboSweepLight.intensity = 0.0;
+        sculptureCoreLight.intensity = 0.45;
+        clockGlow.intensity = 0.0;
+        drawPlazaClock(300, false);
+
+        streetLamps.forEach(l => {
+          l.light.intensity = 0.85;
+          l.bulbMat.color.setHex(0xf5d49a);
+        });
+
+        keychainGroup.visible = true;
+        keychainHit.visible = true;
+
+        candles.forEach(c => {
+          c.lit = false;
+          c.flame.visible = false;
+          c.light.intensity = 0.0;
+        });
+        centralFlame.visible = false;
+        centralLight.intensity = 0.0;
+
+        photoFrames.forEach((f, idx) => {
+          f.currentArt = (idx + 1) % 3;
+          f.artMat.map = artTextures[f.currentArt];
+          f.artMat.needsUpdate = true;
+          f.flashAlpha = 0;
+          f.flashMat.opacity = 0;
+        });
+        galleryLightL.intensity = 1.4;
+        galleryLightR.intensity = 1.4;
+        updateFrameVisuals();
+
+        litterItems.forEach(l => {
+          l.collected = false;
+          l.mesh.visible = true;
+        });
+
+        const spot = radioHidingSpots[Math.floor(Math.random() * radioHidingSpots.length)];
+        radioGroup.position.set(spot.x, spot.y, spot.z);
+        radioHit.position.set(spot.x, spot.y + 0.15, spot.z);
+        radioDial.material.color.setHex(0xf59e3d);
+
+        gfGroup.visible = false;
+        gfGroup.position.set(0, 0, -19.5);
+
+        ovPlaque.classList.remove('visible');
+        ovPause.classList.remove('visible');
+        ovDawn.classList.remove('visible');
+        ovLimbo.classList.remove('visible');
+        elSoundMeter.classList.remove('visible');
+        elHoldWrap.classList.remove('visible');
+        updateHeldIndicator();
+        updateChecklistUI();
+
+        sound.setWindLevel(0.05, 0.5);
+        sound.updateRadio(0.0, 0.0);
+
+        if (toTitle) {
+          elHud.classList.remove('visible');
+          ovTitle.classList.add('visible');
+        } else {
+          ovTitle.classList.remove('visible');
+          elHud.classList.add('visible');
+          showSubtitle('Her keychain fell somewhere near the dark reflecting pool steps.', 5200);
+        }
+      }
+
+      function enterFoggyMode() {
+        if (game.mode === STATE.FOGGY) return;
+        game.mode = STATE.FOGGY;
+        game.paused = false;
+        ovPause.classList.remove('visible');
+        keychainGroup.visible = false;
+        sound.playPickup();
+        sound.playClockClack();
+        sound.setWindLevel(0.18, 1.4);
+
+        streetLamps.forEach(l => {
+          l.light.intensity = 0.25;
+          l.bulbMat.color.setHex(0x6e5a3e);
+        });
+        clockGlow.intensity = 1.25;
+        elSoundMeter.classList.add('visible');
+        elCharmStatus.classList.add('visible');
+
+        showSubtitle('Thick mist seals the plaza. Across the courtyard, the Clock Pillar wakes at 05:00.', 5500);
+        updateChecklistUI();
+      }
+
+      function triggerDawnEnding() {
+        if (game.mode === STATE.DAWN) return;
+        game.mode = STATE.DAWN;
+        game.paused = false;
+        game.plaqueOpen = false;
+        ovPause.classList.remove('visible');
+        ovPlaque.classList.remove('visible');
+        elSoundMeter.classList.remove('visible');
+        elHoldWrap.classList.remove('visible');
+        elCharmStatus.classList.remove('visible');
+        charmLight.intensity = 0.0;
+
+        centralFlame.visible = true;
+        centralLight.intensity = 3.8;
+        sculptureCoreLight.intensity = 2.6;
+        sound.playMatchStrike();
+        sound.playChime();
+        sound.updateRadio(0.0, 0.0);
+        sound.setDroneLevel(0.0);
+        sound.setWindLevel(0.03, 2.0);
+        sound.startDawnBirds();
+
+        gfGroup.visible = true;
+        gfGroup.position.set(0, 0, -19.5);
+        game.dawnTimer = 0;
+
+        const m = Math.max(0, Math.floor(game.timeRemaining / 60));
+        const s = Math.max(0, Math.floor(game.timeRemaining % 60));
+        document.getElementById('stat-time').textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        document.getElementById('stat-mistakes').textContent = String(game.mistakesMade);
+
+        updateChecklistUI();
+        showSubtitle('Golden light floods the bronze ribbons and split sphere. The mist begins to lift.', 3500);
+      }
+
+      function triggerLimboCollapse() {
+        if (game.mode === STATE.LIMBO) return;
+        game.mode = STATE.LIMBO;
+        game.paused = false;
+        game.plaqueOpen = false;
+        game.timeRemaining = 0;
+        game.limboTimer = 0;
+        ovPause.classList.remove('visible');
+        ovPlaque.classList.remove('visible');
+        elSoundMeter.classList.remove('visible');
+        elHoldWrap.classList.remove('visible');
+        elCharmStatus.classList.remove('visible');
+        elPrompt.classList.remove('visible');
+        charmLight.intensity = 0.0;
+
+        candles.forEach(c => {
+          c.flame.visible = false;
+          c.light.intensity = 0.0;
+        });
+        centralFlame.visible = false;
+        centralLight.intensity = 0.0;
+        sculptureCoreLight.intensity = 0.0;
+        streetLamps.forEach(l => { l.light.intensity = 0.0; });
+
+        postUniforms.uCyanFlash.value = 1.0;
+        sound.playLimboSnuffDrop();
+        drawPlazaClock(0, true, false, 0);
+      }
+
+      // ---------- POINTER LOCK, VISIBILITY AUTO-PAUSE & INPUT ----------
+      let isPointerLocked = false;
+      let isDragging = false;
+      let lastMouseX = 0, lastMouseY = 0;
+      let holdingInteract = false;
+
+      function requestLockSafe() {
+        try {
+          if (renderer.domElement.requestPointerLock) {
+            const res = renderer.domElement.requestPointerLock();
+            if (res && typeof res.catch === 'function') res.catch(() => {});
+          }
+        } catch (e) {
+          // Fallback drag-look remains active
+        }
+      }
+
+      document.addEventListener('pointerlockchange', () => {
+        isPointerLocked = (document.pointerLockElement === renderer.domElement);
+      });
+
+      // Automatically pause if user switches browser tabs so timer never drains
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && (game.mode === STATE.NIGHT || game.mode === STATE.FOGGY) && !game.paused && !game.plaqueOpen) {
+          game.paused = true;
+          if (document.pointerLockElement) document.exitPointerLock();
+          ovPause.classList.add('visible');
+        }
+      });
+
+      renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      renderer.domElement.addEventListener('mousedown', (e) => {
+        if (game.mode === STATE.TITLE || game.paused || game.plaqueOpen || game.mode === STATE.ENDED) return;
+        sound.unlock();
+        if (!isPointerLocked) requestLockSafe();
+        if (e.button === 2) {
+          if (game.selectedFrameIdx !== null) {
+            game.selectedFrameIdx = null;
+            updateFrameVisuals();
+            updateHeldIndicator();
+          }
+          return;
+        }
+        isDragging = true;
+        lastMouseX = e.clientX;
+        lastMouseY = e.clientY;
+        if (e.button === 0) {
+          holdingInteract = true;
+          handlePrimaryInteract();
+        }
+      });
+
+      window.addEventListener('mouseup', () => {
+        isDragging = false;
+        holdingInteract = false;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (game.mode === STATE.TITLE || game.paused || game.plaqueOpen || game.mode === STATE.ENDED) return;
+        let dx = 0, dy = 0;
+        if (isPointerLocked) {
+          dx = e.movementX || 0;
+          dy = e.movementY || 0;
+        } else if (isDragging) {
+          dx = e.clientX - lastMouseX;
+          dy = e.clientY - lastMouseY;
+          lastMouseX = e.clientX;
+          lastMouseY = e.clientY;
+        } else {
+          return;
+        }
+        const sens = 0.0022 * settings.sensitivity;
+        player.yaw -= dx * sens;
+        player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch - dy * sens));
+      });
+
+      window.addEventListener('keydown', (e) => {
+        const code = e.code;
+        player.keys[code] = true;
+
+        if (code === 'Escape') {
+          if (game.plaqueOpen) {
+            closePlaque();
+          } else if (game.mode === STATE.NIGHT || game.mode === STATE.FOGGY) {
+            game.paused = !game.paused;
+            if (game.paused) {
+              if (document.pointerLockElement) document.exitPointerLock();
+              ovPause.classList.add('visible');
+            } else {
+              ovPause.classList.remove('visible');
+              requestLockSafe();
+            }
+          }
+        }
+
+        if (code === 'KeyE' && !e.repeat) {
+          holdingInteract = true;
+          handlePrimaryInteract();
+        }
+
+        if (code === 'KeyF' && !e.repeat && !game.paused && !game.plaqueOpen) {
+          toggleCharmLight();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        player.keys[e.code] = false;
+        if (e.code === 'KeyE') holdingInteract = false;
+      });
+
+      // ---------- RAYCAST INTERACTION ----------
+      const raycaster = new THREE.Raycaster();
+      let currentTarget = null;
+
+      function updateRaycast() {
+        if (game.mode !== STATE.NIGHT && game.mode !== STATE.FOGGY) {
+          currentTarget = null;
+          elCrosshair.classList.remove('active');
+          elPrompt.classList.remove('visible');
+          return;
+        }
+
+        raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+        const activeMeshes = [];
+        const meshMap = new Map();
+
+        interactables.forEach(item => {
+          if (item.type === 'keychain' && game.mode !== STATE.NIGHT) return;
+          if (item.type !== 'keychain' && game.mode === STATE.NIGHT) return;
+          if (item.type === 'candle' && item.data.lit) return;
+          if (item.type === 'litter' && item.data.collected) return;
+          if (item.type === 'radio' && game.radioSilenced) return;
+          if (item.type === 'photoFrame' && game.framesSolved) return;
+          activeMeshes.push(item.mesh);
+          meshMap.set(item.mesh, item);
+        });
+
+        const hits = raycaster.intersectObjects(activeMeshes, false);
+        if (hits.length > 0 && hits[0].distance < 4.5) {
+          currentTarget = meshMap.get(hits[0].object);
+          elCrosshair.classList.add('active');
+
+          let label = currentTarget.label;
+          if (currentTarget.type === 'photoFrame') {
+            const f = currentTarget.data;
+            if (game.selectedFrameIdx === null) {
+              label = '[E / Click] Select Photo to Swap';
+            } else if (game.selectedFrameIdx === f.slotIdx) {
+              label = '[E / Click] Cancel Selection';
+            } else {
+              label = '[E / Click] Swap with Selected Photo';
+            }
+          } else if (currentTarget.type === 'trashBin') {
+            label = game.litterCarried > 0
+              ? `Deposit ${game.litterCarried} Litter Item(s)`
+              : `Park Trash Bin (${game.litterDeposited}/5)`;
+          }
+          elPrompt.textContent = label;
+          elPrompt.classList.add('visible');
+        } else {
+          currentTarget = null;
+          elCrosshair.classList.remove('active');
+          elPrompt.classList.remove('visible');
+        }
+      }
+
+      function handlePrimaryInteract() {
+        if (!currentTarget || game.paused || game.plaqueOpen) return;
+
+        if (currentTarget.type === 'keychain') {
+          enterFoggyMode();
+          return;
+        }
+
+        if (currentTarget.type === 'candle') {
+          const c = currentTarget.data;
+          if (!c.lit) {
+            c.lit = true;
+            c.flame.visible = true;
+            c.light.intensity = 1.7;
+            game.candlesLit++;
+            sound.playMatchStrike();
+            updateChecklistUI();
+            if (game.candlesLit === 5) {
+              game.fogRelief = Math.min(0.025, game.fogRelief + 0.008);
+              showSubtitle('All five perimeter candles burn steadily around the reflecting basin.', 3600);
+            }
+          }
+          return;
+        }
+
+        if (currentTarget.type === 'plaque') {
+          openPlaque();
+          return;
+        }
+
+        if (currentTarget.type === 'photoFrame') {
+          if (game.framesSolved) return;
+          const f = currentTarget.data;
+          if (game.selectedFrameIdx === null) {
+            game.selectedFrameIdx = f.slotIdx;
+            sound.playPickup();
+          } else if (game.selectedFrameIdx === f.slotIdx) {
+            game.selectedFrameIdx = null;
+            sound.playPickup();
+          } else {
+            const fA = photoFrames[game.selectedFrameIdx];
+            const fB = f;
+            const tmp = fA.currentArt;
+            fA.currentArt = fB.currentArt;
+            fB.currentArt = tmp;
+
+            fA.artMat.map = artTextures[fA.currentArt];
+            fA.artMat.needsUpdate = true;
+            fB.artMat.map = artTextures[fB.currentArt];
+            fB.artMat.needsUpdate = true;
+
+            fA.flashAlpha = 0.78;
+            fB.flashAlpha = 0.78;
+            game.selectedFrameIdx = null;
+            sound.playWoodSwap();
+
+            if (photoFrames.every(pf => pf.currentArt === pf.expectedArt)) {
+              game.framesSolved = true;
+              sound.playChime();
+              galleryLightL.intensity = 2.1;
+              galleryLightR.intensity = 2.1;
+              game.fogRelief = Math.min(0.025, game.fogRelief + 0.008);
+              showSubtitle('All three archival illustrations rest above their true plaques.', 4200);
+            }
+          }
+          updateFrameVisuals();
+          updateHeldIndicator();
+          updateChecklistUI();
+          return;
+        }
+
+        if (currentTarget.type === 'litter') {
+          const l = currentTarget.data;
+          if (!l.collected) {
+            l.collected = true;
+            l.mesh.visible = false;
+            game.litterCarried++;
+            sound.playPickup();
+            updateHeldIndicator();
+          }
+          return;
+        }
+
+        if (currentTarget.type === 'trashBin') {
+          if (game.litterCarried > 0) {
+            game.litterDeposited += game.litterCarried;
+            game.litterCarried = 0;
+            sound.playBinFlap();
+            updateHeldIndicator();
+            updateChecklistUI();
+            if (game.litterDeposited >= 5) {
+              game.fogRelief = Math.min(0.025, game.fogRelief + 0.008);
+              showSubtitle('The plaza grounds are cleared of litter.', 3500);
+            }
+          }
+          return;
+        }
+
+        if (currentTarget.type === 'centralCandle') {
+          if (allFiveSolved()) {
+            triggerDawnEnding();
+          } else {
+            sound.playWindSnuff();
+            const rem =
+              (game.candlesLit < 5 ? 1 : 0) +
+              (!game.plaqueSolved ? 1 : 0) +
+              (!game.framesSolved ? 1 : 0) +
+              (game.litterDeposited < 5 ? 1 : 0) +
+              (!game.radioSilenced ? 1 : 0);
+            showSubtitle(`A cold winter gust snuffs the spark. ${rem} restoration${rem === 1 ? '' : 's'} remain.`, 3600);
+          }
+        }
+      }
+
+      // ---------- UI & SETTINGS WIRING ----------
+      document.getElementById('btn-start').addEventListener('click', () => {
+        sound.unlock();
+        resetPlaza(false);
+        requestLockSafe();
+      });
+
+      document.getElementById('btn-close-plaque').addEventListener('click', closePlaque);
+
+      document.getElementById('btn-resume').addEventListener('click', () => {
+        game.paused = false;
+        ovPause.classList.remove('visible');
+        requestLockSafe();
+      });
+
+      document.getElementById('btn-restart-pause').addEventListener('click', () => {
+        resetPlaza(false);
+        requestLockSafe();
+      });
+
+      document.getElementById('opt-sens').addEventListener('input', (e) => {
+        settings.sensitivity = parseFloat(e.target.value);
+      });
+
+      document.getElementById('opt-vol').addEventListener('input', (e) => {
+        sound.setMasterVolume(parseFloat(e.target.value));
+      });
+
+      document.getElementById('btn-mute').addEventListener('click', (e) => {
+        sound.setMuted(!sound.muted);
+        e.target.textContent = sound.muted ? 'Unmute' : 'Mute';
+      });
+
+      document.getElementById('btn-headbob').addEventListener('click', (e) => {
+        settings.headBob = !settings.headBob;
+        e.target.textContent = settings.headBob ? 'ON' : 'OFF';
+      });
+
+      document.getElementById('btn-toggle-tracker').addEventListener('click', (e) => {
+        settings.trackerGuided = !settings.trackerGuided;
+        e.target.textContent = settings.trackerGuided ? 'Guided' : 'Minimalist';
+        elChecklist.classList.toggle('visible', settings.trackerGuided);
+      });
+
+      document.getElementById('btn-debug-toggle').addEventListener('click', (e) => {
+        const box = document.getElementById('debug-tools');
+        const open = box.classList.toggle('open');
+        e.target.innerHTML = open ? 'Playtest / Debug &#9652;' : 'Playtest / Debug &#9662;';
+      });
+
+      document.getElementById('btn-test-fog').addEventListener('click', () => {
+        enterFoggyMode();
+        requestLockSafe();
+      });
+
+      document.getElementById('btn-test-dawn').addEventListener('click', triggerDawnEnding);
+      document.getElementById('btn-test-limbo').addEventListener('click', triggerLimboCollapse);
+
+      document.getElementById('btn-play-again-dawn').addEventListener('click', () => {
+        resetPlaza(false);
+        requestLockSafe();
+      });
+
+      document.getElementById('btn-play-again-limbo').addEventListener('click', () => {
+        resetPlaza(false);
+        requestLockSafe();
+      });
+
+      const exitToTitle = () => resetPlaza(true);
+      document.getElementById('btn-exit-dawn').addEventListener('click', exitToTitle);
+      document.getElementById('btn-exit-limbo').addEventListener('click', exitToTitle);
+
+      // ---------- COLLISION & MOVEMENT ----------
+      function isBlocked(nx, nz) {
+        if (Math.hypot(nx, nz) > 22.3) return true;
+        for (let i = 0; i < circleColliders.length; i++) {
+          const c = circleColliders[i];
+          if (Math.hypot(nx - c.x, nz - c.z) < c.r + 0.36) return true;
+        }
+        for (let i = 0; i < aabbColliders.length; i++) {
+          const b = aabbColliders[i];
+          if (nx > b.minX - 0.36 && nx < b.maxX + 0.36 && nz > b.minZ - 0.36 && nz < b.maxZ + 0.36) return true;
+        }
+        return false;
+      }
+
+      const clock = new THREE.Clock();
+      const tmpForward = new THREE.Vector3();
+      const tmpRight = new THREE.Vector3();
+      const tmpToRadio = new THREE.Vector3();
+
+      function updatePlayer(dt) {
+        if (game.mode === STATE.TITLE || game.paused || game.plaqueOpen || game.mode === STATE.ENDED) return;
+
+        const brisk = Boolean(player.keys['ShiftLeft'] || player.keys['ShiftRight']);
+        let moveSpeed = brisk ? player.briskSpeed : player.baseSpeed;
+
+        if (game.mode === STATE.LIMBO) {
+          if (game.limboTimer > 6.0) {
+            const p = Math.min(1, (game.limboTimer - 6.0) / 1.8);
+            moveSpeed *= (1 - p);
+          } else {
+            moveSpeed *= 0.65;
+          }
+        } else if (game.mode === STATE.DAWN) {
+          moveSpeed *= 0.45;
+        }
+
+        let fwd = 0, str = 0;
+        if (player.keys['KeyW'] || player.keys['ArrowUp']) fwd += 1;
+        if (player.keys['KeyS'] || player.keys['ArrowDown']) fwd -= 1;
+        if (player.keys['KeyD'] || player.keys['ArrowRight']) str += 1;
+        if (player.keys['KeyA'] || player.keys['ArrowLeft']) str -= 1;
+
+        let movedDist = 0;
+        if (fwd !== 0 || str !== 0) {
+          const len = Math.hypot(fwd, str);
+          fwd /= len; str /= len;
+          tmpForward.set(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+          tmpRight.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+
+          const dx = (tmpForward.x * fwd + tmpRight.x * str) * moveSpeed * dt;
+          const dz = (tmpForward.z * fwd + tmpRight.z * str) * moveSpeed * dt;
+
+          // Slide cleanly along axes
+          const oldX = player.pos.x, oldZ = player.pos.z;
+          if (!isBlocked(player.pos.x + dx, player.pos.z)) player.pos.x += dx;
+          if (!isBlocked(player.pos.x, player.pos.z + dz)) player.pos.z += dz;
+          movedDist = Math.hypot(player.pos.x - oldX, player.pos.z - oldZ);
+        }
+
+        const distCore = Math.hypot(player.pos.x, player.pos.z);
+        const baseEyeY = distCore < 3.4 ? 2.1 : (distCore < 6.7 ? 1.88 : 1.65);
+        player.pos.y += (baseEyeY - player.pos.y) * Math.min(1, dt * 8);
+
+        let bobOffset = 0;
+        if (movedDist > 0.001) {
+          player.bobPhase += movedDist * (brisk ? 2.8 : 2.3);
+          player.stepAccum += movedDist;
+          if (player.stepAccum >= (brisk ? 2.25 : 1.95)) {
+            player.stepAccum = 0;
+            sound.playFootstep(brisk);
+          }
+          if (settings.headBob) bobOffset = Math.sin(player.bobPhase) * (brisk ? 0.055 : 0.036);
+        }
+
+        camera.position.set(player.pos.x, player.pos.y + bobOffset, player.pos.z);
+        camera.rotation.order = 'YXZ';
+        camera.rotation.y = player.yaw;
+        camera.rotation.x = player.pitch;
+        worldCurveUniforms.uPlayerPos.value.copy(player.pos);
+      }
+
+      function updateRadioAndMeter(dt) {
+        if (game.mode !== STATE.FOGGY || game.radioSilenced) {
+          elHoldWrap.classList.remove('visible');
+          return;
+        }
+
+        tmpToRadio.subVectors(radioGroup.position, player.pos);
+        const dist = tmpToRadio.length();
+        tmpToRadio.y = 0;
+        tmpToRadio.normalize();
+
+        tmpForward.set(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+        tmpRight.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+
+        const lookDot = Math.max(0, tmpForward.dot(tmpToRadio));
+        const pan = tmpRight.dot(tmpToRadio);
+
+        const prox = Math.max(0, 1 - dist / 25);
+        const db = Math.min(100, Math.round(14 + prox * 68 + lookDot * prox * 22 + (Math.random() - 0.5) * 4));
+
+        elMeterDb.textContent = `${db} dB`;
+        elMeterFill.style.width = `${db}%`;
+        elMeterFill.style.backgroundColor = db > 78 ? '#c94a38' : (db > 48 ? '#e69b3c' : '#cfc7b8');
+
+        const needleDeg = -52 + (db / 100) * 104 + (Math.random() - 0.5) * (db > 75 ? 9 : 2.5);
+        elMeterNeedle.style.transform = `rotate(${needleDeg.toFixed(1)}deg)`;
+
+        const audioGain = Math.min(0.28, (prox * prox * 0.22) + (lookDot * prox * 0.08));
+        sound.updateRadio(audioGain, pan);
+
+        if (currentTarget && currentTarget.type === 'radio' && holdingInteract) {
+          game.radioHoldTime += dt;
+          const pct = Math.min(1, game.radioHoldTime / 2.5);
+          elHoldWrap.classList.add('visible');
+          elHoldArc.style.strokeDashoffset = String(138.23 * (1 - pct));
+          if (pct >= 1) {
+            game.radioSilenced = true;
+            radioDial.material.color.setHex(0x2a2622);
+            sound.updateRadio(0.0, 0.0);
+            sound.playClockClack();
+            elSoundMeter.classList.remove('visible');
+            elHoldWrap.classList.remove('visible');
+            game.fogRelief = Math.min(0.025, game.fogRelief + 0.008);
+            updateChecklistUI();
+            showSubtitle('The hidden broadcast cuts to solemn silence.', 3800);
+          }
+        } else {
+          game.radioHoldTime = Math.max(0, game.radioHoldTime - dt * 3);
+          if (game.radioHoldTime <= 0.01) {
+            elHoldWrap.classList.remove('visible');
+          }
+        }
+      }
+
+      // ---------- MAIN ANIMATION LOOP ----------
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, clock.getDelta());
+        const elapsed = clock.elapsedTime;
+        postUniforms.uTime.value = elapsed;
+
+        if (game.mode === STATE.TITLE) {
+          // Live 3D atmospheric orbit around the night-lit plaza & centerpiece sculpture
+          const orbitAng = elapsed * 0.11;
+          camera.position.set(Math.sin(orbitAng) * 16.5, 4.6 + Math.sin(elapsed * 0.2) * 0.35, Math.cos(orbitAng) * 16.5);
+          camera.lookAt(0, 2.5, 0);
+        } else {
+          updatePlayer(dt);
+          updateRaycast();
+        }
+
+        // Animated water ripples & sculpture sway
+        waterTex.offset.x = Math.sin(elapsed * 0.25) * 0.02;
+        waterTex.offset.y = Math.cos(elapsed * 0.22) * 0.02;
+        if (keychainGroup.visible) keychainGroup.rotation.y += dt * 1.4;
+        if (game.mode !== STATE.LIMBO) bellGroup.rotation.y = Math.sin(elapsed * 0.35) * 0.08;
+
+        // Candle flame flicker
+        candles.forEach((c, i) => {
+          if (c.lit) {
+            const flick = Math.sin(elapsed * 11 + i * 2.1) * 0.14;
+            c.light.intensity = 1.7 + flick;
+            c.flame.scale.y = 1.0 + flick * 0.6;
+          }
+        });
+
+        // Photo frame pulsing amber outline & swap flash decay
+        photoFrames.forEach((f) => {
+          if (f.selectOutline.visible) f.outlineMat.opacity = 0.55 + 0.45 * Math.sin(elapsed * 7.5);
+          if (f.flashAlpha > 0.001) {
+            f.flashAlpha = Math.max(0, f.flashAlpha - dt * 2.4);
+            f.flashMat.opacity = f.flashAlpha;
+          }
+        });
+
+        // FOGGY MODE TIMER & ESCALATION (75% & 35% thresholds)
+        if (game.mode === STATE.FOGGY && !game.paused) {
+          game.timeRemaining -= dt;
+          const curMin = Math.ceil(game.timeRemaining / 60);
+          if (curMin < game.lastMinuteMark && curMin >= 1) {
+            game.lastMinuteMark = curMin;
+            sound.playClockClack();
+          }
+          drawPlazaClock(game.timeRemaining, true);
+
+          const timeRatio = Math.max(0, game.timeRemaining / 300);
+          const targetFog = Math.max(0.036, 0.048 + (1 - timeRatio) * 0.046 - game.fogRelief);
+          scene.fog.density += (targetFog - scene.fog.density) * dt * 1.4;
+          scene.fog.color.lerp(new THREE.Color(0x16191e), dt * 1.2);
+          scene.background.copy(scene.fog.color);
+
+          // Streetlamp flicker & tension drone below 35% time
+          if (timeRatio < 0.35) {
+            sound.setDroneLevel((0.35 - timeRatio) * 0.45);
+            streetLamps.forEach((l, idx) => {
+              const flick = Math.sin(elapsed * (9 + idx * 3)) > 0.2 ? 0.16 : 0.03;
+              l.light.intensity = flick;
+            });
+          } else if (timeRatio < 0.75) {
+            sound.setDroneLevel(0.04);
+          }
+
+          updateRadioAndMeter(dt);
+
+          if (game.timeRemaining <= 0) {
+            triggerLimboCollapse();
+          }
+        }
+
+        // DAWN ENDING TRANSITION
+        if (game.mode === STATE.DAWN) {
+          game.dawnTimer += dt;
+          const p = Math.min(1, game.dawnTimer / 4.2);
+
+          const dawnSky = new THREE.Color(0xc9d6df).lerp(new THREE.Color(0xf0d6b2), 0.35);
+          scene.background.lerp(dawnSky, dt * 1.1);
+          scene.fog.color.lerp(new THREE.Color(0xe6d7c3), dt * 1.1);
+          scene.fog.density = Math.max(0.007, scene.fog.density - dt * 0.025);
+
+          ambientLight.color.lerp(new THREE.Color(0xffe8cc), dt * 1.2);
+          ambientLight.intensity = 0.58 + p * 0.78;
+          moonLight.color.lerp(new THREE.Color(0xffdfa8), dt * 1.2);
+          moonLight.intensity = 0.58 + p * 1.15;
+
+          // Girlfriend walks gently into view along the dawn walkway
+          if (gfGroup.position.z < -9.5) {
+            gfGroup.position.z += dt * 1.8;
+          }
+
+          if (game.dawnTimer > 3.2 && game.dawnTimer < 3.38) {
+            showSubtitle('“You found my keychain! THANK you.”', 4500);
+          }
+          if (game.dawnTimer > 7.2) {
+            game.mode = STATE.ENDED;
+            if (document.pointerLockElement) document.exitPointerLock();
+            ovDawn.classList.add('visible');
+          }
+        }
+
+        // LIMBO ATMOSPHERIC COLLAPSE (8s PLAYABLE + 1.5s STATIC HOLD)
+        if (game.mode === STATE.LIMBO) {
+          game.limboTimer += dt;
+          const t = game.limboTimer;
+          sound.updateLimboAudio(t);
+
+          postUniforms.uCyanFlash.value = t < 0.14 ? 1.0 - (t / 0.14) : 0.0;
+
+          if (t >= 1.2) {
+            const p2 = Math.min(1, (t - 1.2) / 2.6);
+            worldCurveUniforms.uCurveStrength.value = p2 * p2 * 0.038;
+            const sep = p2 * 0.85;
+            const jitter = Math.sin(t * 48) * 0.035 * p2;
+            bellHalfL.position.set(-sep + jitter, jitter * 0.5, 0);
+            bellHalfR.position.set(sep - jitter, -jitter * 0.5, 0);
+          }
+
+          if (t >= 3.8) {
+            const p3 = Math.min(1, (t - 3.8) / 2.4);
+            drawPlazaClock(0, true, true, (t - 3.8) * 14.0);
+            clockGlow.intensity = 2.6 + p3 * 4.2;
+            limboSweepLight.intensity = p3 * 2.9;
+            limboSweepLight.position.set(Math.cos(t * 3.5) * 18, 12, Math.sin(t * 3.5) * 18);
+
+            camera.fov = 68 + p3 * 24;
+            camera.updateProjectionMatrix();
+            postUniforms.uChromatic.value = p3 * 1.15;
+            postUniforms.uInvert.value = p3 * 0.92;
+          }
+
+          if (t >= 6.2) {
+            const p4 = Math.min(1, (t - 6.2) / 1.8);
+            postUniforms.uErosion.value = p4;
+          }
+
+          if (t >= 9.5) {
+            game.mode = STATE.ENDED;
+            sound.stopLimboAudio();
+            if (document.pointerLockElement) document.exitPointerLock();
+            ovLimbo.classList.add('visible');
+          }
+        }
+
+        // Floating Ash / Dust Particles
+        const posArr = pGeo.attributes.position.array;
+        for (let i = 0; i < particleCount; i++) {
+          if (game.mode === STATE.LIMBO && game.limboTimer >= 3.8 && game.limboTimer < 4.4) {
+            continue;
+          } else if (game.mode === STATE.LIMBO && game.limboTimer >= 4.4) {
+            posArr[i * 3 + 1] += dt * 4.8;
+            if (posArr[i * 3 + 1] > 14) posArr[i * 3 + 1] = 0.4;
+          } else {
+            posArr[i * 3] += pVel[i * 3] * dt;
+            posArr[i * 3 + 1] += pVel[i * 3 + 1] * dt;
+            posArr[i * 3 + 2] += pVel[i * 3 + 2] * dt;
+            if (posArr[i * 3 + 1] < 0.3) posArr[i * 3 + 1] = 9.5;
+            if (posArr[i * 3 + 1] > 10.0) posArr[i * 3 + 1] = 0.5;
+          }
+        }
+        pGeo.attributes.position.needsUpdate = true;
+
+        renderer.setRenderTarget(renderTarget);
+        renderer.render(scene, camera);
+        renderer.setRenderTarget(null);
+        renderer.render(postScene, postCamera);
+      }
+
+      // ---------- RESIZE HANDLER ----------
+      window.addEventListener('resize', () => {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(w, h);
+        renderTarget.setSize(w * renderer.getPixelRatio(), h * renderer.getPixelRatio());
+      });
+
+      // ---------- BOOT ----------
+      window.onload = function () {
+        drawPlazaClock(300, false);
+        animate();
+      };
+    })();
+  </script>
+</body>
+</html>

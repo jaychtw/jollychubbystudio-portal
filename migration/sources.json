@@ -389,5 +389,13 @@
     "revision": "d9d3b985a5b93adc7f6fb5739a4021e3efed4515",
     "live": "https://jollychubbystudio.com/nowhere-stop/",
     "mode": "single-html"
+  },
+  {
+    "id": "late-winter-plaza",
+    "slug": "late-winter-plaza",
+    "repo": "late-winter-plaza",
+    "revision": "82e528c5d7cfc2a60b81198c75ad2831db7608a3",
+    "live": "https://jollychubbystudio.com/late-winter-plaza/",
+    "mode": "single-html"
   }
 ]
