@@ -1,0 +1,3336 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>好好上路 | Underground Parking: Road Test</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: #060908;
+    color: #e4e8e5;
+    font-family: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+  #game-container {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+  }
+  #game-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Subtle CRT/camera vignette */
+  #vignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 58%, rgba(0, 4, 3, 0.58) 100%);
+    z-index: 5;
+  }
+
+  /* Fail static / chromatic aberration flash */
+  #fail-flash {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 30;
+    background:
+      repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.09) 0px, rgba(0, 0, 0, 0.25) 2px, transparent 4px),
+      radial-gradient(circle at center, rgba(220, 38, 38, 0.22), rgba(140, 15, 15, 0.65));
+    mix-blend-mode: screen;
+    transition: opacity 0.08s linear;
+  }
+  #fail-flash.active {
+    opacity: 1;
+    animation: glitchShake 0.22s steps(3) 2;
+  }
+  @keyframes glitchShake {
+    0% { transform: translate(0, 0); filter: hue-rotate(0deg); }
+    33% { transform: translate(-6px, 3px); filter: hue-rotate(35deg) contrast(1.8); }
+    66% { transform: translate(5px, -2px); filter: hue-rotate(-30deg) contrast(1.6); }
+    100% { transform: translate(0, 0); filter: hue-rotate(0deg); }
+  }
+
+  /* Portal Whiteout */
+  #whiteout {
+    position: fixed;
+    inset: 0;
+    background: #ffffff;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 40;
+  }
+
+  /* Top-right minimalist corner utility bar */
+  #top-bar {
+    position: fixed;
+    top: 14px;
+    right: 16px;
+    z-index: 55;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+  }
+  .hud-btn {
+    background: rgba(8, 12, 10, 0.74);
+    border: 1px solid rgba(210, 224, 214, 0.26);
+    color: #d6dfd8;
+    padding: 5px 10px;
+    font-size: 11px;
+    font-family: inherit;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: border-color 0.15s, background 0.15s, color 0.15s;
+  }
+  .hud-btn:hover {
+    border-color: rgba(245, 200, 66, 0.8);
+    color: #ffffff;
+    background: rgba(16, 24, 20, 0.9);
+  }
+  #test-badge {
+    background: rgba(8, 12, 10, 0.74);
+    border: 1px solid rgba(210, 224, 214, 0.22);
+    color: #9fb0a4;
+    padding: 5px 10px;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    font-variant-numeric: tabular-nums;
+    display: none;
+  }
+
+  /* Top-center PA Subtitle Bar */
+  #pa-container {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 45;
+    width: min(640px, calc(100vw - 180px));
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  #pa-bar {
+    width: 100%;
+    background: rgba(6, 10, 9, 0.82);
+    border-top: 1px solid rgba(235, 200, 75, 0.55);
+    border-bottom: 1px solid rgba(210, 224, 214, 0.18);
+    padding: 9px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    opacity: 0;
+    transform: translateY(-6px);
+    transition: opacity 0.22s ease, transform 0.22s ease;
+  }
+  #pa-bar.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  #pa-bar.fail-mode {
+    border-top-color: rgba(239, 68, 68, 0.85);
+    background: rgba(22, 6, 6, 0.88);
+  }
+  #pa-dot {
+    width: 7px;
+    height: 7px;
+    flex-shrink: 0;
+    background: #eab308;
+    animation: paPulse 1s infinite;
+  }
+  #pa-bar.fail-mode #pa-dot {
+    background: #ef4444;
+  }
+  @keyframes paPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.25; }
+  }
+  #pa-prefix {
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: #9ba89f;
+    text-transform: uppercase;
+    flex-shrink: 0;
+    border-right: 1px solid rgba(210, 224, 214, 0.2);
+    padding-right: 10px;
+  }
+  #pa-text {
+    font-size: 13.5px;
+    line-height: 1.45;
+    color: #eef3ef;
+    letter-spacing: 0.02em;
+  }
+
+  /* Active Test Timer (minimalist, below PA bar) */
+  #timer-strip {
+    display: none;
+    align-items: center;
+    gap: 12px;
+    background: rgba(6, 10, 9, 0.78);
+    border: 1px solid rgba(234, 179, 8, 0.45);
+    padding: 5px 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  #timer-strip.visible {
+    display: flex;
+  }
+  #timer-strip.urgent {
+    border-color: rgba(239, 68, 68, 0.85);
+    color: #fca5a5;
+  }
+  #timer-label {
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #a8b5ac;
+  }
+  #timer-value {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: #facc15;
+    min-width: 54px;
+    text-align: right;
+  }
+  #timer-strip.urgent #timer-value {
+    color: #f87171;
+  }
+  #hold-bar-wrap {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    border-left: 1px solid rgba(210, 224, 214, 0.22);
+    padding-left: 12px;
+  }
+  #hold-bar-wrap.visible {
+    display: flex;
+  }
+  #hold-bar-track {
+    width: 72px;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.16);
+    overflow: hidden;
+  }
+  #hold-bar-fill {
+    width: 0%;
+    height: 100%;
+    background: #4ade80;
+    transition: width 0.05s linear;
+  }
+
+  /* Minimalist Keybind Prompts (bottom corners) */
+  #keybinds {
+    position: fixed;
+    bottom: 14px;
+    left: 16px;
+    z-index: 25;
+    display: none;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 11px;
+    color: rgba(214, 224, 216, 0.65);
+    letter-spacing: 0.05em;
+    pointer-events: none;
+    background: rgba(6, 10, 9, 0.56);
+    border: 1px solid rgba(210, 224, 214, 0.14);
+    padding: 6px 12px;
+  }
+  #keybinds.visible { display: flex; }
+  .kb-item { display: flex; align-items: center; gap: 5px; }
+  .kb-key {
+    border: 1px solid rgba(214, 224, 216, 0.36);
+    padding: 1px 5px;
+    font-size: 10px;
+    color: #e4ece6;
+    background: rgba(20, 28, 24, 0.65);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  /* Title Overlay */
+  #title-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(180deg, rgba(4, 8, 7, 0.72) 0%, rgba(4, 8, 7, 0.32) 48%, rgba(4, 8, 7, 0.82) 100%);
+    padding: 24px;
+    text-align: center;
+  }
+  #title-overlay.hidden { display: none; }
+  .title-kicker {
+    font-size: 11px;
+    letter-spacing: 0.28em;
+    color: #d97706;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .title-main {
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: #f2f5f3;
+    text-shadow: 0 2px 24px rgba(0, 0, 0, 0.85);
+    margin-bottom: 8px;
+  }
+  .title-sub {
+    font-size: clamp(12px, 1.8vw, 15px);
+    letter-spacing: 0.16em;
+    color: #9fb0a4;
+    margin-bottom: 32px;
+  }
+  .title-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+  #start-btn {
+    background: rgba(18, 28, 23, 0.88);
+    border: 1px solid #eab308;
+    color: #fef08a;
+    padding: 12px 38px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: inherit;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.18s, color 0.18s, transform 0.12s;
+  }
+  #start-btn:hover {
+    background: #eab308;
+    color: #070a08;
+  }
+  #start-btn:active { transform: scale(0.98); }
+  .lang-switch-row {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    border: 1px solid rgba(210, 224, 214, 0.3);
+  }
+  .lang-opt {
+    background: rgba(8, 12, 10, 0.72);
+    border: none;
+    color: #8c9e92;
+    padding: 6px 14px;
+    font-size: 11px;
+    font-family: inherit;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+  }
+  .lang-opt.active {
+    background: rgba(210, 224, 214, 0.18);
+    color: #f3f7f4;
+  }
+  .title-controls-note {
+    margin-top: 28px;
+    font-size: 11px;
+    color: rgba(190, 206, 196, 0.68);
+    letter-spacing: 0.06em;
+    max-width: 520px;
+    line-height: 1.7;
+  }
+
+  /* Best Record Line on Title */
+  .title-best {
+    margin-top: 14px;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    color: #eab308;
+    display: none;
+  }
+  .title-best.visible { display: block; }
+
+  /* Pause Overlay (minimalist diegetic) */
+  #pause-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 52;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: rgba(4, 8, 7, 0.82);
+    backdrop-filter: blur(3px);
+    padding: 24px;
+    text-align: center;
+  }
+  #pause-overlay.visible { display: flex; }
+  .pause-kicker {
+    font-size: 10px;
+    letter-spacing: 0.28em;
+    color: #9ba89f;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .pause-title {
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    color: #f2f5f3;
+    margin-bottom: 24px;
+  }
+  .pause-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: min(260px, 82vw);
+  }
+  .pause-btn {
+    background: rgba(12, 18, 15, 0.9);
+    border: 1px solid rgba(210, 224, 214, 0.3);
+    color: #e4ece6;
+    padding: 10px 18px;
+    font-size: 12px;
+    font-family: inherit;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s, color 0.15s;
+  }
+  .pause-btn:hover {
+    border-color: #eab308;
+    color: #fef08a;
+    background: rgba(24, 34, 28, 0.95);
+  }
+  .pause-btn.primary {
+    border-color: #eab308;
+    color: #fef08a;
+  }
+
+  /* End Screen (on pure white) */
+  #end-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: #ffffff;
+    color: #111513;
+    padding: 24px;
+    text-align: center;
+    opacity: 0;
+    transition: opacity 1.2s ease;
+  }
+  #end-overlay.visible {
+    display: flex;
+    opacity: 1;
+  }
+  .end-kicker {
+    font-size: 11px;
+    letter-spacing: 0.28em;
+    color: #6b7670;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .end-title {
+    font-size: clamp(24px, 4.2vw, 38px);
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: #111614;
+    margin-bottom: 12px;
+  }
+  .end-quote {
+    font-size: 14px;
+    color: #4b5550;
+    letter-spacing: 0.05em;
+    max-width: 460px;
+    line-height: 1.7;
+    margin-bottom: 24px;
+  }
+  .end-stats {
+    font-size: 12px;
+    color: #6b7670;
+    letter-spacing: 0.1em;
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 32px;
+    border-top: 1px solid #d8deda;
+    border-bottom: 1px solid #d8deda;
+    padding: 10px 24px;
+  }
+  #replay-btn {
+    background: #111614;
+    border: 1px solid #111614;
+    color: #ffffff;
+    padding: 11px 32px;
+    font-size: 12px;
+    font-family: inherit;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  #replay-btn:hover {
+    background: #ffffff;
+    color: #111614;
+  }
+
+  /* Touch Controls (compact, only on touch/small screens) */
+  #touch-controls {
+    position: fixed;
+    bottom: 12px;
+    left: 12px;
+    right: 12px;
+    z-index: 35;
+    display: none;
+    justify-content: space-between;
+    align-items: flex-end;
+    pointer-events: none;
+  }
+  .touch-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    pointer-events: auto;
+  }
+  .touch-row {
+    display: flex;
+    gap: 6px;
+  }
+  .t-btn {
+    min-width: 48px;
+    height: 44px;
+    padding: 0 10px;
+    background: rgba(8, 12, 10, 0.72);
+    border: 1px solid rgba(210, 224, 214, 0.3);
+    color: #e4ece6;
+    font-size: 12px;
+    font-family: inherit;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    touch-action: none;
+  }
+  .t-btn:active, .t-btn.pressed {
+    background: rgba(234, 179, 8, 0.32);
+    border-color: #eab308;
+    color: #ffffff;
+  }
+
+  @media (max-width: 780px) {
+    #pa-container { width: calc(100vw - 24px); top: 52px; }
+    #keybinds { display: none !important; }
+    #touch-controls.active { display: flex; }
+  }
+  @media (pointer: coarse) {
+    #keybinds { display: none !important; }
+    #touch-controls.active { display: flex; }
+  }
+</style>
+</head>
+<body>
+<div id="game-container">
+  <canvas id="game-canvas"></canvas>
+</div>
+<div id="vignette"></div>
+<div id="fail-flash"></div>
+<div id="whiteout"></div>
+
+<!-- Top-Right Minimal Utility Bar -->
+<div id="top-bar">
+  <div id="test-badge">B1 · 1/4</div>
+  <button id="pause-toggle-btn" class="hud-btn" type="button" style="display:none;">PAUSE</button>
+  <button id="lang-toggle-btn" class="hud-btn" type="button">EN | 繁體中文</button>
+  <button id="audio-toggle-btn" class="hud-btn" type="button">AUDIO: ON</button>
+</div>
+
+<!-- Top-Center PA Subtitle Bar & Test Countdown -->
+<div id="pa-container">
+  <div id="pa-bar">
+    <div id="pa-dot"></div>
+    <div id="pa-prefix">PA</div>
+    <div id="pa-text"></div>
+  </div>
+  <div id="timer-strip">
+    <span id="timer-label">TIME</span>
+    <span id="timer-value">10.0s</span>
+    <div id="hold-bar-wrap">
+      <span id="hold-label" style="font-size:10px;letter-spacing:0.12em;color:#86efac;">HOLD</span>
+      <div id="hold-bar-track"><div id="hold-bar-fill"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Minimal Keybind Strip -->
+<div id="keybinds">
+  <div class="kb-item"><span class="kb-key">W/S</span><span data-i18n="kbDrive">油門/煞車</span></div>
+  <div class="kb-item"><span class="kb-key">A/D</span><span data-i18n="kbSteer">轉向</span></div>
+  <div class="kb-item"><span class="kb-key">Q/E</span><span data-i18n="kbSignal">左右方向燈</span></div>
+  <div class="kb-item"><span class="kb-key">L/F</span><span data-i18n="kbLights">大燈</span></div>
+  <div class="kb-item"><span class="kb-key">R</span><span data-i18n="kbReset">重置位置</span></div>
+</div>
+
+<!-- Touch Controls -->
+<div id="touch-controls">
+  <div class="touch-group">
+    <div class="touch-row">
+      <button class="t-btn" id="t-sig-l" type="button">◀ Q</button>
+      <button class="t-btn" id="t-sig-r" type="button">E ▶</button>
+      <button class="t-btn" id="t-lights" type="button">L</button>
+    </div>
+    <div class="touch-row">
+      <button class="t-btn" id="t-left" type="button">◀</button>
+      <button class="t-btn" id="t-right" type="button">▶</button>
+    </div>
+  </div>
+  <div class="touch-group">
+    <div class="touch-row" style="justify-content:flex-end;">
+      <button class="t-btn" id="t-reset" type="button">R</button>
+    </div>
+    <div class="touch-row">
+      <button class="t-btn" id="t-brake" type="button">S</button>
+      <button class="t-btn" id="t-gas" type="button">W</button>
+    </div>
+  </div>
+</div>
+
+<!-- Title Overlay -->
+<div id="title-overlay">
+  <div class="title-kicker" id="title-kicker">TAIWAN BASEMENT DRIVING EXAM</div>
+  <h1 class="title-main" id="title-main">好好上路</h1>
+  <p class="title-sub" id="title-sub">UNDERGROUND PARKING LOT MAZE</p>
+  <div class="title-actions">
+    <div class="lang-switch-row">
+      <button id="title-lang-zh" class="lang-opt active" type="button">繁體中文</button>
+      <button id="title-lang-en" class="lang-opt" type="button">EN</button>
+    </div>
+    <button id="start-btn" type="button">開始路考</button>
+  </div>
+  <p class="title-best" id="title-best"></p>
+  <p class="title-controls-note" id="title-controls-note">
+    W / S 油門與煞車倒車 · A / D 方向盤 · Q / E 左右方向燈 · L / F 大燈 · R 重置考驗起點 · ESC 暫停
+  </p>
+</div>
+
+<!-- Pause Overlay -->
+<div id="pause-overlay">
+  <div class="pause-kicker" id="pause-kicker">EXAM PAUSED</div>
+  <h2 class="pause-title" id="pause-title">暫停中</h2>
+  <div class="pause-menu">
+    <button id="pause-resume-btn" class="pause-btn primary" type="button">繼續路考</button>
+    <button id="pause-voice-btn" class="pause-btn" type="button">語音廣播：開</button>
+    <button id="pause-reset-test-btn" class="pause-btn" type="button">重置本關</button>
+    <button id="pause-restart-btn" class="pause-btn" type="button">重新開始</button>
+  </div>
+</div>
+
+<!-- End Screen -->
+<div id="end-overlay">
+  <div class="end-kicker" id="end-kicker">B4 · EXIT CLEARED</div>
+  <h2 class="end-title" id="end-title">路考通過</h2>
+  <p class="end-quote" id="end-quote">「測驗結束。恭喜通過，你可以安心上路了。」</p>
+  <div class="end-stats" id="end-stats"></div>
+  <button id="replay-btn" type="button">重新測驗</button>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // =========================================================================
+  // 1. BILINGUAL SCRIPT & LOCALIZATION (EN | 繁體中文)
+  // =========================================================================
+  let currentLang = 'zh';
+
+  const I18N = {
+    zh: {
+      titleKicker: '地下室考照模擬 · B1',
+      titleMain: '好好上路',
+      titleSub: '遵循場內標線與廣播指示，通過四項路考即可離場',
+      startBtn: '開始路考',
+      controlsNote: 'W / S 油門與煞車倒車 · A / D 方向盤 · Q / Z 左方向燈 · E / X 右方向燈 · L / F 大燈 · R 重置',
+      kbDrive: '油門/煞車',
+      kbSteer: '轉向',
+      kbSignal: '左右方向燈',
+      kbLights: '大燈',
+      kbReset: '重置位置',
+      paPrefix: '場內廣播',
+      timerLabel: '剩餘時間',
+      holdLabel: '靜止確認',
+      audioOn: '音效：開',
+      audioOff: '音效：關',
+      pauseBtn: '暫停',
+      pauseKicker: '地下停車場 · 暫停',
+      pauseTitle: '暫停中',
+      pauseResume: '繼續路考',
+      pauseVoiceOn: '語音廣播：開',
+      pauseVoiceOff: '語音廣播：關',
+      pauseResetTest: '重置本關',
+      pauseRestart: '重新開始',
+      bestRecord: (sec, flawless) => `最佳紀錄 ${sec} 秒${flawless ? ' · 一次過關' : ''}`,
+      testBadge: (t) => `第 ${t} / 4 關`,
+      endKicker: 'B4 · 離場完成',
+      endTitle: '路考通過',
+      endQuote: '「測驗結束。恭喜通過，你可以安心上路了。」',
+      endStats: (sec, fails, bestSec) => `通關時間 ${sec} 秒 · 扣分重置 ${fails} 次${fails === 0 ? ' · 一次過關' : ''}${bestSec ? ` · 最佳 ${bestSec} 秒` : ''}`,
+      replayBtn: '重新測驗',
+      pa: {
+        intro: '「駕駛人請注意，路考現在開始，讓我看看你到底適不適合上路。第一關⋯⋯」',
+        test1: '「第一關：停車再開。請在十秒內於前方『停』字標線前完全靜止。」',
+        test2: '「第二關：轉彎方向燈。前方路口轉彎前，請務必提前打方向燈。」',
+        test3: '「第三關：禮讓行人。注意視覺死角，禮讓前方行人優先通行。」',
+        test4: '「第四關，也是最後一關：視線不良，請在十秒內開啟大燈。」',
+        exit:  '「測驗結束。恭喜通過，你可以安心上路了。」',
+        fails: {
+          1: [
+            '「你那叫減速，不叫停車。左邊那塊踏板麻煩踩下去。」',
+            '「地下室沒車不代表可以滑行通過，退回起點重來。」',
+            '「地上那個『停』字筆畫不多，這次麻煩看清楚。」'
+          ],
+          2: [
+            '「心電感應不算合法號誌，方向燈麻煩打一下。」',
+            '「很神祕的轉彎，考官看不懂。零分，重來。」',
+            '「方向盤左邊那根不是裝飾品，謝謝。」'
+          ],
+          3: [
+            '「恭喜，你剛剛撞到一個已經死掉的人。」',
+            '「這裡是地下室，不是碰碰車場，連鬼你都要撞？」',
+            '「踩煞車比測試幽靈有沒有物理碰撞還要安全，重來。」'
+          ],
+          4: [
+            '「這裡禁止使用蝙蝠超音波導航，請開大燈。」',
+            '「全黑十秒你還能摸黑開，這不是勇敢，是重來。」',
+            '「大燈開關就在你手邊，不用客氣，轉下去。」'
+          ]
+        }
+      }
+    },
+    en: {
+      titleKicker: 'BASEMENT DRIVING EXAM · B1',
+      titleMain: 'UNDERGROUND PARKING',
+      titleSub: 'ROAD TEST — FOLLOW MARKINGS & PA INSTRUCTIONS TO EXIT',
+      startBtn: 'START EXAM',
+      controlsNote: 'W / S Accelerate & Brake · A / D Steer · Q / Z Left Signal · E / X Right Signal · L / F Headlights · R Reset',
+      kbDrive: 'Gas/Brake',
+      kbSteer: 'Steer',
+      kbSignal: 'Turn Signals',
+      kbLights: 'Headlights',
+      kbReset: 'Reposition',
+      paPrefix: 'PA SYSTEM',
+      timerLabel: 'TIME',
+      holdLabel: 'HOLD STILL',
+      audioOn: 'AUDIO: ON',
+      audioOff: 'AUDIO: OFF',
+      pauseBtn: 'PAUSE',
+      pauseKicker: 'ROAD TEST · PAUSED',
+      pauseTitle: 'PAUSED',
+      pauseResume: 'RESUME EXAM',
+      pauseVoiceOn: 'PA VOICE: ON',
+      pauseVoiceOff: 'PA VOICE: OFF',
+      pauseResetTest: 'RESET CURRENT TEST',
+      pauseRestart: 'RESTART EXAM',
+      bestRecord: (sec, flawless) => `BEST ${sec}s${flawless ? ' · FLAWLESS' : ''}`,
+      testBadge: (t) => `TEST ${t} / 4`,
+      endKicker: 'B4 · EXIT CLEARED',
+      endTitle: 'EXAM COMPLETE',
+      endQuote: '"Exam complete. Congratulations—you may proceed to the other side."',
+      endStats: (sec, fails, bestSec) => `ELAPSED ${sec}s · RESETS ${fails}${fails === 0 ? ' · FLAWLESS' : ''}${bestSec ? ` · BEST ${bestSec}s` : ''}`,
+      replayBtn: 'PLAY AGAIN',
+      pa: {
+        intro: '"Attention driver. Let\'s see if you\'re fit for the road. Test number one..."',
+        test1: '"Test One: Come to a complete stop at the STOP line within ten seconds."',
+        test2: '"Test Two: Signal your intention before making the turn ahead."',
+        test3: '"Test Three: Watch the blind spots and yield to pedestrians."',
+        test4: '"Final Test: Visibility zero. Turn on your headlights within ten seconds."',
+        exit:  '"Exam complete. Congratulations—you may proceed to the other side."',
+        fails: {
+          1: [
+            '"That was a gentle pause, not a stop. Try the pedal on the left."',
+            '"Rolling stops do not count, even in an empty basement. Back to the line."',
+            '"The word painted on the floor has one meaning. Let\'s try reading it this time."'
+          ],
+          2: [
+            '"Telepathy is not an approved signaling device. Use the stalk."',
+            '"A bold, mysterious turn. Zero points. Resetting."',
+            '"The lever next to your steering wheel isn\'t decorative."'
+          ],
+          3: [
+            '"Congratulations, you just hit someone who is already dead."',
+            '"Braking is preferred over testing whether ghosts have collision physics."',
+            '"Impressive. Most drivers only fail once per pedestrian."'
+          ],
+          4: [
+            '"Driving by echolocation is strictly prohibited. Turn your lights on."',
+            '"Ten seconds in pitch darkness and you chose denial. Try again."',
+            '"The headlight switch is right where you left it."'
+          ]
+        }
+      }
+    }
+  };
+
+  // Track current PA message key so switching language updates live subtitle immediately
+  let activePAState = { key: null, failTest: null, failIdx: 0, isFail: false };
+
+  // =========================================================================
+  // 2. PROCEDURAL WEB AUDIO ENGINE
+  // =========================================================================
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.master = null;
+      this.muted = false;
+      this.initialized = false;
+      this.engineOsc1 = null;
+      this.engineOsc2 = null;
+      this.engineGain = null;
+      this.engineFilter = null;
+      this.tireGain = null;
+      this.humGain = null;
+      this.droneGain = null;
+      this.noiseBuffer = null;
+      this.humTarget = 0.055;
+      this.droneTarget = 0;
+    }
+
+    init() {
+      if (this.initialized) {
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+        return;
+      }
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      this.ctx = new AudioCtx();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = this.muted ? 0 : 0.75;
+      this.master.connect(this.ctx.destination);
+
+      // Shared white noise buffer (2 seconds)
+      const bufSize = this.ctx.sampleRate * 2;
+      this.noiseBuffer = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+      const data = this.noiseBuffer.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+
+      // 1. Engine hum (lowpass saw + triangle)
+      this.engineOsc1 = this.ctx.createOscillator();
+      this.engineOsc2 = this.ctx.createOscillator();
+      this.engineOsc1.type = 'sawtooth';
+      this.engineOsc2.type = 'triangle';
+      this.engineOsc1.frequency.value = 46;
+      this.engineOsc2.frequency.value = 92;
+      this.engineFilter = this.ctx.createBiquadFilter();
+      this.engineFilter.type = 'lowpass';
+      this.engineFilter.frequency.value = 130;
+      this.engineGain = this.ctx.createGain();
+      this.engineGain.gain.value = 0.08;
+      this.engineOsc1.connect(this.engineFilter);
+      this.engineOsc2.connect(this.engineFilter);
+      this.engineFilter.connect(this.engineGain);
+      this.engineGain.connect(this.master);
+      this.engineOsc1.start();
+      this.engineOsc2.start();
+
+      // 2. Tire squeal on epoxy floor
+      const tireSrc = this.ctx.createBufferSource();
+      tireSrc.buffer = this.noiseBuffer;
+      tireSrc.loop = true;
+      const tireFilter = this.ctx.createBiquadFilter();
+      tireFilter.type = 'bandpass';
+      tireFilter.frequency.value = 1850;
+      tireFilter.Q.value = 7.0;
+      this.tireGain = this.ctx.createGain();
+      this.tireGain.gain.value = 0;
+      tireSrc.connect(tireFilter);
+      tireFilter.connect(this.tireGain);
+      this.tireGain.connect(this.master);
+      tireSrc.start();
+
+      // 3. 60Hz fluorescent ballast hum
+      const humOsc1 = this.ctx.createOscillator();
+      const humOsc2 = this.ctx.createOscillator();
+      humOsc1.type = 'sine';
+      humOsc2.type = 'triangle';
+      humOsc1.frequency.value = 60;
+      humOsc2.frequency.value = 120;
+      const humFilter = this.ctx.createBiquadFilter();
+      humFilter.type = 'lowpass';
+      humFilter.frequency.value = 260;
+      this.humGain = this.ctx.createGain();
+      this.humGain.gain.value = 0.055;
+      humOsc1.connect(humFilter);
+      humOsc2.connect(humFilter);
+      humFilter.connect(this.humGain);
+      this.humGain.connect(this.master);
+      humOsc1.start();
+      humOsc2.start();
+
+      // 4. Ethereal portal whiteout drone
+      this.droneGain = this.ctx.createGain();
+      this.droneGain.gain.value = 0;
+      [220, 329.63, 440, 659.25].forEach((freq, idx) => {
+        const osc = this.ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        const g = this.ctx.createGain();
+        g.gain.value = idx === 0 ? 0.35 : (idx === 1 ? 0.22 : 0.14);
+        osc.connect(g);
+        g.connect(this.droneGain);
+        osc.start();
+      });
+      this.droneGain.connect(this.master);
+
+      this.initialized = true;
+    }
+
+    setMuted(m) {
+      this.muted = m;
+      if (this.master && this.ctx) {
+        this.master.gain.setTargetAtTime(m ? 0 : 0.75, this.ctx.currentTime, 0.04);
+      }
+      if (m && window.speechSynthesis) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+    }
+
+    updateDrive(speedKmh, steerMag, isBlackout, portalAmount) {
+      if (!this.initialized || !this.ctx) return;
+      const t = this.ctx.currentTime;
+      const spd = Math.abs(speedKmh);
+      const baseFreq = 44 + spd * 2.2;
+      this.engineOsc1.frequency.setTargetAtTime(baseFreq, t, 0.06);
+      this.engineOsc2.frequency.setTargetAtTime(baseFreq * 2.01, t, 0.06);
+      this.engineFilter.frequency.setTargetAtTime(115 + spd * 11, t, 0.06);
+      const engVol = (0.065 + Math.min(spd / 25, 1) * 0.085) * (1 - portalAmount * 0.85);
+      this.engineGain.gain.setTargetAtTime(engVol, t, 0.08);
+
+      // Tire epoxy squeal when turning sharply while moving
+      const squeal = (spd > 6 && steerMag > 0.35) ? Math.min(0.065, (spd - 6) * 0.0035 * steerMag) : 0;
+      this.tireGain.gain.setTargetAtTime(squeal * (1 - portalAmount), t, 0.05);
+
+      // Garage 60Hz hum
+      const targetHum = isBlackout ? 0.0 : 0.052 * (1 - portalAmount);
+      this.humGain.gain.setTargetAtTime(targetHum, t, 0.08);
+
+      // Ethereal whiteout drone
+      this.droneGain.gain.setTargetAtTime(portalAmount * 0.24, t, 0.25);
+    }
+
+    playTurnClick(isOn) {
+      if (!this.initialized || !this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(isOn ? 1180 : 790, t);
+      osc.frequency.exponentialRampToValueAtTime(isOn ? 420 : 280, t + 0.018);
+      g.gain.setValueAtTime(0.16, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.022);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(t);
+      osc.stop(t + 0.025);
+    }
+
+    playHeadlightSwitch() {
+      if (!this.initialized || !this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(620, t);
+      osc.frequency.exponentialRampToValueAtTime(190, t + 0.03);
+      g.gain.setValueAtTime(0.14, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.035);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(t);
+      osc.stop(t + 0.04);
+    }
+
+    playBreakerClunk() {
+      if (!this.initialized || !this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      // Heavy low-end thud
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(118, t);
+      osc.frequency.exponentialRampToValueAtTime(28, t + 0.28);
+      g.gain.setValueAtTime(0.55, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(t);
+      osc.stop(t + 0.38);
+
+      // Metallic relay snap
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const filt = this.ctx.createBiquadFilter();
+      filt.type = 'bandpass';
+      filt.frequency.value = 650;
+      filt.Q.value = 1.8;
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(0.32, t);
+      ng.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+      src.connect(filt);
+      filt.connect(ng);
+      ng.connect(this.master);
+      src.start(t);
+      src.stop(t + 0.16);
+    }
+
+    playPAStatic(duration = 0.15) {
+      if (!this.initialized || !this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const filt = this.ctx.createBiquadFilter();
+      filt.type = 'bandpass';
+      filt.frequency.value = 2100;
+      filt.Q.value = 1.4;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.14, t + 0.015);
+      g.gain.setValueAtTime(0.12, t + duration - 0.025);
+      g.gain.exponentialRampToValueAtTime(0.001, t + duration);
+      src.connect(filt);
+      filt.connect(g);
+      g.connect(this.master);
+      src.start(t);
+      src.stop(t + duration + 0.02);
+    }
+
+    playPassChime() {
+      if (!this.initialized || !this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      [659.25, 880.0].forEach((freq, i) => {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        const start = t + i * 0.14;
+        g.gain.setValueAtTime(0.001, start);
+        g.gain.linearRampToValueAtTime(0.22, start + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, start + 0.45);
+        osc.connect(g);
+        g.connect(this.master);
+        osc.start(start);
+        osc.stop(start + 0.48);
+      });
+    }
+
+    playFailBuzzer() {
+      if (!this.initialized || !this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      // Sharp Taiwanese road-test buzzer (扣分蜂鳴聲)
+      [370, 396].forEach((freq) => {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.value = freq;
+        const filt = this.ctx.createBiquadFilter();
+        filt.type = 'bandpass';
+        filt.frequency.value = 950;
+        filt.Q.value = 1.2;
+        g.gain.setValueAtTime(0.26, t);
+        g.gain.setValueAtTime(0.26, t + 0.52);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.65);
+        osc.connect(filt);
+        filt.connect(g);
+        g.connect(this.master);
+        osc.start(t);
+        osc.stop(t + 0.68);
+      });
+    }
+
+    playHorrorSting() {
+      if (!this.initialized || !this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(92, t);
+      osc.frequency.exponentialRampToValueAtTime(52, t + 0.55);
+      const filt = this.ctx.createBiquadFilter();
+      filt.type = 'lowpass';
+      filt.frequency.value = 420;
+      g.gain.setValueAtTime(0.32, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
+      osc.connect(filt);
+      filt.connect(g);
+      g.connect(this.master);
+      osc.start(t);
+      osc.stop(t + 0.62);
+    }
+
+    playGateServo() {
+      if (!this.initialized || !this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(140, t);
+      osc.frequency.linearRampToValueAtTime(195, t + 1.4);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.1, t + 0.1);
+      g.gain.setValueAtTime(0.1, t + 1.3);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 1.55);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(t);
+      osc.stop(t + 1.6);
+    }
+
+    playSpeedBumpThump() {
+      if (!this.initialized || !this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      [0, 0.19].forEach((offset) => {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(78, t + offset);
+        osc.frequency.exponentialRampToValueAtTime(34, t + offset + 0.09);
+        g.gain.setValueAtTime(0.18, t + offset);
+        g.gain.exponentialRampToValueAtTime(0.001, t + offset + 0.11);
+        osc.connect(g);
+        g.connect(this.master);
+        osc.start(t + offset);
+        osc.stop(t + offset + 0.12);
+      });
+    }
+
+    playCollisionThud() {
+      if (!this.initialized || !this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(95, t);
+      osc.frequency.exponentialRampToValueAtTime(32, t + 0.16);
+      g.gain.setValueAtTime(0.3, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(t);
+      osc.stop(t + 0.2);
+    }
+  }
+
+  const sound = new SoundEngine();
+
+  // =========================================================================
+  // 3. PA SUBTITLE + SPEECH SYNTHESIS CONTROLLER
+  // =========================================================================
+  const paBar = document.getElementById('pa-bar');
+  const paText = document.getElementById('pa-text');
+  const paPrefix = document.getElementById('pa-prefix');
+  let paHideTimer = null;
+  let paEndStaticTimer = null;
+
+  let voicePAEnabled = true;
+
+  function speakPA(text) {
+    if (!voicePAEnabled || sound.muted || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const clean = text.replace(/[「」"⋯]/g, '');
+      const u = new SpeechSynthesisUtterance(clean);
+      u.lang = currentLang === 'zh' ? 'zh-TW' : 'en-US';
+      u.rate = currentLang === 'zh' ? 1.02 : 0.96;
+      u.pitch = 0.88;
+      u.volume = 0.85;
+      const voices = window.speechSynthesis.getVoices();
+      const match = voices.find(v => v.lang && v.lang.toLowerCase().startsWith(currentLang === 'zh' ? 'zh-tw' : 'en-us'))
+                 || voices.find(v => v.lang && v.lang.toLowerCase().startsWith(currentLang === 'zh' ? 'zh' : 'en'));
+      if (match) u.voice = match;
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  function announcePA(key, opts = {}) {
+    const { isFail = false, failTest = null, failIdx = 0, duration = 6200 } = opts;
+    activePAState = { key, isFail, failTest, failIdx };
+    const text = isFail
+      ? I18N[currentLang].pa.fails[failTest][failIdx]
+      : I18N[currentLang].pa[key];
+
+    if (paHideTimer) clearTimeout(paHideTimer);
+    if (paEndStaticTimer) clearTimeout(paEndStaticTimer);
+
+    sound.playPAStatic(0.15);
+    paBar.classList.toggle('fail-mode', isFail);
+    paText.textContent = text;
+    paBar.classList.add('visible');
+    speakPA(text);
+
+    paEndStaticTimer = setTimeout(() => {
+      if (paBar.classList.contains('visible')) sound.playPAStatic(0.11);
+    }, Math.min(duration - 400, 3200));
+
+    if (duration > 0) {
+      paHideTimer = setTimeout(() => {
+        paBar.classList.remove('visible');
+      }, duration);
+    }
+  }
+
+  function refreshCurrentPASubtitle() {
+    if (!paBar.classList.contains('visible') || !activePAState.key) return;
+    const text = activePAState.isFail
+      ? I18N[currentLang].pa.fails[activePAState.failTest][activePAState.failIdx]
+      : I18N[currentLang].pa[activePAState.key];
+    paText.textContent = text;
+  }
+
+  // =========================================================================
+  // 4. PROCEDURAL CANVAS TEXTURES (TAIWANESE GARAGE AUTHENTICITY)
+  // =========================================================================
+  function makeEpoxyFloorTexture() {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#16362a';
+    ctx.fillRect(0, 0, 512, 512);
+    // Subtle epoxy fleck & concrete variation
+    for (let i = 0; i < 4200; i++) {
+      const x = Math.random() * 512;
+      const y = Math.random() * 512;
+      const v = Math.random() > 0.5 ? 255 : 0;
+      ctx.fillStyle = `rgba(${v},${v},${v},${Math.random() * 0.032})`;
+      ctx.fillRect(x, y, 2, 2);
+    }
+    // Expansion joint grid lines
+    ctx.strokeStyle = 'rgba(8, 20, 15, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(1, 1, 510, 510);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(22, 22);
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  function makeConcreteWallTexture() {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#3b403d';
+    ctx.fillRect(0, 0, 512, 256);
+    // Lower dark wainscoting band typical in Taiwanese basements
+    ctx.fillStyle = '#242a27';
+    ctx.fillRect(0, 168, 512, 88);
+    // Yellow safety stripe
+    ctx.fillStyle = '#b58d1e';
+    ctx.fillRect(0, 162, 512, 8);
+    // Subtle grime & concrete seams
+    for (let i = 0; i < 2400; i++) {
+      ctx.fillStyle = `rgba(0,0,0,${Math.random() * 0.06})`;
+      ctx.fillRect(Math.random() * 512, Math.random() * 256, 3, 2);
+    }
+    ctx.strokeStyle = 'rgba(18,22,20,0.35)';
+    ctx.lineWidth = 2;
+    for (let x = 0; x <= 512; x += 128) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(10, 1);
+    return tex;
+  }
+
+  function makeCeilingTexture() {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#252927';
+    ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 1200; i++) {
+      ctx.fillStyle = `rgba(0,0,0,${Math.random() * 0.08})`;
+      ctx.fillRect(Math.random() * 256, Math.random() * 256, 3, 3);
+    }
+    ctx.strokeStyle = 'rgba(12,14,13,0.4)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(0, 0, 256, 256);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(16, 16);
+    return tex;
+  }
+
+  // Dynamic pillar textures (B1-01 .. B4-16) that silently update on floor shift
+  const pillarTexRecords = [];
+  function createPillarTexture(bayNum) {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 512;
+    const tex = new THREE.CanvasTexture(c);
+    tex.anisotropy = 4;
+    const rec = { canvas: c, tex, bayNum };
+    pillarTexRecords.push(rec);
+    drawPillarTexture(rec, 1);
+    return tex;
+  }
+
+  function drawPillarTexture(rec, floorLevel) {
+    const ctx = rec.canvas.getContext('2d');
+    const w = 256, h = 512;
+    // Concrete upper
+    ctx.fillStyle = '#474d49';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 650; i++) {
+      ctx.fillStyle = `rgba(0,0,0,${Math.random() * 0.06})`;
+      ctx.fillRect(Math.random() * w, Math.random() * h, 3, 3);
+    }
+
+    // Bottom yellow-and-black diagonal hazard stripes (防撞條)
+    const stripeTop = 315;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, stripeTop, w, h - stripeTop);
+    ctx.clip();
+    ctx.fillStyle = '#d4a619';
+    ctx.fillRect(0, stripeTop, w, h - stripeTop);
+    ctx.fillStyle = '#151716';
+    for (let i = -h; i < w + h; i += 36) {
+      ctx.beginPath();
+      ctx.moveTo(i, stripeTop);
+      ctx.lineTo(i + 18, stripeTop);
+      ctx.lineTo(i + 18 - 140, h);
+      ctx.lineTo(i - 140, h);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Floor & bay stencil plate (e.g. B1-01, shifting to B2, B3, B4)
+    const code = `B${floorLevel}-${String(rec.bayNum).padStart(2, '0')}`;
+    ctx.fillStyle = floorLevel === 4 ? '#381616' : '#17382b';
+    ctx.fillRect(18, 170, w - 36, 110);
+    ctx.strokeStyle = floorLevel === 4 ? '#b91c1c' : '#d8e3dc';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(22, 174, w - 44, 102);
+
+    ctx.fillStyle = floorLevel === 4 ? '#f5d0d0' : '#eef5f0';
+    ctx.font = 'bold 54px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(code, w / 2, 226);
+
+    rec.tex.needsUpdate = true;
+  }
+
+  function updateAllPillarStencils(floorLevel) {
+    for (const rec of pillarTexRecords) {
+      drawPillarTexture(rec, floorLevel);
+    }
+  }
+
+  function makeRoadStencilTexture(text, opts = {}) {
+    const {
+      w = 512, h = 512, fontSize = 240, color = '#e5ebe7',
+      lineTop = false, arrow = null, subtext = null
+    } = opts;
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, w, h);
+
+    if (lineTop) {
+      ctx.fillStyle = color;
+      ctx.fillRect(24, 24, w - 48, 34);
+    }
+    if (arrow === 'straight') {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(w / 2, 48);
+      ctx.lineTo(w / 2 + 88, 180);
+      ctx.lineTo(w / 2 + 34, 180);
+      ctx.lineTo(w / 2 + 34, 460);
+      ctx.lineTo(w / 2 - 34, 460);
+      ctx.lineTo(w / 2 - 34, 180);
+      ctx.lineTo(w / 2 - 88, 180);
+      ctx.closePath();
+      ctx.fill();
+    } else if (arrow === 'left') {
+      ctx.fillStyle = color;
+      ctx.fillRect(w / 2 - 28, 190, 56, 260);
+      ctx.beginPath();
+      ctx.moveTo(76, 190);
+      ctx.lineTo(190, 96);
+      ctx.lineTo(190, 158);
+      ctx.lineTo(w / 2 + 28, 158);
+      ctx.lineTo(w / 2 + 28, 222);
+      ctx.lineTo(190, 222);
+      ctx.lineTo(190, 284);
+      ctx.closePath();
+      ctx.fill();
+    }
+    if (text) {
+      ctx.fillStyle = color;
+      ctx.font = `bold ${fontSize}px "Noto Sans TC", "PingFang TC", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, w / 2, lineTop ? h * 0.58 : h * 0.5);
+    }
+    if (subtext) {
+      ctx.fillStyle = color;
+      ctx.font = 'bold 54px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(subtext, w / 2, h * 0.84);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  function makeSignTexture(text, bg, fg, border = null) {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 192;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 512, 192);
+    if (border) {
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 10;
+      ctx.strokeRect(10, 10, 492, 172);
+    }
+    ctx.fillStyle = fg;
+    ctx.font = 'bold 84px "Noto Sans TC", "PingFang TC", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 256, 98);
+    const tex = new THREE.CanvasTexture(c);
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  function makeHazardStripeTexture(repeatX = 4) {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 64;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#eab308';
+    ctx.fillRect(0, 0, 256, 64);
+    ctx.fillStyle = '#141615';
+    for (let x = -64; x < 320; x += 48) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x + 24, 0);
+      ctx.lineTo(x - 10, 64);
+      ctx.lineTo(x - 34, 64);
+      ctx.closePath();
+      ctx.fill();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repeatX, 1);
+    return tex;
+  }
+
+  function makePaleFaceTexture() {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, 256, 256);
+    // Ghostly pale oval face in shadow
+    const grad = ctx.createRadialGradient(128, 120, 12, 128, 124, 92);
+    grad.addColorStop(0, 'rgba(218, 226, 222, 0.92)');
+    grad.addColorStop(0.65, 'rgba(155, 168, 162, 0.72)');
+    grad.addColorStop(1, 'rgba(20, 26, 24, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.ellipse(128, 124, 68, 92, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Hollow dark eyes
+    ctx.fillStyle = 'rgba(8, 10, 10, 0.95)';
+    ctx.beginPath(); ctx.ellipse(98, 112, 13, 9, -0.1, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(158, 112, 13, 9, 0.1, 0, Math.PI * 2); ctx.fill();
+    // Subtle pinprick pupils
+    ctx.fillStyle = 'rgba(220, 235, 230, 0.55)';
+    ctx.fillRect(97, 111, 3, 3);
+    ctx.fillRect(157, 111, 3, 3);
+    // Faint dark mouth
+    ctx.fillStyle = 'rgba(12, 14, 14, 0.85)';
+    ctx.beginPath(); ctx.ellipse(128, 168, 18, 8, 0, 0, Math.PI * 2); ctx.fill();
+    return new THREE.CanvasTexture(c);
+  }
+
+  // =========================================================================
+  // 5. THREE.JS SCENE, RENDERER & MIRROR RENDER TARGETS
+  // =========================================================================
+  const canvas = document.getElementById('game-canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x060908);
+  scene.fog = new THREE.FogExp2(0x070c0a, 0.022);
+
+  // Main driver camera (attached to car interior)
+  const mainCam = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.08, 130);
+
+  // Secondary RenderTargets for functional mirrors (Rearview, Left Side, Right Side, & Corner Convex Mirror)
+  const rearRT = new THREE.WebGLRenderTarget(256, 96);
+  const leftMirrorRT = new THREE.WebGLRenderTarget(144, 112);
+  const rightMirrorRT = new THREE.WebGLRenderTarget(144, 112);
+  const convexMirrorRT = new THREE.WebGLRenderTarget(160, 160);
+
+  const rearCam = new THREE.PerspectiveCamera(52, 256 / 96, 0.2, 75);
+  const leftMirrorCam = new THREE.PerspectiveCamera(56, 144 / 112, 0.2, 65);
+  const rightMirrorCam = new THREE.PerspectiveCamera(56, 144 / 112, 0.2, 65);
+  const convexMirrorCam = new THREE.PerspectiveCamera(78, 1, 0.3, 45);
+
+  // =========================================================================
+  // 6. GARAGE ARCHITECTURE, LIGHTING & PROPS
+  // =========================================================================
+  const colliders = []; // { minX, maxX, minZ, maxZ, isSolid }
+  function addCollider(cx, cz, sx, sz) {
+    colliders.push({ minX: cx - sx / 2, maxX: cx + sx / 2, minZ: cz - sz / 2, maxZ: cz + sz / 2 });
+  }
+
+  const floorTex = makeEpoxyFloorTexture();
+  const wallTex = makeConcreteWallTexture();
+  const ceilTex = makeCeilingTexture();
+  const hazardTex = makeHazardStripeTexture(4);
+
+  const floorMat = new THREE.MeshStandardMaterial({
+    map: floorTex, roughness: 0.34, metalness: 0.14
+  });
+  const wallMat = new THREE.MeshStandardMaterial({
+    map: wallTex, roughness: 0.85, metalness: 0.05
+  });
+  const ceilMat = new THREE.MeshStandardMaterial({
+    map: ceilTex, roughness: 0.92, metalness: 0.04
+  });
+
+  // Main Garage Floor (88m x 88m)
+  const mainFloor = new THREE.Mesh(new THREE.PlaneGeometry(88, 88), floorMat);
+  mainFloor.rotation.x = -Math.PI / 2;
+  scene.add(mainFloor);
+
+  // Main Garage Ceiling (y = 4.2)
+  const mainCeil = new THREE.Mesh(new THREE.PlaneGeometry(88, 88), ceilMat);
+  mainCeil.rotation.x = Math.PI / 2;
+  mainCeil.position.y = 4.2;
+  scene.add(mainCeil);
+
+  // Outer Perimeter Walls (with an exit opening at West Corridor South end: x in [-39.5, -28.5], z = +44)
+  function addWall(x, y, z, w, h, d, collide = true) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
+    m.position.set(x, y, z);
+    scene.add(m);
+    if (collide) addCollider(x, z, w, d);
+    return m;
+  }
+  // North outer wall (z = -44)
+  addWall(0, 2.1, -44, 88, 4.2, 0.8);
+  // East outer wall (x = +44)
+  addWall(44, 2.1, 0, 0.8, 4.2, 88);
+  // West outer wall (x = -44)
+  addWall(-44, 2.1, 0, 0.8, 4.2, 88);
+  // South outer wall split around exit opening at x = -34 (width 11m: -39.5 to -28.5)
+  addWall(-41.75, 2.1, 44, 4.5, 4.2, 0.8);
+  addWall(7.75, 2.1, 44, 72.5, 4.2, 0.8);
+
+  // Inner Core Island (x in [-24, 24], z in [-24, 24])
+  addWall(0, 2.1, -24, 48, 4.2, 0.8);
+  addWall(0, 2.1, 24, 48, 4.2, 0.8);
+  addWall(-24, 2.1, 0, 0.8, 4.2, 48);
+  addWall(24, 2.1, 0, 0.8, 4.2, 48);
+
+  // Exit Ramp Tunnel (z = +44 to +84 at x = -34, climbing from y = 0 to y = +10)
+  const rampGroup = new THREE.Group();
+  const rampLen = 40;
+  const rampRise = 9.5;
+  const rampSlope = Math.atan2(rampRise, rampLen);
+  const rampHyp = Math.hypot(rampLen, rampRise);
+  const rampFloorMat = new THREE.MeshStandardMaterial({ color: 0x2b302e, roughness: 0.78 });
+  const rampFloor = new THREE.Mesh(new THREE.PlaneGeometry(11, rampHyp), rampFloorMat);
+  rampFloor.rotation.x = -Math.PI / 2 - rampSlope;
+  rampFloor.position.set(-34, rampRise / 2, 44 + rampLen / 2);
+  rampGroup.add(rampFloor);
+
+  // Ramp side walls
+  const rampWallMat = new THREE.MeshStandardMaterial({ color: 0x353b38, roughness: 0.85 });
+  [-39.5, -28.5].forEach(rx => {
+    const rw = new THREE.Mesh(new THREE.BoxGeometry(0.6, 5.2, rampHyp), rampWallMat);
+    rw.rotation.x = -rampSlope;
+    rw.position.set(rx, rampRise / 2 + 2.4, 44 + rampLen / 2);
+    rampGroup.add(rw);
+  });
+  const rampCeil = new THREE.Mesh(new THREE.PlaneGeometry(11, rampHyp), ceilMat);
+  rampCeil.rotation.x = Math.PI / 2 - rampSlope;
+  rampCeil.position.set(-34, rampRise / 2 + 4.5, 44 + rampLen / 2);
+  rampGroup.add(rampCeil);
+
+  // Blinding white portal plane at top of ramp
+  const portalMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const portalPlane = new THREE.Mesh(new THREE.PlaneGeometry(14, 10), portalMat);
+  portalPlane.position.set(-34, rampRise + 2.6, 44 + rampLen - 0.5);
+  portalPlane.rotation.y = Math.PI;
+  rampGroup.add(portalPlane);
+
+  const portalLight = new THREE.PointLight(0xffffff, 0, 40);
+  portalLight.position.set(-34, rampRise + 2.2, 44 + rampLen - 4);
+  rampGroup.add(portalLight);
+  scene.add(rampGroup);
+
+  // Barrier Gate (柵欄機) at Exit Entrance (x = -34, z = 42.5)
+  const gateGroup = new THREE.Group();
+  gateGroup.position.set(-34, 0, 42.5);
+  const gateBox = new THREE.Mesh(
+    new THREE.BoxGeometry(0.65, 1.25, 0.55),
+    new THREE.MeshStandardMaterial({ color: 0xc29315, roughness: 0.45, metalness: 0.3 })
+  );
+  gateBox.position.set(-4.6, 0.625, 0);
+  gateGroup.add(gateBox);
+
+  const gatePivot = new THREE.Group();
+  gatePivot.position.set(-4.5, 1.05, 0);
+  const gateArm = new THREE.Mesh(
+    new THREE.BoxGeometry(9.2, 0.14, 0.1),
+    new THREE.MeshStandardMaterial({ map: hazardTex, roughness: 0.4 })
+  );
+  gateArm.position.set(4.6, 0, 0);
+  gatePivot.add(gateArm);
+  gateGroup.add(gatePivot);
+  scene.add(gateGroup);
+
+  // Dynamic blocker collider for closed barrier gate (removed during EXIT_AUTOPLAY)
+  const exitGateCollider = { minX: -39.5, maxX: -28.5, minZ: 42.0, maxZ: 43.2, active: true };
+
+  // Concrete Pillars with B1-01..B1-16 Stencils
+  const pillarCoords = [
+    // East Corridor (inner & outer)
+    [27.5, 18], [27.5, 6], [27.5, -6], [27.5, -18],
+    [39.2, 18], [39.2, 6], [39.2, -6], [39.2, -18],
+    // North Corridor
+    [16, -27.5], [4, -27.5], [-8, -27.5], [-20, -27.5],
+    [16, -39.2], [4, -39.2], [-8, -39.2], [-20, -39.2],
+    // West Corridor
+    [-27.5, -18], [-27.5, -6], [-27.5, 6], [-27.5, 18],
+    [-39.2, -18], [-39.2, -6], [-39.2, 6], [-39.2, 18],
+    // South Corridor
+    [-16, 27.5], [-4, 27.5], [8, 27.5], [20, 27.5],
+    [-16, 39.2], [-4, 39.2], [8, 39.2], [20, 39.2]
+  ];
+  const pillarGeo = new THREE.BoxGeometry(1.15, 4.2, 1.15);
+  pillarCoords.forEach(([px, pz], idx) => {
+    const tex = createPillarTexture((idx % 16) + 1);
+    const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.72 });
+    const mesh = new THREE.Mesh(pillarGeo, mat);
+    mesh.position.set(px, 2.1, pz);
+    scene.add(mesh);
+    addCollider(px, pz, 1.25, 1.25);
+  });
+
+  // Overhead Concrete Cross-Beams (大樑) for structural basement realism
+  const beamMat = new THREE.MeshStandardMaterial({ color: 0x303633, roughness: 0.9 });
+  for (let z = -36; z <= 36; z += 12) {
+    const bE = new THREE.Mesh(new THREE.BoxGeometry(19.6, 0.42, 0.55), beamMat);
+    bE.position.set(34, 3.99, z);
+    scene.add(bE);
+    const bW = new THREE.Mesh(new THREE.BoxGeometry(19.6, 0.42, 0.55), beamMat);
+    bW.position.set(-34, 3.99, z);
+    scene.add(bW);
+  }
+  for (let x = -24; x <= 24; x += 12) {
+    const bN = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.42, 19.6), beamMat);
+    bN.position.set(x, 3.99, -34);
+    scene.add(bN);
+    const bS = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.42, 19.6), beamMat);
+    bS.position.set(x, 3.99, 34);
+    scene.add(bS);
+  }
+
+  // Fire Extinguisher Cabinets (滅火器) & Green Emergency Exit Signs (緊急出口)
+  const fireBoxTex = makeSignTexture('滅火器', '#991b1b', '#f8fafc', '#fca5a5');
+  const fireBoxMat = new THREE.MeshStandardMaterial({ map: fireBoxTex, roughness: 0.45 });
+  const emergSignTex = makeSignTexture('緊急出口', '#065f46', '#ecfdf5', '#34d399');
+  const emergSignMats = [];
+  [[27.5, 6, Math.PI / 2], [4, -27.5, 0], [-27.5, -6, -Math.PI / 2], [-4, 27.5, Math.PI]].forEach(([fx, fz, rot]) => {
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.72, 0.22), fireBoxMat);
+    const ox = Math.sin(rot) * 0.68;
+    const oz = Math.cos(rot) * 0.68;
+    cab.position.set(fx + ox, 1.35, fz + oz);
+    cab.rotation.y = rot;
+    scene.add(cab);
+
+    const emMat = new THREE.MeshBasicMaterial({ map: emergSignTex, color: 0xffffff });
+    emergSignMats.push(emMat);
+    const emSign = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.34, 0.08), emMat);
+    emSign.position.set(fx + ox, 3.18, fz + oz);
+    emSign.rotation.y = rot;
+    scene.add(emSign);
+  });
+
+  // Overhead Ventilation Ducts (galvanized metal)
+  const ductMat = new THREE.MeshStandardMaterial({ color: 0x5c6662, roughness: 0.45, metalness: 0.65 });
+  [
+    [34, 3.78, 0, 1.1, 0.45, 76],
+    [-34, 3.78, 0, 1.1, 0.45, 76],
+    [0, 3.78, -34, 76, 0.45, 1.1],
+    [0, 3.78, 34, 76, 0.45, 1.1]
+  ].forEach(([x, y, z, w, h, d]) => {
+    const duct = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), ductMat);
+    duct.position.set(x, y, z);
+    scene.add(duct);
+  });
+
+  // Overhead Fluorescent Tube Lights & PointLights (controllable for Test 4 Blackout!)
+  const garageLights = []; // { light, tubeMat, baseIntensity, flickerSeed }
+  const tubeGeo = new THREE.BoxGeometry(0.14, 0.08, 1.8);
+  const ambientLight = new THREE.AmbientLight(0x88a89c, 0.34);
+  scene.add(ambientLight);
+
+  const lightPositions = [
+    // East Corridor
+    [34, 4.02, 22, 0], [34, 4.02, 8, 0], [34, 4.02, -6, 0], [34, 4.02, -20, 0], [34, 4.02, -34, 0],
+    // North Corridor
+    [18, 4.02, -34, Math.PI / 2], [4, 4.02, -34, Math.PI / 2], [-10, 4.02, -34, Math.PI / 2], [-24, 4.02, -34, Math.PI / 2], [-34, 4.02, -34, 0],
+    // West Corridor
+    [-34, 4.02, -20, 0], [-34, 4.02, -6, 0], [-34, 4.02, 8, 0], [-34, 4.02, 22, 0], [-34, 4.02, 34, 0],
+    // South Corridor
+    [-16, 4.02, 34, Math.PI / 2], [0, 4.02, 34, Math.PI / 2], [16, 4.02, 34, Math.PI / 2], [34, 4.02, 34, 0]
+  ];
+  lightPositions.forEach(([lx, ly, lz, rotY], idx) => {
+    const tubeMat = new THREE.MeshBasicMaterial({ color: 0xe6f6f2 });
+    const tube = new THREE.Mesh(tubeGeo, tubeMat);
+    tube.position.set(lx, ly, lz);
+    tube.rotation.y = rotY;
+    scene.add(tube);
+
+    // Every other fixture gets a PointLight for optimal WebGL performance
+    let pt = null;
+    if (idx % 2 === 0 || idx === 3 || idx === 6 || idx === 11 || idx === 13) {
+      pt = new THREE.PointLight(0xd9f2ec, 1.15, 23, 1.6);
+      pt.position.set(lx, ly - 0.35, lz);
+      scene.add(pt);
+    }
+    garageLights.push({
+      light: pt,
+      tubeMat,
+      baseIntensity: 1.15,
+      flickerSeed: Math.random() * 100,
+      isFlickery: (idx === 2 || idx === 7 || idx === 12)
+    });
+  });
+
+  // Painted Road Stencils & White Parking Bay Lines
+  function addFloorDecal(tex, x, z, w, h, rotY = 0, opacity = 0.88) {
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity, depthWrite: false });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    m.rotation.x = -Math.PI / 2;
+    m.rotation.z = rotY;
+    m.position.set(x, 0.015, z);
+    scene.add(m);
+    return m;
+  }
+
+  // White parking bay lines along outer edges
+  const lineMat = new THREE.MeshBasicMaterial({ color: 0xd0dad4, transparent: true, opacity: 0.65 });
+  function addBayLine(x, z, w, d) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), lineMat);
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, 0.012, z);
+    scene.add(m);
+  }
+  for (let z = -22; z <= 22; z += 4) {
+    addBayLine(41.5, z, 4.4, 0.12);
+    addBayLine(-41.5, z, 4.4, 0.12);
+  }
+  for (let x = -22; x <= 22; x += 4) {
+    addBayLine(x, -41.5, 0.12, 4.4);
+    addBayLine(x, 41.5, 0.12, 4.4);
+  }
+
+  // Authentic Taiwanese Floor Stencils
+  const stopStencilTex = makeRoadStencilTexture('停', { lineTop: true, fontSize: 220 });
+  addFloorDecal(stopStencilTex, 34, -15.2, 5.2, 5.2, 0, 0.94);
+
+  const speedLimitTex = makeRoadStencilTexture('速限', { fontSize: 135, subtext: '15' });
+  addFloorDecal(speedLimitTex, 34, 6, 4.0, 4.0, 0, 0.78);
+  addFloorDecal(speedLimitTex, -34, -18, 4.0, 4.0, Math.PI, 0.78);
+
+  const arrowStraightTex = makeRoadStencilTexture('', { arrow: 'straight' });
+  addFloorDecal(arrowStraightTex, 34, 15, 2.8, 4.2, 0, 0.7);
+  addFloorDecal(arrowStraightTex, 8, -34, 2.8, 4.2, Math.PI / 2, 0.7);
+  addFloorDecal(arrowStraightTex, -18, -34, 2.8, 4.2, Math.PI / 2, 0.7);
+  addFloorDecal(arrowStraightTex, -34, 2, 2.8, 4.2, Math.PI, 0.7);
+
+  const arrowLeftTex = makeRoadStencilTexture('', { arrow: 'left' });
+  addFloorDecal(arrowLeftTex, 34, -27.5, 3.6, 4.4, 0, 0.85);
+  addFloorDecal(arrowLeftTex, -27.5, -34, 3.6, 4.4, Math.PI / 2, 0.8);
+
+  // Speed-bump strips
+  const bumpGeo = new THREE.BoxGeometry(7.2, 0.08, 0.55);
+  const bumpMat = new THREE.MeshStandardMaterial({ map: hazardTex, roughness: 0.65 });
+  [[34, 10, 0], [-12, -34, Math.PI / 2], [-34, 16, 0]].forEach(([bx, bz, rot]) => {
+    const b = new THREE.Mesh(bumpGeo, bumpMat);
+    b.position.set(bx, 0.04, bz);
+    b.rotation.y = rot;
+    scene.add(b);
+  });
+
+  // Wall signs: 請開大燈
+  const turnOnLightsSignTex = makeSignTexture('請開大燈', '#eab308', '#141615', '#141615');
+  const signMesh1 = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.6, 0.95),
+    new THREE.MeshStandardMaterial({ map: turnOnLightsSignTex, roughness: 0.45 })
+  );
+  signMesh1.position.set(24.45, 2.55, 8);
+  signMesh1.rotation.y = Math.PI / 2;
+  scene.add(signMesh1);
+
+  const signMesh2 = signMesh1.clone();
+  signMesh2.position.set(-24.45, 2.55, -14);
+  signMesh2.rotation.y = -Math.PI / 2;
+  scene.add(signMesh2);
+
+  // Illusion Intro Exit Sign (glowing red 出口 facing player during TITLE, vanishes on INTRO)
+  const exitSignTex = makeSignTexture('出口 EXIT', '#5a0a0a', '#ff4d4d', '#ff6666');
+  const introExitSignMat = new THREE.MeshBasicMaterial({ map: exitSignTex });
+  const introExitGroup = new THREE.Group();
+  const introExitBox = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.15, 0.28), introExitSignMat);
+  introExitBox.position.set(34, 3.1, -4);
+  introExitGroup.add(introExitBox);
+  const introExitLight = new THREE.PointLight(0xff2a2a, 2.0, 16);
+  introExitLight.position.set(34, 2.9, -3.2);
+  introExitGroup.add(introExitLight);
+  scene.add(introExitGroup);
+
+  // Real Exit Sign above Barrier Gate at West Corridor South (lights up on EXIT_AUTOPLAY)
+  const realExitSignMat = new THREE.MeshBasicMaterial({ map: exitSignTex, color: 0x220808 });
+  const realExitBox = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.2, 0.3), realExitSignMat);
+  realExitBox.position.set(-34, 3.35, 43.2);
+  scene.add(realExitBox);
+  const realExitLight = new THREE.PointLight(0xff2a2a, 0, 18);
+  realExitLight.position.set(-34, 3.1, 41.8);
+  scene.add(realExitLight);
+
+  // =========================================================================
+  // 7. PROPS: PARKED SEDANS, TRAFFIC CONES, MECHANICAL LIFTS, CONVEX MIRROR
+  // =========================================================================
+  function createParkedCar(x, z, rotY, colorHex) {
+    const g = new THREE.Group();
+    const bodyMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.35, metalness: 0.45 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0x0e1618, roughness: 0.12, metalness: 0.8 });
+    const lower = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.72, 4.35), bodyMat);
+    lower.position.y = 0.56;
+    g.add(lower);
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.58, 2.25), glassMat);
+    cabin.position.set(0, 1.16, -0.15);
+    g.add(cabin);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.08, 1.9), bodyMat);
+    roof.position.set(0, 1.46, -0.15);
+    g.add(roof);
+    // Wheels
+    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x151716, roughness: 0.9 });
+    const wGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.24, 12);
+    wGeo.rotateZ(Math.PI / 2);
+    [[-0.9, 0.32, 1.3], [0.9, 0.32, 1.3], [-0.9, 0.32, -1.3], [0.9, 0.32, -1.3]].forEach(([wx, wy, wz]) => {
+      const w = new THREE.Mesh(wGeo, wheelMat);
+      w.position.set(wx, wy, wz);
+      g.add(w);
+    });
+    g.position.set(x, 0, z);
+    g.rotation.y = rotY;
+    scene.add(g);
+    const isEastWest = Math.abs(Math.sin(rotY)) > 0.7;
+    addCollider(x, z, isEastWest ? 4.4 : 2.0, isEastWest ? 2.0 : 4.4);
+  }
+
+  // Parked sedans in bays
+  createParkedCar(41.5, 14, Math.PI / 2, 0x8f9694);
+  createParkedCar(41.5, 2, Math.PI / 2, 0x2a333b);
+  createParkedCar(41.5, -10, Math.PI / 2, 0xc7cbc8);
+  createParkedCar(10, -41.5, 0, 0x3a3f42);
+  createParkedCar(-6, -41.5, 0, 0x7a807d);
+  createParkedCar(-41.5, -14, -Math.PI / 2, 0x252c33);
+  createParkedCar(-41.5, 10, -Math.PI / 2, 0xa8adaa);
+  createParkedCar(6, 41.5, Math.PI, 0x4b5154);
+
+  // Mechanical Two-Tier Parking Lifts (機械式車位)
+  function createMechanicalLift(x, z, rotY) {
+    const g = new THREE.Group();
+    const steelMat = new THREE.MeshStandardMaterial({ color: 0x4f5854, roughness: 0.5, metalness: 0.72 });
+    const deckMat = new THREE.MeshStandardMaterial({ color: 0x353d3a, roughness: 0.65, metalness: 0.5 });
+    // 4 vertical steel posts
+    [[-1.2, -2.1], [1.2, -2.1], [-1.2, 2.1], [1.2, 2.1]].forEach(([px, pz]) => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 3.5, 0.16), steelMat);
+      post.position.set(px, 1.75, pz);
+      g.add(post);
+    });
+    // Upper tier platform + yellow edge
+    const upper = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.14, 4.2), deckMat);
+    upper.position.y = 1.92;
+    g.add(upper);
+    const edge = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.16, 0.14), new THREE.MeshStandardMaterial({ map: hazardTex }));
+    edge.position.set(0, 1.92, 2.1);
+    g.add(edge);
+    g.position.set(x, 0, z);
+    g.rotation.y = rotY;
+    scene.add(g);
+    const isEW = Math.abs(Math.sin(rotY)) > 0.7;
+    addCollider(x, z, isEW ? 4.4 : 2.6, isEW ? 2.6 : 4.4);
+  }
+  createMechanicalLift(41.5, -2, Math.PI / 2);
+  createMechanicalLift(2, -41.5, 0);
+  createMechanicalLift(-41.5, -2, -Math.PI / 2);
+
+  // Orange Traffic Cones (三角錐) — especially blocking straight/right at Test 2 NE corner!
+  const coneMat = new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.5 });
+  const coneBandMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, emissive: 0x334155, roughness: 0.3 });
+  function createCone(x, z, collide = true) {
+    const g = new THREE.Group();
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 0.42), coneMat);
+    base.position.y = 0.025;
+    g.add(base);
+    const body = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.68, 12), coneMat);
+    body.position.y = 0.38;
+    g.add(body);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.115, 0.13, 12), coneBandMat);
+    band.position.y = 0.44;
+    g.add(band);
+    g.position.set(x, 0, z);
+    scene.add(g);
+    if (collide) addCollider(x, z, 0.42, 0.42);
+  }
+  // Block straight ahead at NE corner (Test 2 forced 90-degree left turn)
+  for (let cx = 29; cx <= 39; cx += 2.0) {
+    createCone(cx, -39.5, true);
+  }
+  // Block right side of NE corner
+  createCone(39.5, -32, true);
+  createCone(39.5, -35.5, true);
+  // Decorative cones at NW corner outer wall
+  for (let cz = -39; cz <= -30; cz += 3.0) {
+    createCone(-39.5, cz, true);
+  }
+
+  // Corner Convex Blind-Spot Mirror (廣角鏡) at NE Corner facing Test 1 stop line
+  const convexGroup = new THREE.Group();
+  convexGroup.position.set(37.6, 2.75, -24.2);
+  convexGroup.lookAt(34, 1.3, -15);
+  const convexRim = new THREE.Mesh(
+    new THREE.TorusGeometry(0.84, 0.08, 10, 24),
+    new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.4 })
+  );
+  convexGroup.add(convexRim);
+  const convexMirrorTex = convexMirrorRT.texture;
+  convexMirrorTex.wrapS = THREE.RepeatWrapping;
+  convexMirrorTex.repeat.x = -1;
+  convexMirrorTex.offset.x = 1;
+  const convexFace = new THREE.Mesh(
+    new THREE.CircleGeometry(0.81, 24),
+    new THREE.MeshBasicMaterial({ map: convexMirrorTex })
+  );
+  convexGroup.add(convexFace);
+  scene.add(convexGroup);
+
+  // Position convex mirror camera looking toward the Test 1 corner pillar where the shadow silhouette lurks
+  convexMirrorCam.position.set(37.4, 2.6, -24.0);
+  convexMirrorCam.lookAt(27.8, 1.4, -20.5);
+
+  // =========================================================================
+  // 8. ILLUMINATED YELLOW TEST ZONES (黃色考驗區)
+  // =========================================================================
+  function createYellowZone(x, z, w, d) {
+    const g = new THREE.Group();
+    const borderMat = new THREE.MeshBasicMaterial({
+      color: 0xfacc15, transparent: true, opacity: 0.88, side: THREE.DoubleSide
+    });
+    const fillMat = new THREE.MeshBasicMaterial({
+      color: 0xfacc15, transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false
+    });
+    const t = 0.18;
+    const fill = new THREE.Mesh(new THREE.PlaneGeometry(w, d), fillMat);
+    fill.rotation.x = -Math.PI / 2;
+    fill.position.y = 0.022;
+    g.add(fill);
+
+    const edges = [
+      [0, -d / 2, w, t], [0, d / 2, w, t],
+      [-w / 2, 0, t, d], [w / 2, 0, t, d]
+    ];
+    edges.forEach(([ex, ez, ew, ed]) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(ew, ed), borderMat);
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(ex, 0.026, ez);
+      g.add(m);
+    });
+    g.position.set(x, 0, z);
+    g.visible = false;
+    scene.add(g);
+    return { group: g, borderMat, fillMat };
+  }
+
+  // Test 1 Zone: East corridor stop box (z from -5 to -18, stop line at -17.5)
+  const zone1 = createYellowZone(34, -11.5, 7.6, 13.0);
+  // Test 2 Zone: NE corner approach + turn zone (z from -21 to -38, x from 24 to 38)
+  const zone2 = createYellowZone(31, -30.5, 14.0, 15.0);
+  // Test 3 Zone: North corridor pedestrian crossing (x from +11 to -16, z = -34)
+  const zone3 = createYellowZone(-2.5, -34, 27.0, 8.0);
+  // Test 4 Zone: West corridor blackout zone (x = -34, z from -12 to +14)
+  const zone4 = createYellowZone(-34, 1.0, 8.2, 26.0);
+
+  // =========================================================================
+  // 9. HORROR ENTITIES (ALL 4 TESTS)
+  // =========================================================================
+  function createShadowFigureMesh(opacity = 0.94, colorHex = 0x050707) {
+    const g = new THREE.Group();
+    const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity });
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 12), mat);
+    head.position.y = 1.66;
+    g.add(head);
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.18, 0.72, 10), mat);
+    torso.position.y = 1.15;
+    g.add(torso);
+    const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.11, 0.82, 10), mat);
+    legs.position.y = 0.41;
+    g.add(legs);
+    return g;
+  }
+
+  // Test 1 Horror Cue: Dark silhouette shifting behind pillar (reflected in convex mirror)
+  const test1Silhouette = createShadowFigureMesh(0.95, 0x040505);
+  test1Silhouette.position.set(27.8, 0, -20.0);
+  test1Silhouette.visible = false;
+  scene.add(test1Silhouette);
+
+  // Test 2 Horror Cue: Phantom headlights + pale face in blind spot (visible in mirrors!)
+  const mirrorHorrorGroup = new THREE.Group();
+  const paleFaceMat = new THREE.MeshBasicMaterial({ map: makePaleFaceTexture(), transparent: true, side: THREE.DoubleSide });
+  const paleFacePlane = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.65), paleFaceMat);
+  paleFacePlane.position.set(-1.52, 1.12, 2.25); // Left blind spot behind driver
+  mirrorHorrorGroup.add(paleFacePlane);
+
+  // Phantom headlights behind the car in rearview mirror
+  const phantomLightMat = new THREE.MeshBasicMaterial({ color: 0xeef8ff });
+  const phantomHeadL = new THREE.Mesh(new THREE.CircleGeometry(0.24, 14), phantomLightMat);
+  const phantomHeadR = new THREE.Mesh(new THREE.CircleGeometry(0.24, 14), phantomLightMat);
+  phantomHeadL.position.set(-0.68, 0.78, 9.5);
+  phantomHeadR.position.set(0.68, 0.78, 9.5);
+  mirrorHorrorGroup.add(phantomHeadL, phantomHeadR);
+  mirrorHorrorGroup.visible = false;
+
+  // Test 3 Horror Cue: Silent Shadow Pedestrian gliding across lane (no shadow)
+  const shadowPedestrian = createShadowFigureMesh(0.94, 0x040606);
+  shadowPedestrian.position.set(-4, 0, -28.0);
+  shadowPedestrian.visible = false;
+  scene.add(shadowPedestrian);
+
+  // Test 4 Horror Cue: Ghostly figure standing inches from hood in high-beam cone for 0.6s
+  const hoodGhostGroup = new THREE.Group();
+  const ghostBodyMat = new THREE.MeshStandardMaterial({ color: 0x1a201e, roughness: 0.9 });
+  const gTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 1.35, 12), ghostBodyMat);
+  gTorso.position.y = 0.78;
+  hoodGhostGroup.add(gTorso);
+  const gFace = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.66), paleFaceMat);
+  gFace.position.set(0, 1.54, 0.18);
+  hoodGhostGroup.add(gFace);
+  const ghostFlashLight = new THREE.PointLight(0xdff4ff, 2.2, 6);
+  ghostFlashLight.position.set(0, 1.5, 0.85);
+  hoodGhostGroup.add(ghostFlashLight);
+  hoodGhostGroup.visible = false;
+
+  // =========================================================================
+  // 10. PLAYER CAR & FIRST-PERSON COCKPIT (WITH LIVE DASH & FUNCTIONAL MIRRORS)
+  // =========================================================================
+  const carRoot = new THREE.Group();
+  scene.add(carRoot);
+
+  // Attach mirror horror & hood ghost to carRoot so they align accurately with driver view
+  carRoot.add(mirrorHorrorGroup);
+  hoodGhostGroup.position.set(0, 0, -2.95);
+  carRoot.add(hoodGhostGroup);
+
+  // Driver camera inside cabin (left-hand drive, Taiwan standard!)
+  mainCam.position.set(-0.34, 1.24, 0.18);
+  carRoot.add(mainCam);
+
+  // Mirror cameras attached to carRoot (facing backward +Z)
+  rearCam.position.set(0, 1.34, 0.85);
+  rearCam.rotation.y = Math.PI;
+  carRoot.add(rearCam);
+
+  leftMirrorCam.position.set(-0.98, 1.04, -0.35);
+  leftMirrorCam.rotation.y = Math.PI - 0.18;
+  carRoot.add(leftMirrorCam);
+
+  rightMirrorCam.position.set(0.98, 1.04, -0.35);
+  rightMirrorCam.rotation.y = Math.PI + 0.18;
+  carRoot.add(rightMirrorCam);
+
+  // Car Headlights (SpotLights + target)
+  const headLightL = new THREE.SpotLight(0xf6f9ff, 0, 48, Math.PI / 4.4, 0.45, 1.3);
+  const headLightR = new THREE.SpotLight(0xf6f9ff, 0, 48, Math.PI / 4.4, 0.45, 1.3);
+  headLightL.position.set(-0.68, 0.75, -2.0);
+  headLightR.position.set(0.68, 0.75, -2.0);
+  const hlTargetL = new THREE.Object3D();
+  const hlTargetR = new THREE.Object3D();
+  hlTargetL.position.set(-0.5, 0.45, -18);
+  hlTargetR.position.set(0.5, 0.45, -18);
+  carRoot.add(headLightL, headLightR, hlTargetL, hlTargetR);
+  headLightL.target = hlTargetL;
+  headLightR.target = hlTargetR;
+
+  // Subtle volumetric headlight beam cones for tactile feedback in darkness
+  const beamConeGeo = new THREE.ConeGeometry(2.4, 11.5, 16, 1, true);
+  beamConeGeo.translate(0, -5.75, 0);
+  beamConeGeo.rotateX(Math.PI / 2);
+  const beamConeMat = new THREE.MeshBasicMaterial({
+    color: 0xe6f2ff, transparent: true, opacity: 0.075,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+  });
+  const beamConeL = new THREE.Mesh(beamConeGeo, beamConeMat);
+  const beamConeR = new THREE.Mesh(beamConeGeo, beamConeMat);
+  beamConeL.position.set(-0.68, 0.74, -2.05);
+  beamConeR.position.set(0.68, 0.74, -2.05);
+  beamConeL.visible = false;
+  beamConeR.visible = false;
+  carRoot.add(beamConeL, beamConeR);
+
+  // External brake/reverse tail glow (visible in mirrors!) & amber turn-signal wash
+  const brakeGlow = new THREE.PointLight(0xff1e1e, 0, 10);
+  brakeGlow.position.set(0, 0.85, 2.35);
+  carRoot.add(brakeGlow);
+
+  const signalWashL = new THREE.PointLight(0xf59e0b, 0, 8);
+  signalWashL.position.set(-1.35, 0.85, -1.6);
+  const signalWashR = new THREE.PointLight(0xf59e0b, 0, 8);
+  signalWashR.position.set(1.35, 0.85, -1.6);
+  carRoot.add(signalWashL, signalWashR);
+
+  // Cockpit Interior Group (hidden during mirror render passes)
+  const cockpitGroup = new THREE.Group();
+  carRoot.add(cockpitGroup);
+
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0x141716, roughness: 0.85, metalness: 0.1 });
+  const hoodMat = new THREE.MeshStandardMaterial({ color: 0x262d2b, roughness: 0.3, metalness: 0.55 });
+  const dashMat = new THREE.MeshStandardMaterial({ color: 0x111413, roughness: 0.9 });
+
+  // Sculpted, wider sedan bonnet (hood) with curved fenders and smooth character creases
+  const hoodGeo = new THREE.PlaneGeometry(2.06, 1.62, 28, 16);
+  hoodGeo.rotateX(-Math.PI / 2);
+  const hPos = hoodGeo.attributes.position;
+  for (let i = 0; i < hPos.count; i++) {
+    let hx = hPos.getX(i);
+    const hz = hPos.getZ(i); // +0.81 near windshield cowl -> -0.81 at front nose
+    const fwdT = Math.max(0, Math.min(1, (0.81 - hz) / 1.62)); // 0 at cowl, 1 at nose
+    // Subtle front taper so bonnet looks sleek rather than rectangular
+    const taper = 1.0 - 0.09 * Math.pow(fwdT, 1.4);
+    hx *= taper;
+    const nx = hx / (1.03 * taper); // -1..1 across width
+    // Rounded crown across width + gentle downward curve toward nose + soft fender drop
+    const widthCrown = 0.042 * (1 - nx * nx);
+    const fenderRoll = -0.055 * Math.pow(Math.max(0, Math.abs(nx) - 0.68) / 0.32, 2);
+    const noseDrop = -0.105 * Math.pow(fwdT, 1.65);
+    // Subtle twin sedan hood character lines
+    const crease = 0.011 * Math.exp(-Math.pow((Math.abs(nx) - 0.48) / 0.14, 2)) * (1 - fwdT * 0.45);
+    hPos.setXYZ(i, hx, widthCrown + fenderRoll + noseDrop + crease, hz);
+  }
+  hoodGeo.computeVertexNormals();
+  const hood = new THREE.Mesh(hoodGeo, hoodMat);
+  hood.position.set(0, 0.85, -1.46);
+  cockpitGroup.add(hood);
+
+  // Dashboard main cowl
+  const dash = new THREE.Mesh(new THREE.BoxGeometry(1.64, 0.32, 0.56), dashMat);
+  dash.position.set(0, 0.78, -0.52);
+  cockpitGroup.add(dash);
+
+  // Left & Right A-Pillars
+  const pillarL = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.82, 0.1), trimMat);
+  pillarL.position.set(-0.78, 1.24, -0.42);
+  pillarL.rotation.z = -0.18;
+  pillarL.rotation.x = 0.42;
+  cockpitGroup.add(pillarL);
+
+  const pillarR = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.82, 0.1), trimMat);
+  pillarR.position.set(0.78, 1.24, -0.42);
+  pillarR.rotation.z = 0.18;
+  pillarR.rotation.x = 0.42;
+  cockpitGroup.add(pillarR);
+
+  // Roof headliner bar
+  const roofBar = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.1, 0.34), trimMat);
+  roofBar.position.set(0, 1.56, -0.16);
+  cockpitGroup.add(roofBar);
+
+  // Animated Steering Wheel
+  const steeringPivot = new THREE.Group();
+  steeringPivot.position.set(-0.34, 0.91, -0.26);
+  steeringPivot.rotation.x = -0.32;
+  const wheelRim = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.017, 10, 28), trimMat);
+  steeringPivot.add(wheelRim);
+  const wheelHub = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.058, 0.03, 14), trimMat);
+  wheelHub.rotation.x = Math.PI / 2;
+  steeringPivot.add(wheelHub);
+  const spokeH = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.024, 0.016), trimMat);
+  steeringPivot.add(spokeH);
+  const spokeV = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.15, 0.016), trimMat);
+  spokeV.position.y = -0.075;
+  steeringPivot.add(spokeV);
+  // Subtle top alignment stripe on steering wheel
+  const topMark = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.024, 0.024), new THREE.MeshBasicMaterial({ color: 0xb58d1e }));
+  topMark.position.y = 0.165;
+  steeringPivot.add(topMark);
+  cockpitGroup.add(steeringPivot);
+
+  // Dynamic Dashboard Instrument Cluster Canvas (km/h, turn signals, headlights, gear)
+  const dashCanvas = document.createElement('canvas');
+  dashCanvas.width = 512; dashCanvas.height = 160;
+  const dashCtx = dashCanvas.getContext('2d');
+  const dashTex = new THREE.CanvasTexture(dashCanvas);
+  const dashScreen = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.42, 0.13),
+    new THREE.MeshBasicMaterial({ map: dashTex })
+  );
+  dashScreen.position.set(-0.34, 0.955, -0.44);
+  dashScreen.rotation.x = -0.24;
+  cockpitGroup.add(dashScreen);
+
+  function drawDashboard(speedKmh, gear, signal, blinkOn, lightsOn) {
+    const ctx = dashCtx;
+    ctx.fillStyle = '#070b0a';
+    ctx.fillRect(0, 0, 512, 160);
+    ctx.strokeStyle = '#223029';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(4, 4, 504, 152);
+
+    // Left Turn Signal Arrow
+    ctx.fillStyle = (signal === 'left' && blinkOn) ? '#22c55e' : '#16241c';
+    ctx.beginPath();
+    ctx.moveTo(42, 76); ctx.lineTo(74, 52); ctx.lineTo(74, 66);
+    ctx.lineTo(100, 66); ctx.lineTo(100, 86); ctx.lineTo(74, 86); ctx.lineTo(74, 100);
+    ctx.closePath(); ctx.fill();
+
+    // Right Turn Signal Arrow
+    ctx.fillStyle = (signal === 'right' && blinkOn) ? '#22c55e' : '#16241c';
+    ctx.beginPath();
+    ctx.moveTo(470, 76); ctx.lineTo(438, 52); ctx.lineTo(438, 66);
+    ctx.lineTo(412, 66); ctx.lineTo(412, 86); ctx.lineTo(438, 86); ctx.lineTo(438, 100);
+    ctx.closePath(); ctx.fill();
+
+    // Speedometer Digital Readout
+    ctx.fillStyle = '#e6f4ec';
+    ctx.font = 'bold 74px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(Math.round(Math.abs(speedKmh))).padStart(2, '0'), 256, 72);
+
+    ctx.fillStyle = '#799184';
+    ctx.font = 'bold 20px monospace';
+    ctx.fillText('km/h', 256, 126);
+
+    // Gear Indicator (P / D / R)
+    ctx.fillStyle = gear === 'R' ? '#f87171' : '#eab308';
+    ctx.font = 'bold 28px monospace';
+    ctx.fillText(gear, 156, 124);
+
+    // Headlight Status Icon
+    ctx.save();
+    ctx.translate(356, 122);
+    ctx.strokeStyle = lightsOn ? '#38bdf8' : '#1e2c26';
+    ctx.fillStyle = lightsOn ? '#38bdf8' : '#1e2c26';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(4, 0, 11, -Math.PI / 2, Math.PI / 2);
+    ctx.closePath();
+    ctx.fill();
+    for (let dy = -8; dy <= 8; dy += 8) {
+      ctx.beginPath();
+      ctx.moveTo(-2, dy);
+      ctx.lineTo(-14, dy + 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    dashTex.needsUpdate = true;
+  }
+
+  // Functional Mirror Meshes (with horizontal UV flip for true mirror reflection)
+  function createMirrorAssembly(rt, w, h, pos, rotY, rotX = 0) {
+    const g = new THREE.Group();
+    const housing = new THREE.Mesh(new THREE.BoxGeometry(w + 0.025, h + 0.025, 0.02), trimMat);
+    housing.position.z = -0.012;
+    g.add(housing);
+    rt.texture.wrapS = THREE.RepeatWrapping;
+    rt.texture.repeat.x = -1;
+    rt.texture.offset.x = 1;
+    const glass = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, h),
+      new THREE.MeshBasicMaterial({ map: rt.texture, color: 0xdce8e4 })
+    );
+    g.add(glass);
+    g.position.copy(pos);
+    g.rotation.set(rotX, rotY, 0);
+    cockpitGroup.add(g);
+    return g;
+  }
+
+  // Procedural turn-signal chevron texture for rearview & side mirrors
+  function makeMirrorSignalTexture(dir, colorHex) {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, 128, 128);
+    ctx.fillStyle = colorHex;
+    ctx.shadowColor = colorHex;
+    ctx.shadowBlur = 16;
+    ctx.beginPath();
+    if (dir === 'left') {
+      ctx.moveTo(18, 64); ctx.lineTo(68, 22); ctx.lineTo(68, 44);
+      ctx.lineTo(110, 44); ctx.lineTo(110, 84); ctx.lineTo(68, 84); ctx.lineTo(68, 106);
+    } else {
+      ctx.moveTo(110, 64); ctx.lineTo(60, 22); ctx.lineTo(60, 44);
+      ctx.lineTo(18, 44); ctx.lineTo(18, 84); ctx.lineTo(60, 84); ctx.lineTo(60, 106);
+    }
+    ctx.closePath();
+    ctx.fill();
+    return new THREE.CanvasTexture(c);
+  }
+
+  // Rearview Mirror (top center) with integrated left/right blinker indicators
+  const rearMirrorGroup = createMirrorAssembly(rearRT, 0.28, 0.088, new THREE.Vector3(0.02, 1.44, -0.34), 0.08, -0.06);
+  const rearSigL = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.036, 0.036),
+    new THREE.MeshBasicMaterial({ map: makeMirrorSignalTexture('left', '#22c55e'), transparent: true, depthTest: false })
+  );
+  rearSigL.position.set(-0.115, 0.0, 0.004);
+  rearSigL.visible = false;
+  rearMirrorGroup.add(rearSigL);
+
+  const rearSigR = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.036, 0.036),
+    new THREE.MeshBasicMaterial({ map: makeMirrorSignalTexture('right', '#22c55e'), transparent: true, depthTest: false })
+  );
+  rearSigR.position.set(0.115, 0.0, 0.004);
+  rearSigR.visible = false;
+  rearMirrorGroup.add(rearSigR);
+
+  // Left Side Mirror (outside left A-pillar) with amber LED blinker arrow + edge strip
+  const leftMirrorGroup = createMirrorAssembly(leftMirrorRT, 0.16, 0.11, new THREE.Vector3(-0.92, 1.03, -0.45), 0.34, 0);
+  const leftMirrorSig = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.042, 0.042),
+    new THREE.MeshBasicMaterial({ map: makeMirrorSignalTexture('left', '#f59e0b'), transparent: true, depthTest: false })
+  );
+  leftMirrorSig.position.set(-0.048, 0.028, 0.004);
+  leftMirrorSig.visible = false;
+  leftMirrorGroup.add(leftMirrorSig);
+  const leftMirrorLed = new THREE.Mesh(
+    new THREE.BoxGeometry(0.014, 0.078, 0.012),
+    new THREE.MeshBasicMaterial({ color: 0xf59e0b })
+  );
+  leftMirrorLed.position.set(-0.088, 0, 0.002);
+  leftMirrorLed.visible = false;
+  leftMirrorGroup.add(leftMirrorLed);
+
+  // Right Side Mirror (outside right A-pillar) with amber LED blinker arrow + edge strip
+  const rightMirrorGroup = createMirrorAssembly(rightMirrorRT, 0.16, 0.11, new THREE.Vector3(0.92, 1.03, -0.45), -0.34, 0);
+  const rightMirrorSig = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.042, 0.042),
+    new THREE.MeshBasicMaterial({ map: makeMirrorSignalTexture('right', '#f59e0b'), transparent: true, depthTest: false })
+  );
+  rightMirrorSig.position.set(0.048, 0.028, 0.004);
+  rightMirrorSig.visible = false;
+  rightMirrorGroup.add(rightMirrorSig);
+  const rightMirrorLed = new THREE.Mesh(
+    new THREE.BoxGeometry(0.014, 0.078, 0.012),
+    new THREE.MeshBasicMaterial({ color: 0xf59e0b })
+  );
+  rightMirrorLed.position.set(0.088, 0, 0.002);
+  rightMirrorLed.visible = false;
+  rightMirrorGroup.add(rightMirrorLed);
+
+  // =========================================================================
+  // 11. GAME STATE MACHINE & CAR PHYSICS
+  // =========================================================================
+  const STATE = {
+    TITLE: 'TITLE',
+    INTRO: 'INTRO',
+    ACTIVE_TEST: 'ACTIVE_TEST',
+    FAIL_RESET: 'FAIL_RESET',
+    EXIT_AUTOPLAY: 'EXIT_AUTOPLAY',
+    END: 'END'
+  };
+
+  let gameState = STATE.TITLE;
+  let currentTest = 1;      // 1..4
+  let floorLevel = 1;       // B1..B4
+  let totalFailCount = 0;
+  let examStartTime = 0;
+  let isPaused = false;
+  let pauseStartTime = 0;
+  let introBrownoutTimer = 0;
+  let lastBumpTime = 0;
+  let bumpImpulse = 0;
+  const speedBumpSpots = [[34, 10], [-12, -34], [-34, 16]];
+
+  function loadBestRecord() {
+    try {
+      const raw = localStorage.getItem('haohaoshanglu_best_v1');
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+  function saveBestRecord(sec, fails) {
+    const prev = loadBestRecord();
+    const numSec = parseFloat(sec);
+    const next = {
+      bestSec: prev ? Math.min(prev.bestSec, numSec) : numSec,
+      flawless: (prev && prev.flawless) || fails === 0
+    };
+    try { localStorage.setItem('haohaoshanglu_best_v1', JSON.stringify(next)); } catch (e) {}
+    return next;
+  }
+  function refreshTitleBest() {
+    const rec = loadBestRecord();
+    const el = document.getElementById('title-best');
+    if (rec && rec.bestSec) {
+      el.textContent = I18N[currentLang].bestRecord(rec.bestSec.toFixed(1), rec.flawless);
+      el.classList.add('visible');
+    } else {
+      el.classList.remove('visible');
+    }
+  }
+
+  // Car physics state
+  const car = {
+    x: 34, y: 0, z: 22,
+    yaw: 0,      // 0 = facing North (-Z), +PI/2 = West (-X), PI = South (+Z)
+    pitch: 0,
+    speed: 0,    // m/s (max ~7.2 m/s = ~26 km/h)
+    steer: 0,    // rad
+    signal: null, // 'left' | 'right' | null
+    blinkTimer: 0,
+    blinkOn: false,
+    lightsOn: false
+  };
+
+  // Test-specific runtime state
+  const testData = {
+    timer: 10.0,
+    timerActive: false,
+    stopHold: 0,
+    t1SilhouetteShown: false,
+    t2Entered: false,
+    t2MirrorCueActive: false,
+    t3Entered: false,
+    t3PedZ: -28.0,
+    t3PedCrossed: false,
+    t4BlackoutActive: false,
+    t4BlackoutProgress: 0,
+    t4GhostTimer: 0,
+    t4PassedDelay: 0,
+    failPauseTimer: 0,
+    exitPhase: 0,
+    exitGateAngle: 0,
+    exitSpoken: false,
+    whiteoutAlpha: 0
+  };
+
+  // Input state
+  const keys = { up: false, down: false, left: false, right: false };
+
+  function setCarPose(x, z, yaw) {
+    car.x = x; car.y = 0; car.z = z;
+    car.yaw = yaw; car.pitch = 0;
+    car.speed = 0; car.steer = 0;
+    carRoot.position.set(x, 0, z);
+    carRoot.rotation.set(0, yaw, 0);
+  }
+
+  function setHeadlights(on, playSound = true) {
+    car.lightsOn = on;
+    headLightL.intensity = on ? 4.6 : 0;
+    headLightR.intensity = on ? 4.6 : 0;
+    beamConeL.visible = on;
+    beamConeR.visible = on;
+    if (playSound) sound.playHeadlightSwitch();
+  }
+
+  function setSignal(dir) {
+    if (car.signal === dir) {
+      car.signal = null;
+      car.blinkOn = false;
+    } else {
+      car.signal = dir;
+      car.blinkTimer = 0;
+      car.blinkOn = true;
+      sound.playTurnClick(true);
+    }
+  }
+
+  function resetCurrentTestPosition() {
+    testData.timer = 10.0;
+    testData.timerActive = false;
+    testData.stopHold = 0;
+    testData.t1SilhouetteShown = false;
+    testData.t2Entered = false;
+    testData.t2MirrorCueActive = false;
+    testData.t3Entered = false;
+    testData.t3PedZ = -28.0;
+    testData.t3PedCrossed = false;
+    testData.t4BlackoutActive = false;
+    testData.t4BlackoutProgress = 0;
+    testData.t4GhostTimer = 0;
+    testData.t4PassedDelay = 0;
+
+    test1Silhouette.visible = false;
+    mirrorHorrorGroup.visible = false;
+    shadowPedestrian.visible = false;
+    shadowPedestrian.position.set(-4, 0, -28.0);
+    hoodGhostGroup.visible = false;
+    car.signal = null;
+    car.blinkOn = false;
+
+    if (currentTest === 1) {
+      setCarPose(34, -1.5, 0);
+    } else if (currentTest === 2) {
+      setCarPose(34, -18.5, 0);
+    } else if (currentTest === 3) {
+      setCarPose(16, -34, Math.PI / 2);
+    } else if (currentTest === 4) {
+      setCarPose(-34, -17.5, Math.PI);
+      setHeadlights(false, false);
+    }
+    updateZoneVisibility();
+    updateTimerUI();
+  }
+
+  function updateZoneVisibility() {
+    zone1.group.visible = (gameState === STATE.ACTIVE_TEST && currentTest === 1);
+    zone2.group.visible = (gameState === STATE.ACTIVE_TEST && currentTest === 2);
+    zone3.group.visible = (gameState === STATE.ACTIVE_TEST && currentTest === 3);
+    zone4.group.visible = (gameState === STATE.ACTIVE_TEST && currentTest === 4);
+  }
+
+  function triggerFail(testNum) {
+    if (gameState !== STATE.ACTIVE_TEST) return;
+    gameState = STATE.FAIL_RESET;
+    totalFailCount++;
+    car.speed = 0;
+    testData.failPauseTimer = 2.5;
+    testData.timerActive = false;
+    testData.t4BlackoutActive = false;
+    testData.t4BlackoutProgress = 0;
+    hoodGhostGroup.visible = false;
+    mirrorHorrorGroup.visible = false;
+    updateTimerUI();
+
+    sound.playFailBuzzer();
+    const flash = document.getElementById('fail-flash');
+    flash.classList.remove('active');
+    void flash.offsetWidth;
+    flash.classList.add('active');
+    setTimeout(() => flash.classList.remove('active'), 480);
+
+    const idx = Math.floor(Math.random() * 3);
+    announcePA('fail', { isFail: true, failTest: testNum, failIdx: idx, duration: 3600 });
+  }
+
+  function passCurrentTest() {
+    sound.playPassChime();
+    testData.timerActive = false;
+    testData.stopHold = 0;
+    test1Silhouette.visible = false;
+    mirrorHorrorGroup.visible = false;
+    updateTimerUI();
+
+    if (currentTest < 4) {
+      currentTest++;
+      floorLevel = currentTest; // Quietly tick pillars B1 -> B2 -> B3 -> B4
+      updateAllPillarStencils(floorLevel);
+      updateTestBadge();
+      updateZoneVisibility();
+      announcePA(`test${currentTest}`, { duration: 6800 });
+    } else {
+      // Passed Test 4 on B4 -> Begin EXIT_AUTOPLAY!
+      gameState = STATE.EXIT_AUTOPLAY;
+      testData.t4BlackoutActive = false;
+      testData.t4BlackoutProgress = 0;
+      testData.exitPhase = 0;
+      testData.exitGateAngle = 0;
+      testData.exitSpoken = false;
+      testData.whiteoutAlpha = 0;
+      exitGateCollider.active = false;
+      updateZoneVisibility();
+
+      // Flicker real red 出口 sign back to life & raise barrier gate
+      realExitSignMat.color.setHex(0xffffff);
+      realExitLight.intensity = 2.4;
+      sound.playGateServo();
+      document.getElementById('keybinds').classList.remove('visible');
+      document.getElementById('touch-controls').classList.remove('active');
+    }
+  }
+
+  function startNewExam() {
+    sound.init();
+    gameState = STATE.INTRO;
+    currentTest = 1;
+    floorLevel = 1;
+    totalFailCount = 0;
+    examStartTime = performance.now();
+
+    updateAllPillarStencils(1);
+    setCarPose(34, 22, 0);
+    setHeadlights(false, false);
+    car.signal = null;
+    car.blinkOn = false;
+
+    // Reset exit signs & gate
+    introExitGroup.visible = true;
+    introExitLight.intensity = 2.0;
+    realExitSignMat.color.setHex(0x220808);
+    realExitLight.intensity = 0;
+    gatePivot.rotation.z = 0;
+    exitGateCollider.active = true;
+    portalLight.intensity = 0;
+
+    testData.t4BlackoutActive = false;
+    testData.t4BlackoutProgress = 0;
+    testData.whiteoutAlpha = 0;
+    document.getElementById('whiteout').style.opacity = '0';
+
+    isPaused = false;
+    introBrownoutTimer = 0;
+    document.getElementById('pause-overlay').classList.remove('visible');
+    document.getElementById('pause-toggle-btn').style.display = 'inline-block';
+    document.getElementById('title-overlay').classList.add('hidden');
+    document.getElementById('end-overlay').classList.remove('visible');
+    document.getElementById('keybinds').classList.add('visible');
+    document.getElementById('touch-controls').classList.add('active');
+    document.getElementById('test-badge').style.display = 'none';
+    paBar.classList.remove('visible');
+    updateZoneVisibility();
+    updateTimerUI();
+  }
+
+  // =========================================================================
+  // 12. UI SYNC & CONTROLS BINDING
+  // =========================================================================
+  const timerStrip = document.getElementById('timer-strip');
+  const timerValue = document.getElementById('timer-value');
+  const timerLabel = document.getElementById('timer-label');
+  const holdBarWrap = document.getElementById('hold-bar-wrap');
+  const holdBarFill = document.getElementById('hold-bar-fill');
+  const holdLabel = document.getElementById('hold-label');
+  const testBadge = document.getElementById('test-badge');
+
+  function updateTestBadge() {
+    if (gameState === STATE.ACTIVE_TEST || gameState === STATE.FAIL_RESET) {
+      testBadge.style.display = 'block';
+      testBadge.textContent = I18N[currentLang].testBadge(currentTest);
+    } else {
+      testBadge.style.display = 'none';
+    }
+  }
+
+  function updateTimerUI() {
+    if (gameState === STATE.ACTIVE_TEST && testData.timerActive) {
+      timerStrip.classList.add('visible');
+      timerValue.textContent = `${Math.max(0, testData.timer).toFixed(1)}s`;
+      timerStrip.classList.toggle('urgent', testData.timer <= 3.5);
+      if (currentTest === 1) {
+        holdBarWrap.classList.add('visible');
+        holdBarFill.style.width = `${Math.min(100, (testData.stopHold / 1.2) * 100)}%`;
+      } else {
+        holdBarWrap.classList.remove('visible');
+      }
+    } else {
+      timerStrip.classList.remove('visible');
+      holdBarWrap.classList.remove('visible');
+    }
+  }
+
+  function applyLanguage(lang) {
+    currentLang = lang;
+    const t = I18N[lang];
+    document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en';
+    document.getElementById('title-kicker').textContent = t.titleKicker;
+    document.getElementById('title-main').textContent = t.titleMain;
+    document.getElementById('title-sub').textContent = t.titleSub;
+    document.getElementById('start-btn').textContent = t.startBtn;
+    document.getElementById('title-controls-note').textContent = t.controlsNote;
+    paPrefix.textContent = t.paPrefix;
+    timerLabel.textContent = t.timerLabel;
+    holdLabel.textContent = t.holdLabel;
+    document.getElementById('audio-toggle-btn').textContent = sound.muted ? t.audioOff : t.audioOn;
+    document.getElementById('pause-toggle-btn').textContent = t.pauseBtn;
+    document.getElementById('pause-kicker').textContent = t.pauseKicker;
+    document.getElementById('pause-title').textContent = t.pauseTitle;
+    document.getElementById('pause-resume-btn').textContent = t.pauseResume;
+    document.getElementById('pause-voice-btn').textContent = voicePAEnabled ? t.pauseVoiceOn : t.pauseVoiceOff;
+    document.getElementById('pause-reset-test-btn').textContent = t.pauseResetTest;
+    document.getElementById('pause-restart-btn').textContent = t.pauseRestart;
+    refreshTitleBest();
+    document.getElementById('end-kicker').textContent = t.endKicker;
+    document.getElementById('end-title').textContent = t.endTitle;
+    document.getElementById('end-quote').textContent = t.endQuote;
+    document.getElementById('replay-btn').textContent = t.replayBtn;
+
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const k = el.getAttribute('data-i18n');
+      if (t[k]) el.textContent = t[k];
+    });
+    document.getElementById('title-lang-zh').classList.toggle('active', lang === 'zh');
+    document.getElementById('title-lang-en').classList.toggle('active', lang === 'en');
+    updateTestBadge();
+    refreshCurrentPASubtitle();
+  }
+
+  document.getElementById('title-lang-zh').addEventListener('click', () => applyLanguage('zh'));
+  document.getElementById('title-lang-en').addEventListener('click', () => applyLanguage('en'));
+  document.getElementById('lang-toggle-btn').addEventListener('click', () => {
+    applyLanguage(currentLang === 'zh' ? 'en' : 'zh');
+  });
+  document.getElementById('audio-toggle-btn').addEventListener('click', () => {
+    sound.init();
+    sound.setMuted(!sound.muted);
+    document.getElementById('audio-toggle-btn').textContent =
+      sound.muted ? I18N[currentLang].audioOff : I18N[currentLang].audioOn;
+  });
+  function setPaused(nextPaused) {
+    if (gameState !== STATE.INTRO && gameState !== STATE.ACTIVE_TEST) return;
+    if (isPaused === nextPaused) return;
+    isPaused = nextPaused;
+    document.getElementById('pause-overlay').classList.toggle('visible', isPaused);
+    if (isPaused) {
+      pauseStartTime = performance.now();
+      keys.up = keys.down = keys.left = keys.right = false;
+      if (sound.master && sound.ctx) sound.master.gain.setTargetAtTime(0, sound.ctx.currentTime, 0.05);
+    } else {
+      examStartTime += (performance.now() - pauseStartTime);
+      lastTime = performance.now();
+      if (sound.master && sound.ctx && !sound.muted) sound.master.gain.setTargetAtTime(0.75, sound.ctx.currentTime, 0.05);
+    }
+  }
+
+  document.getElementById('pause-toggle-btn').addEventListener('click', () => setPaused(!isPaused));
+  document.getElementById('pause-resume-btn').addEventListener('click', () => setPaused(false));
+  document.getElementById('pause-voice-btn').addEventListener('click', () => {
+    voicePAEnabled = !voicePAEnabled;
+    if (!voicePAEnabled && window.speechSynthesis) {
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+    }
+    const t = I18N[currentLang];
+    document.getElementById('pause-voice-btn').textContent = voicePAEnabled ? t.pauseVoiceOn : t.pauseVoiceOff;
+  });
+  document.getElementById('pause-reset-test-btn').addEventListener('click', () => {
+    setPaused(false);
+    if (gameState === STATE.ACTIVE_TEST) resetCurrentTestPosition();
+  });
+  document.getElementById('pause-restart-btn').addEventListener('click', startNewExam);
+  document.getElementById('start-btn').addEventListener('click', startNewExam);
+  document.getElementById('replay-btn').addEventListener('click', startNewExam);
+
+  // Keyboard Listeners
+  window.addEventListener('keydown', (e) => {
+    const code = e.code;
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code)) {
+      e.preventDefault();
+    }
+    if ((code === 'Escape' || code === 'KeyP') && !e.repeat && (gameState === STATE.INTRO || gameState === STATE.ACTIVE_TEST)) {
+      setPaused(!isPaused);
+      return;
+    }
+    if (isPaused) return;
+    if (gameState !== STATE.INTRO && gameState !== STATE.ACTIVE_TEST) return;
+
+    if (code === 'KeyW' || code === 'ArrowUp') keys.up = true;
+    if (code === 'KeyS' || code === 'ArrowDown') keys.down = true;
+    if (code === 'KeyA' || code === 'ArrowLeft') keys.left = true;
+    if (code === 'KeyD' || code === 'ArrowRight') keys.right = true;
+
+    if (!e.repeat) {
+      if (code === 'KeyQ' || code === 'KeyZ') setSignal('left');
+      if (code === 'KeyE' || code === 'KeyX') setSignal('right');
+      if (code === 'KeyL' || code === 'KeyF') setHeadlights(!car.lightsOn, true);
+      if (code === 'KeyR' && gameState === STATE.ACTIVE_TEST) {
+        resetCurrentTestPosition();
+      }
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    const code = e.code;
+    if (code === 'KeyW' || code === 'ArrowUp') keys.up = false;
+    if (code === 'KeyS' || code === 'ArrowDown') keys.down = false;
+    if (code === 'KeyA' || code === 'ArrowLeft') keys.left = false;
+    if (code === 'KeyD' || code === 'ArrowRight') keys.right = false;
+  });
+
+  // Touch Controls Binding
+  function bindHoldBtn(id, keyName) {
+    const el = document.getElementById(id);
+    const down = (ev) => { ev.preventDefault(); keys[keyName] = true; el.classList.add('pressed'); };
+    const up = (ev) => { ev.preventDefault(); keys[keyName] = false; el.classList.remove('pressed'); };
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointerleave', up);
+    el.addEventListener('pointercancel', up);
+  }
+  bindHoldBtn('t-gas', 'up');
+  bindHoldBtn('t-brake', 'down');
+  bindHoldBtn('t-left', 'left');
+  bindHoldBtn('t-right', 'right');
+
+  document.getElementById('t-sig-l').addEventListener('pointerdown', (e) => {
+    e.preventDefault(); if (gameState === STATE.INTRO || gameState === STATE.ACTIVE_TEST) setSignal('left');
+  });
+  document.getElementById('t-sig-r').addEventListener('pointerdown', (e) => {
+    e.preventDefault(); if (gameState === STATE.INTRO || gameState === STATE.ACTIVE_TEST) setSignal('right');
+  });
+  document.getElementById('t-lights').addEventListener('pointerdown', (e) => {
+    e.preventDefault(); if (gameState === STATE.INTRO || gameState === STATE.ACTIVE_TEST) setHeadlights(!car.lightsOn, true);
+  });
+  document.getElementById('t-reset').addEventListener('pointerdown', (e) => {
+    e.preventDefault(); if (gameState === STATE.ACTIVE_TEST) resetCurrentTestPosition();
+  });
+
+  // =========================================================================
+  // 13. COLLISION & PHYSICS STEP
+  // =========================================================================
+  function resolveCollisions(prevX, prevZ) {
+    const rad = 1.15;
+    let collided = false;
+    const list = exitGateCollider.active ? [...colliders, exitGateCollider] : colliders;
+    for (let i = 0; i < list.length; i++) {
+      const c = list[i];
+      const closestX = Math.max(c.minX, Math.min(car.x, c.maxX));
+      const closestZ = Math.max(c.minZ, Math.min(car.z, c.maxZ));
+      const dx = car.x - closestX;
+      const dz = car.z - closestZ;
+      const distSq = dx * dx + dz * dz;
+      if (distSq < rad * rad) {
+        collided = true;
+        const dist = Math.sqrt(distSq);
+        if (dist > 0.0001) {
+          const push = rad - dist;
+          car.x += (dx / dist) * push;
+          car.z += (dz / dist) * push;
+        } else {
+          car.x = prevX;
+          car.z = prevZ;
+        }
+      }
+    }
+    if (collided) {
+      const impactKmh = Math.abs(car.speed * 3.6);
+      if (impactKmh > 2.8) sound.playCollisionThud();
+      car.speed *= -0.18;
+      // In Test 4 pitch blackout, crashing into a wall/pillar fails the test
+      if (gameState === STATE.ACTIVE_TEST && currentTest === 4 && testData.t4BlackoutActive && !car.lightsOn && impactKmh > 2.2) {
+        triggerFail(4);
+      }
+    }
+  }
+
+  function stepCarPhysics(dt) {
+    const accel = 5.4;
+    const brakeDecel = 9.5;
+    const reverseAccel = 3.2;
+    const drag = 1.65;
+    const maxFwd = 7.2;   // ~26 km/h
+    const maxRev = -3.0;  // ~11 km/h
+
+    if (keys.up) {
+      if (car.speed < 0) car.speed += brakeDecel * dt;
+      else car.speed += accel * dt;
+    } else if (keys.down) {
+      if (car.speed > 0.15) car.speed -= brakeDecel * dt;
+      else car.speed -= reverseAccel * dt;
+    } else {
+      if (Math.abs(car.speed) < 0.06) car.speed = 0;
+      else car.speed -= Math.sign(car.speed) * drag * dt;
+    }
+    car.speed = Math.max(maxRev, Math.min(maxFwd, car.speed));
+
+    // Steering (smooth low-speed garage response)
+    const maxSteer = 0.58;
+    const steerInput = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
+    if (steerInput !== 0) {
+      car.steer += steerInput * 2.5 * dt;
+      car.steer = Math.max(-maxSteer, Math.min(maxSteer, car.steer));
+    } else {
+      car.steer *= Math.max(0, 1 - 6.5 * dt);
+      if (Math.abs(car.steer) < 0.004) car.steer = 0;
+    }
+
+    const wheelbase = 2.65;
+    if (Math.abs(car.speed) > 0.01) {
+      const angularVel = (car.speed / wheelbase) * Math.tan(car.steer);
+      car.yaw += angularVel * dt;
+    }
+
+    const prevX = car.x, prevZ = car.z;
+    car.x += -Math.sin(car.yaw) * car.speed * dt;
+    car.z += -Math.cos(car.yaw) * car.speed * dt;
+    resolveCollisions(prevX, prevZ);
+
+    // Tactile speed-bump thump when rolling over yellow-black strips
+    const nowMs = performance.now();
+    if (Math.abs(car.speed) > 1.2 && nowMs - lastBumpTime > 1200) {
+      for (let i = 0; i < speedBumpSpots.length; i++) {
+        const [bx, bz] = speedBumpSpots[i];
+        if (Math.hypot(car.x - bx, car.z - bz) < 2.2) {
+          lastBumpTime = nowMs;
+          bumpImpulse = Math.min(0.055, Math.abs(car.speed) * 0.0085);
+          sound.playSpeedBumpThump();
+          break;
+        }
+      }
+    }
+    bumpImpulse *= Math.max(0, 1 - 11 * dt);
+
+    // Subtle suspension pitch when accelerating/braking + gentle body roll when steering
+    const targetPitch = (keys.up ? 0.008 : 0) + (keys.down && car.speed > 0.5 ? -0.014 : 0) + bumpImpulse * 0.6;
+    car.pitch += (targetPitch - car.pitch) * Math.min(1, 8 * dt);
+    const bodyRoll = -car.steer * Math.min(1, Math.abs(car.speed) / 6.0) * 0.022;
+
+    carRoot.position.set(car.x, car.y + bumpImpulse, car.z);
+    carRoot.rotation.set(car.pitch, car.yaw, bodyRoll, 'YXZ');
+    steeringPivot.rotation.z = car.steer * 6.8;
+  }
+
+  // =========================================================================
+  // 14. TEST LOGIC & HORROR CUES UPDATE
+  // =========================================================================
+  function normalizeAngle(a) {
+    while (a > Math.PI) a -= Math.PI * 2;
+    while (a < -Math.PI) a += Math.PI * 2;
+    return a;
+  }
+
+  function updateTests(dt, elapsed) {
+    // Pulse active yellow zone subtly
+    const pulse = 0.72 + Math.sin(elapsed * 4.5) * 0.22;
+    [zone1, zone2, zone3, zone4].forEach(z => {
+      if (z.group.visible) z.borderMat.opacity = pulse;
+    });
+
+    if (gameState === STATE.INTRO) {
+      // Player drives forward from parking bay -> triggers relay clunk & exam start
+      if (car.z < 14.5) {
+        sound.playBreakerClunk();
+        introBrownoutTimer = 0.32;
+        introExitGroup.visible = false;
+        introExitLight.intensity = 0;
+        gameState = STATE.ACTIVE_TEST;
+        currentTest = 1;
+        updateTestBadge();
+        updateZoneVisibility();
+        announcePA('intro', { duration: 4200 });
+        setTimeout(() => {
+          if (gameState === STATE.ACTIVE_TEST && currentTest === 1) {
+            announcePA('test1', { duration: 6800 });
+          }
+        }, 4300);
+      }
+      return;
+    }
+
+    if (gameState === STATE.FAIL_RESET) {
+      testData.failPauseTimer -= dt;
+      if (testData.failPauseTimer <= 0) {
+        gameState = STATE.ACTIVE_TEST;
+        resetCurrentTestPosition();
+        updateTestBadge();
+        announcePA(`test${currentTest}`, { duration: 5500 });
+      }
+      return;
+    }
+
+    if (gameState === STATE.EXIT_AUTOPLAY) {
+      // Raise barrier gate smoothly
+      if (testData.exitGateAngle < Math.PI * 0.47) {
+        testData.exitGateAngle = Math.min(Math.PI * 0.47, testData.exitGateAngle + dt * 1.15);
+        gatePivot.rotation.z = testData.exitGateAngle;
+      }
+
+      // Smoothly steer car to x = -34, yaw = PI (facing South +Z into the exit ramp)
+      const targetX = -34;
+      const errX = targetX - car.x;
+      const desiredYaw = Math.PI + Math.max(-0.35, Math.min(0.35, errX * 0.14));
+      const yawDiff = normalizeAngle(desiredYaw - car.yaw);
+      car.yaw += yawDiff * Math.min(1, dt * 3.0);
+      car.steer = yawDiff * 0.8;
+      steeringPivot.rotation.z = car.steer * 5.0;
+
+      // Accelerate smoothly toward and up the ramp
+      car.speed = Math.min(6.4, car.speed + dt * 2.8);
+      car.x += -Math.sin(car.yaw) * car.speed * dt;
+      car.z += -Math.cos(car.yaw) * car.speed * dt;
+
+      // Climb ramp elevation for z > 44
+      if (car.z > 44) {
+        const rampProgress = Math.min(1, (car.z - 44) / rampLen);
+        car.y = rampProgress * rampRise;
+        car.pitch = rampSlope * Math.min(1, (car.z - 44) / 3.0);
+        portalLight.intensity = rampProgress * 12;
+
+        // Gradually wash out into pure white portal
+        if (rampProgress > 0.35) {
+          testData.whiteoutAlpha = Math.min(1, (rampProgress - 0.35) / 0.58);
+          document.getElementById('whiteout').style.opacity = String(testData.whiteoutAlpha);
+        }
+        if (rampProgress > 0.52 && !testData.exitSpoken) {
+          testData.exitSpoken = true;
+          announcePA('exit', { duration: 5500 });
+        }
+        if (rampProgress >= 0.96) {
+          gameState = STATE.END;
+          car.speed = 0;
+          document.getElementById('pause-toggle-btn').style.display = 'none';
+          const totalSec = ((performance.now() - examStartTime) / 1000).toFixed(1);
+          const rec = saveBestRecord(totalSec, totalFailCount);
+          document.getElementById('end-stats').textContent = I18N[currentLang].endStats(totalSec, totalFailCount, rec.bestSec.toFixed(1));
+          document.getElementById('end-overlay').classList.add('visible');
+        }
+      }
+
+      carRoot.position.set(car.x, car.y, car.z);
+      carRoot.rotation.set(car.pitch, car.yaw, 0, 'YXZ');
+      return;
+    }
+
+    if (gameState !== STATE.ACTIVE_TEST) return;
+
+    // --- TEST 1: FULL STOP (停車再開) ---
+    if (currentTest === 1) {
+      const inBox = (car.x > 29.5 && car.x < 38.5 && car.z < -5.0 && car.z > -18.5);
+      if (inBox && !testData.timerActive) {
+        testData.timerActive = true;
+        testData.timer = 10.0;
+        testData.stopHold = 0;
+      }
+      if (testData.timerActive) {
+        testData.timer -= dt;
+        const speedKmh = Math.abs(car.speed * 3.6);
+        const frontBumperZ = car.z - Math.cos(car.yaw) * 2.05;
+
+        // Fail if front bumper crosses past the 停 stop line (-17.8) before completing hold
+        if (frontBumperZ < -17.85) {
+          triggerFail(1);
+          return;
+        }
+        if (testData.timer <= 0) {
+          triggerFail(1);
+          return;
+        }
+        if (speedKmh < 0.45 && inBox) {
+          testData.stopHold += dt;
+          // Horror cue: dark silhouette shifts behind pillar reflected in convex mirror!
+          if (!testData.t1SilhouetteShown && testData.stopHold > 0.15) {
+            testData.t1SilhouetteShown = true;
+            test1Silhouette.visible = true;
+          }
+          if (test1Silhouette.visible) {
+            test1Silhouette.position.x = 27.8 + Math.sin(testData.stopHold * 3.2) * 0.65;
+          }
+          if (testData.stopHold >= 1.2) {
+            passCurrentTest();
+            return;
+          }
+        } else {
+          testData.stopHold = Math.max(0, testData.stopHold - dt * 1.5);
+        }
+        updateTimerUI();
+      }
+    }
+
+    // --- TEST 2: TURN SIGNAL (轉彎方向燈) ---
+    else if (currentTest === 2) {
+      // Approach lane into NE 90-degree left corner
+      if (car.z < -20.5 && car.x > 22) {
+        testData.t2Entered = true;
+        // Horror cue: phantom headlights in rearview + pale face in left side mirror blind spot
+        if (!testData.t2MirrorCueActive) {
+          testData.t2MirrorCueActive = true;
+          mirrorHorrorGroup.visible = true;
+          paleFacePlane.position.set(-1.55, 1.12, 2.7);
+        }
+        // Pale face creeps subtly closer in the left side mirror blind spot
+        if (paleFacePlane.position.z > 1.72) {
+          paleFacePlane.position.z -= dt * 0.28;
+        }
+      }
+      if (testData.t2Entered) {
+        const yawDeg = normalizeAngle(car.yaw) * (180 / Math.PI);
+        // Must engage LEFT turn signal BEFORE turning > 15 degrees into the corner
+        if (Math.abs(yawDeg) > 15.0 && car.signal !== 'left') {
+          triggerFail(2);
+          return;
+        }
+        // Complete the 90-degree left turn onto North Corridor (x < 22, facing West ~+90 deg)
+        if (car.x < 22.5 && yawDeg > 60 && yawDeg < 120) {
+          car.signal = null;
+          car.blinkOn = false;
+          passCurrentTest();
+          return;
+        }
+      }
+    }
+
+    // --- TEST 3: SHADOW PEDESTRIAN (禮讓行人) ---
+    else if (currentTest === 3) {
+      if (car.x < 11.5 && car.z < -28 && !testData.t3Entered) {
+        testData.t3Entered = true;
+        shadowPedestrian.visible = true;
+        testData.t3PedZ = -28.0;
+        testData.t3PedCrossed = false;
+      }
+      if (testData.t3Entered) {
+        // Silent shadow figure glides smoothly from behind pillar (-28) across lane to -40.5
+        if (testData.t3PedZ > -40.5) {
+          testData.t3PedZ -= 2.35 * dt;
+          shadowPedestrian.position.set(-4.0, 0, testData.t3PedZ);
+        } else {
+          shadowPedestrian.visible = false;
+          testData.t3PedCrossed = true;
+        }
+        // Collision check with crossing shadow figure
+        if (shadowPedestrian.visible) {
+          const dx = car.x - shadowPedestrian.position.x;
+          const dz = car.z - shadowPedestrian.position.z;
+          if (Math.hypot(dx, dz) < 2.05) {
+            triggerFail(3);
+            return;
+          }
+        }
+        // Pass when driving cleanly past the yellow zone (x < -16) without hitting pedestrian
+        if (car.x < -16.0 && (testData.t3PedCrossed || testData.t3PedZ < -37.5)) {
+          passCurrentTest();
+          return;
+        }
+      }
+    }
+
+    // --- TEST 4: TOTAL BLACKOUT (夜間開大燈 — 第四關 on B4) ---
+    else if (currentTest === 4) {
+      if (car.x < -27 && car.z > -12.0 && !testData.t4BlackoutActive && testData.t4PassedDelay <= 0) {
+        testData.t4BlackoutActive = true;
+        testData.t4BlackoutProgress = 0;
+        testData.timerActive = true;
+        testData.timer = 10.0;
+        // Electrical surge shorts headlights off if they were pre-toggled, ensuring dramatic blackout
+        if (car.lightsOn) setHeadlights(false, false);
+        sound.playBreakerClunk();
+      }
+      if (testData.t4BlackoutActive) {
+        testData.t4BlackoutProgress = Math.min(1, testData.t4BlackoutProgress + dt * 2.2);
+        if (testData.t4PassedDelay <= 0) {
+          testData.timer -= dt;
+          updateTimerUI();
+          if (testData.timer <= 0) {
+            triggerFail(4);
+            return;
+          }
+          // Player turns on headlights before timer hits 0!
+          if (car.lightsOn) {
+            testData.timerActive = false;
+            updateTimerUI();
+            // Ghostly figure stands inches from hood in high-beam cone for 0.6s!
+            hoodGhostGroup.visible = true;
+            testData.t4GhostTimer = 0.6;
+            testData.t4PassedDelay = 1.05;
+            sound.playHorrorSting();
+          }
+        } else {
+          // Handle 0.6s ghost flash then flicker-vanish -> pass!
+          if (testData.t4GhostTimer > 0) {
+            testData.t4GhostTimer -= dt;
+            // Subtle headlight flicker right as ghost vanishes
+            if (testData.t4GhostTimer < 0.12) {
+              const flk = Math.random() > 0.5 ? 0.2 : 4.2;
+              headLightL.intensity = flk;
+              headLightR.intensity = flk;
+            }
+            if (testData.t4GhostTimer <= 0) {
+              hoodGhostGroup.visible = false;
+              headLightL.intensity = 3.8;
+              headLightR.intensity = 3.8;
+            }
+          }
+          testData.t4PassedDelay -= dt;
+          if (testData.t4PassedDelay <= 0) {
+            passCurrentTest();
+            return;
+          }
+        }
+      }
+    }
+  }
+
+  // =========================================================================
+  // 15. LIGHTING & MAIN ANIMATION LOOP
+  // =========================================================================
+  function updateGarageLighting(elapsed) {
+    const blackout = testData.t4BlackoutActive;
+    const bp = testData.t4BlackoutProgress;
+    const isB4 = (floorLevel === 4);
+    const brownoutMult = introBrownoutTimer > 0 ? (Math.random() > 0.45 ? 0.15 : 0.65) : 1.0;
+
+    const baseAmb = isB4 ? 0.25 : 0.34;
+    ambientLight.intensity = (blackout ? Math.max(0.015, baseAmb * (1 - bp)) : baseAmb) * brownoutMult;
+    scene.fog.density = blackout ? (0.026 + bp * 0.048) : (isB4 ? 0.027 : 0.022);
+
+    // Subtle dread on B4: emergency exit signs dim/flicker
+    for (let i = 0; i < emergSignMats.length; i++) {
+      if (blackout && bp > 0.5) {
+        emergSignMats[i].color.setHex(0x0c1a14);
+      } else if (isB4 && i === 2) {
+        emergSignMats[i].color.setHex(Math.sin(elapsed * 23) > 0.3 ? 0x6ee7b7 : 0x10241c);
+      } else {
+        emergSignMats[i].color.setHex(0xffffff);
+      }
+    }
+
+    for (let i = 0; i < garageLights.length; i++) {
+      const gl = garageLights[i];
+      const threshold = i / garageLights.length;
+      if (blackout && bp >= threshold * 0.85) {
+        if (gl.light) gl.light.intensity = 0;
+        gl.tubeMat.color.setHex(0x111514);
+      } else {
+        let mult = 1.0;
+        if (gl.isFlickery) {
+          const n = Math.sin(elapsed * 29 + gl.flickerSeed) * Math.sin(elapsed * 7.3 + gl.flickerSeed);
+          if (n > 0.88) mult = 0.28;
+        }
+        if (gl.light) gl.light.intensity = gl.baseIntensity * mult;
+        gl.tubeMat.color.setHex(mult < 0.5 ? 0x526660 : 0xe6f6f2);
+      }
+    }
+
+    // Subtle red flicker on intro exit sign during TITLE
+    if (introExitGroup.visible) {
+      const f = 0.85 + Math.sin(elapsed * 13) * 0.08 + (Math.sin(elapsed * 41) > 0.94 ? -0.35 : 0);
+      introExitLight.intensity = 2.0 * f;
+    }
+  }
+
+  function renderMirrors() {
+    cockpitGroup.visible = false;
+
+    // Rearview Mirror
+    renderer.setRenderTarget(rearRT);
+    renderer.render(scene, rearCam);
+
+    // Left Side Mirror
+    renderer.setRenderTarget(leftMirrorRT);
+    renderer.render(scene, leftMirrorCam);
+
+    // Right Side Mirror
+    renderer.setRenderTarget(rightMirrorRT);
+    renderer.render(scene, rightMirrorCam);
+
+    // Corner Convex Blind-Spot Mirror (active around Test 1)
+    if (currentTest === 1 || gameState === STATE.INTRO) {
+      renderer.setRenderTarget(convexMirrorRT);
+      renderer.render(scene, convexMirrorCam);
+    }
+
+    renderer.setRenderTarget(null);
+    cockpitGroup.visible = true;
+  }
+
+  let lastTime = performance.now();
+  let dashUpdateAccum = 0;
+
+  function animate(now) {
+    requestAnimationFrame(animate);
+    if (isPaused) return;
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    const elapsed = now / 1000;
+    if (introBrownoutTimer > 0) introBrownoutTimer = Math.max(0, introBrownoutTimer - dt);
+
+    // Update turn-signal blinker rhythm (~1.6 Hz) & mirror indicators
+    if (car.signal) {
+      car.blinkTimer += dt;
+      if (car.blinkTimer >= 0.34) {
+        car.blinkTimer = 0;
+        car.blinkOn = !car.blinkOn;
+        sound.playTurnClick(car.blinkOn);
+      }
+    }
+    const leftBlink = (car.signal === 'left' && car.blinkOn);
+    const rightBlink = (car.signal === 'right' && car.blinkOn);
+    rearSigL.visible = leftBlink;
+    leftMirrorSig.visible = leftBlink;
+    leftMirrorLed.visible = leftBlink;
+    rearSigR.visible = rightBlink;
+    rightMirrorSig.visible = rightBlink;
+    rightMirrorLed.visible = rightBlink;
+    signalWashL.intensity = leftBlink ? 1.8 : 0;
+    signalWashR.intensity = rightBlink ? 1.8 : 0;
+    brakeGlow.intensity = (keys.down && (gameState === STATE.INTRO || gameState === STATE.ACTIVE_TEST)) ? 1.6 : 0;
+
+    // Step physics when player has control
+    if (gameState === STATE.INTRO || gameState === STATE.ACTIVE_TEST) {
+      stepCarPhysics(dt);
+    } else if (gameState === STATE.TITLE) {
+      // Gentle idling vibration
+      carRoot.position.set(34, Math.sin(elapsed * 28) * 0.0015, 22);
+      carRoot.rotation.set(0, 0, 0);
+    }
+
+    updateTests(dt, elapsed);
+    updateGarageLighting(elapsed);
+
+    // Update procedural audio
+    const speedKmh = car.speed * 3.6;
+    sound.updateDrive(speedKmh, Math.abs(car.steer), testData.t4BlackoutActive, testData.whiteoutAlpha);
+
+    // Update dashboard canvas (~15 Hz is crisp and light)
+    dashUpdateAccum += dt;
+    if (dashUpdateAccum >= 0.065) {
+      dashUpdateAccum = 0;
+      const gear = Math.abs(speedKmh) < 0.3 ? 'P' : (speedKmh < 0 ? 'R' : 'D');
+      drawDashboard(speedKmh, gear, car.signal, car.blinkOn, car.lightsOn);
+    }
+
+    // Render functional mirrors, then main first-person cockpit view
+    renderMirrors();
+    renderer.render(scene, mainCam);
+  }
+
+  // Handle viewport resize cleanly
+  window.addEventListener('resize', () => {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    mainCam.aspect = w / h;
+    mainCam.updateProjectionMatrix();
+    renderer.setSize(w, h);
+  });
+
+  // Initial setup
+  window.addEventListener('load', () => {
+    applyLanguage('zh');
+    setCarPose(34, 22, 0);
+    drawDashboard(0, 'P', null, false, false);
+    if ('speechSynthesis' in window) {
+      try { window.speechSynthesis.getVoices(); } catch (e) {}
+    }
+    requestAnimationFrame(animate);
+  });
+})();
+</script>
+</body>
+</html>
