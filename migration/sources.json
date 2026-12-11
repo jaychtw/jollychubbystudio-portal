@@ -413,5 +413,13 @@
     "revision": "03bb630301424debe9b458906120c046ac1c21a6",
     "mode": "single-html",
     "live": "https://jollychubbystudio.com/unsafe-and-old/"
+  },
+  {
+    "id": "grandmas-fridge",
+    "slug": "grandmas-fridge",
+    "repo": "grandmas-fridge",
+    "revision": "02c65a6638e89b84943b38af7c5acbfabd9baef1",
+    "mode": "single-html",
+    "live": "https://jollychubbystudio.com/grandmas-fridge/"
   }
 ]
