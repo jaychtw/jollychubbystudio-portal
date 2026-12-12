@@ -419,8 +419,9 @@
     "id": "grandmas-fridge",
     "slug": "grandmas-fridge",
     "repo": "grandmas-fridge",
-    "revision": "02c65a6638e89b84943b38af7c5acbfabd9baef1",
-    "mode": "single-html",
+    "revision": "e72ecc152633e03ac6355b730d0c84f0820cc181",
+    "mode": "html-files",
+    "files": ["index.html", "module1.html"],
     "live": "https://jollychubbystudio.com/grandmas-fridge/"
   }
 ]
