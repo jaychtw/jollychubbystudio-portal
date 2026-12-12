@@ -42,9 +42,12 @@ def assemble(item):
         run(["git", "fetch", "-q", "--depth=1", "https://github.com/jaychtw/" + repo + ".git", item["revision"]], src)
         run(["git", "checkout", "-q", "--detach", "FETCH_HEAD"], src)
         output = src
-        if mode == "single-html":
+        if mode in ("single-html", "html-files"):
             dest.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(src / "index.html", dest / "index.html")
+            for page in item.get("files", ["index.html"]):
+                if Path(page).name != page or not page.endswith(".html"):
+                    raise ValueError(f"Invalid HTML filename: {page}")
+                shutil.copyfile(src / page, dest / page)
             return
         if mode == "build":
             output = src / "dist"

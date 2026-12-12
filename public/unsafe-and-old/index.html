@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>危老 | Unsafe and Old</title>
+<title>危老 | Unsafe and Old — Module 2</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -552,6 +552,18 @@
     #keybinds { display: none !important; }
     #touch-controls.active { display: flex; }
   }
+#title-overlay{align-items:flex-start;text-align:left;padding:5vw 7vw;background:linear-gradient(90deg,#050807f5 0%,#080c0bd9 23%,#07090722 71%,transparent);overflow:auto}
+.title-main{font-family:"Songti TC","Noto Serif TC",serif;font-size:clamp(72px,9vw,134px);letter-spacing:.13em;font-weight:600}
+html[lang=en] .title-main{font-size:clamp(34px,4.6vw,79px);max-width:8em;line-height:1.06}
+.title-stamp{color:#de795c;border:1px solid #b44b33;padding:.55em .8em}
+.title-sub,.title-controls-note{max-width:34em;line-height:1.75;color:#c4bfb0}
+#start-btn,#original{font-family:inherit;font-weight:500;line-height:1.5;letter-spacing:.11em;text-decoration:none;padding:14px 0;background:none;border:none;color:#f4e8cf;cursor:pointer;text-align:left}
+#start-btn{border-top:1px solid #c7b38777;font-size:16px}
+#original{font-size:14px;color:#bfb6a6}
+#start-btn:hover,#original:hover{color:#f39775;text-shadow:0 0 16px #f64c2c}
+#vignette{background:radial-gradient(ellipse,transparent 42%,#03060599 110%)}
+#grime-grain{opacity:.024}
+@media(max-width:700px),(max-height:600px){#title-overlay{background:linear-gradient(90deg,#030403db,#03040366);justify-content:safe center;padding:24px}.title-main{font-size:54px}.title-controls-note{display:none}.title-sub{margin-bottom:14px}}
 </style>
 </head>
 <body>
@@ -648,6 +660,7 @@
     <button id="title-en" class="lang-opt" type="button">EN</button>
   </div>
   <button id="start-btn" type="button">進入樓梯間</button>
+  <a id="original" href="./module-1.html">01　原版</a>
   <button id="title-invert-btn" class="hud-btn" type="button" style="margin-top:12px;">滑鼠上下反轉：關</button>
   <p class="title-best" id="title-best"></p>
   <p class="title-controls-note" id="title-controls-note">
@@ -1060,7 +1073,7 @@
     ctx.fillRect(0, 0, 512, 512);
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(2, 2);
+    tex.repeat.set(1, 1);
     tex.anisotropy = 4;
     loadImg(BITMAP_TERRAZZO_URI, (img) => {
       ctx.drawImage(img, 0, 0, 512, 512);
@@ -1113,6 +1126,12 @@
 
     loadImg(BITMAP_WALL_URI, (img) => {
       ctx.drawImage(img, 0, 0, 768, 768);
+      // Bake grime along corners and the floor line, with gloss below the paint seam.
+      for(const [x,y] of [[768,0],[0,768]]){
+        const grad=ctx.createLinearGradient(0,0,x,y);
+        for(const [p,v] of [[0,.65],[.022,.29],[.11,.03],[.73,0],[.96,.22],[1,.76]])grad.addColorStop(p,'rgba(12,13,9,'+v+')');
+        ctx.fillStyle=grad;ctx.fillRect(0,0,768,768);
+      }
 
       // Composite authentic Taiwanese moving/locksmith ink stamps & 恭賀新禧 onto real moldy plaster
       if (withStamps) {
@@ -1278,7 +1297,7 @@
     }
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(2, 2);
+    tex.repeat.set(1, 1);
     return tex;
   }
 
@@ -1303,7 +1322,7 @@
   // =========================================================================
   const canvas = document.getElementById('game-canvas');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75, Math.sqrt(3200000/(window.innerWidth*window.innerHeight))));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
@@ -1322,11 +1341,11 @@
   // Shared Dilapidated Materials with Relief Bump Maps
   const wallBumpTex = makeWallBumpTexture();
   const terrazzoTex = makeTerrazzoTexture();
-  const terrazzoMat = new THREE.MeshStandardMaterial({ map: terrazzoTex, bumpMap: wallBumpTex, bumpScale: 0.018, roughness: 0.86, metalness: 0.04 });
+  const terrazzoMat = new THREE.MeshStandardMaterial({ map: terrazzoTex, bumpMap: terrazzoTex, bumpScale: 0.003, roughness: 0.39, metalness: 0.04 });
   const nosingMat = new THREE.MeshStandardMaterial({ color: 0x5c523b, roughness: 0.62, metalness: 0.5 });
-  const dadoWallMat = new THREE.MeshStandardMaterial({ map: makeDadoWallTexture(false), bumpMap: wallBumpTex, bumpScale: 0.042, roughness: 0.84 });
-  const stampWallMat = new THREE.MeshStandardMaterial({ map: makeDadoWallTexture(true), bumpMap: wallBumpTex, bumpScale: 0.045, roughness: 0.9 });
-  const ceilMat = new THREE.MeshStandardMaterial({ map: makeMoldyCeilingTexture(), bumpMap: wallBumpTex, bumpScale: 0.032, roughness: 0.95 });
+  const dadoWallMat = new THREE.MeshStandardMaterial({ map: makeDadoWallTexture(false), bumpMap: wallBumpTex, bumpScale: 0.012, roughness: 0.68 });
+  const stampWallMat = new THREE.MeshStandardMaterial({ map: makeDadoWallTexture(true), bumpMap: wallBumpTex, bumpScale: 0.011, roughness: 0.9 });
+  const ceilMat = new THREE.MeshStandardMaterial({ map: makeMoldyCeilingTexture(), bumpMap: wallBumpTex, bumpScale: 0.009, roughness: 0.95 });
   const railMat = new THREE.MeshStandardMaterial({ color: 0x6b2c20, roughness: 0.65, metalness: 0.55 });
   const wireMat = new THREE.MeshBasicMaterial({ color: 0x111211 });
   const patchMat = new THREE.MeshStandardMaterial({ color: 0x6b6a64, roughness: 0.95 });
@@ -1335,14 +1354,297 @@
   const cartonMat = new THREE.MeshStandardMaterial({ map: makeCartonTexture(), roughness: 0.9 });
 
   const plaqueTextures = {};
-  for (let p = 1; p <= 5; p++) plaqueTextures[p] = makePlaqueTexture(p);
+  for (let p = 1; p <= 5; p++){plaqueTextures[p]=makePlaqueTexture(p);plaqueTextures[p].encoding=THREE.sRGBEncoding}
 
+  // Module II • lighting and surface detail. Distances in metres.
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMappingExposure = 1.07;
+  ambientLight.color.setHex(0xabc5d0);
+  ambientLight.intensity = .22;
+  scene.fog = new THREE.FogExp2(0x111b21,.076);
+  const paint = (color,roughness=.65,metalness=.1)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+  const steel=paint(0x383330,.46,.54), brass=paint(0xb78c51,.36,.56), enamel=paint(0x753027,.44,.35),
+    porcelain=paint(0xd2c9aa), black=paint(0x181819), paper=paint(0xb6a788), soil=paint(0x271e18);
+  const unit=new THREE.BoxGeometry(), rod=new THREE.CylinderGeometry(1,1,1,14), orb=new THREE.SphereGeometry(1,18,14);
+  function part(g,geo,m,x,y,z,w=1,h=1,d=1){
+    const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(w,h,d);g.add(o);return o;
+  }
+  const box=(g,m,...p)=>part(g,unit,m,...p);
+  const cylinder=(g,m,x,y,z,r,h)=>part(g,rod,m,x,y,z,r,h,r);
+  const ball=(g,m,...p)=>part(g,orb,m,...p);
+  function line3(g,m,r,...pts){
+    const path=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));
+    return part(g,new THREE.TubeGeometry(path,pts.length*5,r,7,false),m,0,0,0);
+  }
+  function field(w,h,draw){
+    const c=document.createElement('canvas');c.width=w;c.height=h;
+    draw(c.getContext('2d'),w,h);
+    const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t;
+  }
+  const radial=field(128,128,c=>{
+    const a=c.createRadialGradient(64,64,0,64,64,64);
+    for(const [p,v] of [[0,1],[.18,.66],[.48,.25],[1,0]])a.addColorStop(p,'rgba(255,255,255,'+v+')');
+    c.fillStyle=a;c.fillRect(0,0,128,128);
+  });
+  const occlusion=new THREE.MeshBasicMaterial({map:radial,color:0x000000,transparent:true,opacity:.88,depthWrite:false});
+  function shade(g,x,y,z,w,h,wall=false){
+    const o=part(g,new THREE.PlaneGeometry(w,h),occlusion,x,y,z);
+    if(wall)o.rotation.y=Math.PI;else o.rotation.x=-Math.PI/2;
+  }
+  function halo(g,x,y,z,s,color){
+    const o=new THREE.Sprite(new THREE.SpriteMaterial({map:radial,blending:THREE.AdditiveBlending,depthWrite:false,color,opacity:.33}));
+    o.scale.setScalar(s);o.position.set(x,y,z);g.add(o);return o;
+  }
+  const sheen=field(128,128,c=>{
+    c.fillStyle='#eee';c.fillRect(0,0,128,128);c.fillStyle='#878787';c.fillRect(0,86,128,42);
+  });
+  for(const m of [dadoWallMat,stampWallMat]){m.roughnessMap=sheen;m.roughness=.88}
+  const glass=field(512,384,(c,w,h)=>{
+    const a=c.createLinearGradient(0,0,50,h);a.addColorStop(0,'#d3edea');a.addColorStop(.54,'#86abaf');a.addColorStop(1,'#384d50');
+    c.fillStyle=a;c.fillRect(0,0,w,h);
+    for(let i=0;i<550;i++){
+      const x=Math.random()*w,y=Math.random()*h;
+      c.fillStyle='rgba(23,45,43,.08)';c.fillRect(x,y,Math.random()*3,Math.random()*80);
+      c.fillStyle='rgba(237,255,255,.37)';c.fillRect(x,y,1,3);
+    }
+    for(let x=0;x<w;x+=6){c.fillStyle='#0b292937';c.fillRect(x,0,2,h);c.fillStyle='#ffffff33';c.fillRect(x+2,0,1,h)}
+    c.shadowColor='black';c.shadowBlur=38;c.lineWidth=18;c.strokeRect(0,0,w,h);
+  });
+  const glazing=new THREE.MeshBasicMaterial({map:glass,toneMapped:false});
+  // One shadow map follows the closest half-landing. Bars cast across the flight.
+  const sky=new THREE.SpotLight(0xaddaff,3.5,6.8,1.04,.46,1.5);
+  sky.castShadow=true;sky.shadow.mapSize.set(1024,1024);sky.shadow.bias=-.00025;
+  sky.shadow.normalBias=.014;sky.shadow.camera.near=.12;scene.add(sky,sky.target);
+  const key=new THREE.SpotLight(0xffd49b,2.6,4.5,1.23,.58,1.5);
+  key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0003;
+  key.shadow.normalBias=.009;key.shadow.camera.near=.09;scene.add(key,key.target);
+  function lighting(){
+    const f=getActiveFloorRecord(),y=f.group.position.y;
+    const stamp=[f.slot,y,Math.floor(player.y/H),loopBroken,gameState==='ENDING'?exitDoorOpenAmt:0].join('/');
+    if(stamp!==lighting.stamp){
+      renderer.shadowMap.needsUpdate=true;lighting.stamp=stamp;
+    }
+    renderer.shadowMap.autoUpdate=false;
+    key.position.set(0,y+2.58,1.82);key.target.position.set(.24,y+.55,2.49);
+    key.intensity=f.bulbPopped?0:f.bulbLight.intensity*2.45;
+    const mid=Math.floor(player.y/H)*H+H/2;
+    sky.position.set(-.97,mid+2.03,-3.92);sky.target.position.set(.74,mid+.25,.55);
+    for(const r of floorData){
+      r.glow.material.opacity=r.bulbPopped?0:r.bulbLight.intensity*.34;
+      r.group.visible=Math.abs(r.group.position.y-player.y)<7.98;
+    }
+  }
+  function decorate(r){
+    const g=r.group,n=r.trueFloor;
+    // Steel casement with textured privacy glass and a welded diamond grille.
+    box(g,glazing,-.97,3.34,-2.74,1.44,1.15,.045);
+    for(const x of [-1.71,-.97,-.23])box(g,steel,x,3.34,-2.68,.056,1.23,.11);
+    for(const y of [2.74,3.94])box(g,steel,-.97,y,-2.68,1.54,.052,.11);
+    box(g,porcelain,-.97,2.69,-2.62,1.7,.07,.32);
+    for(let i=-3;i<=3;i++){
+      const x=-.97+i*.19;
+      box(g,steel,x,3.34,-2.58,.019,1.18,.022);
+      for(const sign of [-1,1])for(const dy of [-1,1])
+        box(g,steel,x+sign*.048,3.34+dy*.118,-2.56,.012,.255,.014).rotation.z=sign*dy*.385;
+    }
+    for(const y of [3.1,3.58])box(g,steel,-.97,y,-2.56,1.51,.022,.026);
+    halo(g,-.97,3.34,-2.49,2.9,0x95c8e6);
+    for(const y of [.22,1.77,2.94]){
+      cylinder(g,steel,2.08,y,-2.66,.069,.092);
+      box(g,steel,2.08,y,-2.76,.21,.035,.064);
+    }
+    // Ceramic lamp holder, sagging service cable and conduit clips.
+    cylinder(g,porcelain,0,2.94,1.85,.103,.06);
+    cylinder(g,black,0,2.81,1.85,.014,.24);
+    cylinder(g,brass,0,2.71,1.85,.044,.085);
+    r.glow=halo(g,0,2.61,1.85,1.14,0xffc483);
+    for(let i=0;i<3;i++){
+      const y=2.82-i*.036;
+      line3(g,black,.009,[-2.16,y,2.73],[-1.56,y-.052*i,2.736],[-.67,y,2.736],[.59,y-.08,2.736],[1.64,y,2.736],[2.14,y,2.736]);
+    }
+    line3(g,black,.012,[0,2.94,1.85],[0,2.945,2.51],[-.13,2.79,2.73],[-.62,2.78,2.735]);
+    for(const x of [-1.55,-.68,1.64])box(g,steel,x,2.773,2.71,.034,.185,.032);
+    for(const x of [-2.095,-2.04])cylinder(g,steel,x,H/2,2.72,.022,H);
+    box(g,steel,-2.05,1.81,2.68,.235,.36,.15);
+    box(g,black,-2.05,1.84,2.59,.161,.108,.04);
+    ball(g,porcelain,-2.05,1.84,2.556,.057,.057,.03);
+    for(const y of [.21,.52,.78])for(const z of [-1.35,1.35])box(g,railMat,0,y+(z<0?H/2:0),z,.72,.015,.017);
+    for(const s of [-1,1]){
+      for(let i=0;i<8;i++){
+        const t=(i+.5)/8;
+        box(g,railMat,s*.36,(s>0?1.6:0)+t*1.6+.44,s*(2.7*t-1.35),.014,.9,.014);
+      }
+      for(const y of [.21,.72])box(g,railMat,s*.36,(s>0?2.4:.8)+y,0,.017,.017,3.14).rotation.x=-s*.535;
+      box(g,steel,s*2.18,.058,2.075,.04,.116,1.45);
+      box(g,steel,s*2.18,1.658,-2.075,.04,.116,1.45);
+    }
+    // Patch screw holes and the residue left by the old enamel plate.
+    for(const y of [1.36,1.6])for(const z of [1.86,2.1])ball(g,black,-2.176,y,z,.005,.009,.009);
+    for(const x of [-.038,1.138]){
+      box(g,enamel,x,1.08,2.704,.064,2.16,.126);
+      box(g,steel,x,1.08,2.637,.024,2.14,.012);
+    }
+    box(g,enamel,.55,2.16,2.703,1.244,.081,.128);
+    box(g,brass,.55,.016,2.707,1.15,.032,.13);
+    box(g,porcelain,-.324,1.34,2.759,.087,.148,.056);
+    ball(g,steel,-.324,1.34,2.724,.026,.026,.012);
+    shade(g,.55,.005,2.69,2.2,.6);
+    shade(g,-.055,1.08,2.792,.38,3.65,true);
+    shade(g,1.148,1.08,2.792,.38,3.65,true);
+    if(n===3)home(g);
+    if(n===2||n===4){
+      for(const x of [.105,.98])box(g,enamel,x,1.07,2.69,.026,1.94,.032);
+      for(const y of [.14,.42,.71,.94,1.74,1.98])box(g,enamel,.55,y,2.689,.93,.028,.036);
+      ball(g,brass,.119,.926,2.632,.052,.052,.057);
+    }
+    if(n===4){
+      for(const [x,z,h,a] of [[.18,2.32,.34,.19],[.62,2.24,.3,.17]]){
+        cylinder(g,paint(0x284344,.13,.24),x,h+.002,z,a*.93,.004);
+        part(g,new THREE.TorusGeometry(a,.009,8,32),porcelain,x,h,z).rotation.x=Math.PI/2;
+        line3(g,steel,.006,[x-a,h-.03,z],[x-a*.72,h-.14,z-.13],[x,h-.19,z-a],[x+a*.72,h-.14,z-.13],[x+a,h-.03,z]);
+        shade(g,x,.004,z,.83,.69);
+      }
+      for(const x of [-1.68,-1.24]){
+        box(g,woodMat,x,.485,2.46,.39,.075,.4);
+        for(const a of [-.16,.16])for(const b of [-.16,.16])
+          box(g,woodMat,x+a,.732,2.46+b,.037,.45,.037);
+        for(const z of [2.3,2.62])box(g,woodMat,x,.77,z,.35,.022,.022);
+      }
+    }
+    if(n===5){
+      for(const p of [...g.children].filter(o=>o.geometry?.parameters?.radiusTop===.16)){
+        const {x,y,z}=p.position;
+        cylinder(g,p.material,x,y+.12,z,.174,.063);
+        cylinder(g,soil,x,y+.153,z,.145,.006);
+        shade(g,x,.005,z,.72,.6);
+      }
+      box(g,brass,.83,.95,2.617,.09,.116,.05);
+      line3(g,steel,.011,[.8,.99,2.61],[.8,1.06,2.64],[.86,1.06,2.64],[.86,.99,2.61]);
+    }
+    if(n===1){
+      for(let i=0;i<5;i++){
+        const y=1.25+(i%2)*.28,z=1.7+Math.floor(i/2)*.34;
+        box(g,black,2.013,y+.052,z,.02,.024,.21);
+        const label=field(256,64,c=>{c.fillStyle='#d2c2a1';c.fillRect(0,0,256,64);c.fillStyle='#352920';c.font='bold 34px serif';c.fillText('民生巷十二號'+['甲','乙','丙','丁','戊'][i],15,44)});
+        part(g,new THREE.PlaneGeometry(.165,.045),new THREE.MeshBasicMaterial({map:label}),2.012,y-.03,z).rotation.y=-Math.PI/2;
+      }
+      const link=new THREE.TorusGeometry(.031,.007,7,14);
+      for(let i=0;i<25;i++){
+        const t=i/24;
+        const o=part(r.chainGroup,link,steel,.01+t*1.1,1.026+.4*(t-.5)**2,2.61,1.25,.75,1);
+        o.rotation.x=(i%2)*1.14;
+      }
+    }
+  }
+  function home(g){
+    // Recessed vestibule. Amber altar lights beyond the tiled threshold.
+    box(g,woodMat,.55,1.22,5.17,3.6,2.5,.08);
+    for(const x of [-1.19,2.29])box(g,dadoWallMat,x,1.23,4,.08,2.5,2.4);
+    box(g,ceilMat,.55,2.45,4,3.6,.06,2.42);
+    const tile=field(512,512,c=>{
+      c.fillStyle='#57524b';c.fillRect(0,0,512,512);
+      for(let x=0;x<512;x+=128)for(let y=0;y<512;y+=128){
+        c.fillStyle=(x+y)%256?'#bfb59c':'#968977';c.fillRect(x+1,y+1,125,125);
+        c.strokeStyle='#645849';c.strokeRect(x+9,y+9,110,110);
+      }
+    });
+    box(g,new THREE.MeshStandardMaterial({map:tile,roughness:.32}),.55,-.043,4,3.6,.086,2.42);
+    box(g,woodMat,.55,.43,4.78,1.42,.86,.58);
+    box(g,enamel,.55,.91,4.76,1.55,.1,.63);
+    box(g,brass,.55,1.54,5.064,.51,.73,.046);
+    box(g,enamel,.55,1.54,5.03,.46,.68,.042);
+    cylinder(g,brass,.55,1.034,4.65,.105,.14);
+    for(const x of [.51,.55,.59])cylinder(g,soil,x,1.22,4.65,.004,.27);
+    const ember=new THREE.MeshBasicMaterial({color:0xff6622});
+    for(const x of [.09,1.01]){
+      cylinder(g,brass,x,1.06,4.73,.052,.2);
+      ball(g,ember,x,1.22,4.73,.064,.106,.064);
+      halo(g,x,1.22,4.62,.56,0xff350d);
+    }
+    const shrine=new THREE.PointLight(0xff682b,1.7,2.3,2);shrine.position.set(.56,1.3,4.29);g.add(shrine);
+    // Outer steel leaf opened toward the stair. Hardware attached in local space.
+    const leaf=new THREE.Group();leaf.position.set(1.103,.01,2.63);leaf.rotation.y=1.29;g.add(leaf);
+    const face=makeRedIronDoorTexture();
+    box(leaf,new THREE.MeshStandardMaterial({map:face,bumpMap:face,bumpScale:.004,roughness:.46,metalness:.23}),.53,1.04,0,1.06,2.08,.057);
+    for(const x of [.045,1.015])box(leaf,enamel,x,1.04,-.04,.045,2.05,.032);
+    for(const y of [.11,.45,.78,1.18,1.59,2])box(leaf,enamel,.53,y,-.04,.95,.032,.028);
+    line3(leaf,brass,.017,[.947,.84,-.05],[.947,.878,-.125],[.947,1.065,-.125],[.947,1.1,-.05]);
+    for(const y of [.28,1.78])cylinder(leaf,steel,0,y,0,.024,.154);
+    // Slatted shoe rack, worn slippers, hanging grocery bag.
+    const shoe=paint(0x323e43), sole=paint(0xa6997b);
+    for(const x of [-1.735,-.965])box(g,woodMat,x,.446,2.55,.041,.89,.36);
+    for(let i=0;i<4;i++){
+      const y=.05+i*.269;
+      box(g,woodMat,-1.35,y,2.55,.81,.042,.37);
+      if(i===3)break;
+      for(let j=0;j<(i===1?2:4);j++){
+        const x=-1.6+j*.155+.022*i, z=2.53+.028*Math.cos(j*7+i);
+        ball(g,sole,x,y+.046,z,.062,.021,.148);
+        ball(g,i===1?enamel:shoe,x,y+.078,z-.037,.059,.049,.106);
+        ball(g,black,x,y+.112,z+.021,.041,.022,.05);
+      }
+    }
+    shade(g,-1.35,.004,2.48,1.67,.91);
+    const bag=paint(0xb22217,.31,0);
+    ball(g,bag,-.68,1.085,2.636,.147,.19,.112);
+    for(let i=-3;i<=3;i++)
+      line3(g,bag,.019,[-.68+i*.009,1.49,2.723],[-.68+i*.032,1.29,2.637],[-.68+i*.041,1.098,2.584],[-.68+i*.022,.951,2.606]);
+    ball(g,steel,-.68,1.49,2.723,.025,.025,.044);
+    shade(g,-.68,1.134,2.787,.61,.89,true);
+    // Chipped rim, offset tile and fragments of screed.
+    for(let i=0;i<33;i++){
+      const a=i*2.4,r=.205+.11*Math.abs(Math.sin(i));
+      box(g,i%3?paper:soil,.55+r*Math.cos(a),.016,2.5+r*Math.sin(a),.016+.023*(i%4)/4,.012,.022).rotation.y=a;
+    }
+  }
+  function finish(g){
+    const batches=new Map();
+    g.traverse(o=>{
+      if(!o.isMesh)return;
+      const m=o.material;
+      if(m.isMeshStandardMaterial){
+        if(m.map)m.map.encoding=THREE.sRGBEncoding;
+        o.receiveShadow=true;
+        o.castShadow=o.geometry.type!=='PlaneGeometry'&&m!==terrazzoMat&&m!==stone&&m!==ceilMat;
+      }
+      if(o.parent===g&&o.geometry===unit&&m.isMeshStandardMaterial){
+        if(!batches.has(m))batches.set(m,[]);
+        batches.get(m).push(o);
+      }
+    });
+    for(const [m,items] of batches){
+      if(items.length<3)continue;
+      const batch=new THREE.InstancedMesh(unit,m,items.length);
+      items.forEach((o,i)=>{o.updateMatrix();batch.setMatrixAt(i,o.matrix);g.remove(o)});
+      batch.receiveShadow=batch.castShadow=true;g.add(batch);
+    }
+  }
+
+  // Maintain aggregate size over both shallow treads and deep landings.
+  const stone=terrazzoMat.clone();stone.vertexColors=true;
+  function dressedStone(w,h,d,seed){
+    const geo=new THREE.BoxGeometry(w,h,d,8,1,4);
+    const {position:p,normal:n,uv}=geo.attributes,shade=[];
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+      const u=Math.abs(n.getX(i))>.5?z:x,v=Math.abs(n.getY(i))>.5?z:y;
+      uv.setXY(i,u/1.35+seed*.173,v/1.35+seed*.371);
+      let k=n.getY(i)>.5?1:n.getY(i)<-.5?.21:.5;
+      if(Math.abs(x)>w*.49)k*=.59;
+      if(n.getY(i)>.5&&Math.abs(z)>d*.49)k*=.68;
+      shade.push(k,k,k);
+    }
+    geo.setAttribute('color',new THREE.Float32BufferAttribute(shade,3));
+    const o=new THREE.Mesh(geo,stone);o.receiveShadow=true;return o;
+  }
   // Build one structural stairwell shell (1 floor = Main Landing + Flight A + Half Landing + Flight B + Handrails + Light)
   function buildStairwellShell(group, opts = {}) {
     const { hasLight = true, lightColor = 0xf2d7a0, lightIntensity = 0.92 } = opts;
 
     // 1. Main Landing Slab (Z: +1.35..+2.8, X: -2.2..+2.2, y = 0) + Moldy underside ceiling
-    const mainSlab = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.22, 1.45), terrazzoMat);
+    const mainSlab = dressedStone(4.4,.22,1.45,9);
     mainSlab.position.set(0, -0.11, 2.075);
     group.add(mainSlab);
     const mainCeil = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.45), ceilMat);
@@ -1351,7 +1653,7 @@
     group.add(mainCeil);
 
     // 2. Half-Landing Slab (Z: -2.8..-1.35, X: -2.2..+2.2, y = H/2)
-    const halfSlab = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.22, 1.45), terrazzoMat);
+    const halfSlab = dressedStone(4.4,.22,1.45,9);
     halfSlab.position.set(0, H / 2 - 0.11, -2.075);
     group.add(halfSlab);
 
@@ -1362,7 +1664,7 @@
     for (let i = 0; i < steps; i++) {
       const sy = (i + 0.5) * rise;
       const sz = 1.35 - (i + 0.5) * tread;
-      const step = new THREE.Mesh(new THREE.BoxGeometry(1.85, rise + 0.12, tread + 0.02), terrazzoMat);
+      const step = dressedStone(1.85,rise+.12,tread+.02,i);
       step.position.set(-1.275, sy - 0.06, sz);
       group.add(step);
       const nose = new THREE.Mesh(new THREE.BoxGeometry(1.83, 0.025, 0.03), nosingMat);
@@ -1374,7 +1676,7 @@
     for (let i = 0; i < steps; i++) {
       const sy = H / 2 + (i + 0.5) * rise;
       const sz = -1.35 + (i + 0.5) * tread;
-      const step = new THREE.Mesh(new THREE.BoxGeometry(1.85, rise + 0.12, tread + 0.02), terrazzoMat);
+      const step = dressedStone(1.85,rise+.12,tread+.02,i);
       step.position.set(1.275, sy - 0.06, sz);
       group.add(step);
       const nose = new THREE.Mesh(new THREE.BoxGeometry(1.83, 0.025, 0.03), nosingMat);
@@ -1396,11 +1698,17 @@
     const wFront = new THREE.Mesh(new THREE.PlaneGeometry(4.4, H), dadoWallMat);
     wFront.position.set(0, H / 2, 2.8);
     wFront.rotation.y = Math.PI;
-    group.add(wFront);
+    if(opts.opening){
+      for(const [a,b,h,y] of [[-2.2,0,H,H/2],[1.1,2.2,H,H/2],[0,1.1,H-2.15,(H+2.15)/2]]){
+        const geo=new THREE.PlaneGeometry(b-a,h),uv=geo.attributes.uv;
+        for(let i=0;i<uv.count;i++)uv.setXY(i,(2.2-b+uv.getX(i)*(b-a))/4.4,(y-h/2+uv.getY(i)*h)/H);
+        part(group,geo,dadoWallMat,(a+b)/2,y,2.8).rotation.y=Math.PI;
+      }
+    }else group.add(wFront);
 
     // Half-landing back wall (densely stamped with moving/locksmith ads + 恭賀新禧)
     const wBack = new THREE.Mesh(new THREE.PlaneGeometry(4.4, H), stampWallMat);
-    wBack.position.set(0, H / 2 + 0.4, -2.8);
+    wBack.position.set(0, H, -2.8);
     group.add(wBack);
 
     // 5b. Exposed Rusted Vertical Drainage Pipe in Corner (matching reference photo 3)
@@ -1442,14 +1750,14 @@
     if (hasLight) {
       bulbMat = new THREE.MeshBasicMaterial({ color: 0xfff5dc });
       const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), bulbMat);
-      bulb.position.set(0, H - 0.24, 1.85);
+      bulb.position.set(0, 2.604, 1.85);
       group.add(bulb);
       const wire = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.02, 1.6), wireMat);
       wire.position.set(0, H - 0.16, 2.05);
       group.add(wire);
 
-      bulbLight = new THREE.PointLight(lightColor, lightIntensity, 10.5, 1.8);
-      bulbLight.position.set(0, H - 0.36, 1.85);
+      bulbLight = new THREE.PointLight(lightColor, lightIntensity, 4.35, 1.65);
+      bulbLight.position.set(0, 2.53, 1.85);
       group.add(bulbLight);
     }
     return { bulbLight, bulbMat };
@@ -1479,7 +1787,17 @@
     bar.position.set(0, 0.48, 0);
     const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.48, 6), frameMat);
     handle.position.set(0.42, 0.68, 0);
-    g.add(w1, w2, bar, handle);
+    g.add(w1,w2,handle);
+    for(const x of [-.48,.48]){
+      part(g,new THREE.TorusGeometry(.25,.009,6,36),steel,x,.28,0);
+      for(let i=0;i<12;i++)box(g,steel,x,.28,0,.004,.49,.004).rotation.z=i*Math.PI/12;
+      cylinder(g,steel,x,.28,0,.032,.11).rotation.x=Math.PI/2;
+    }
+    for(const [x,y,u,v] of [[-.48,.28,-.04,.28],[-.48,.28,-.16,.68],[-.04,.28,-.18,.78],[-.16,.68,.36,.68],[-.04,.28,.36,.68],[.48,.28,.33,.87]]){
+      box(g,frameMat,(x+u)/2,(y+v)/2,0,Math.hypot(u-x,v-y),.031,.031).rotation.z=Math.atan2(v-y,u-x);
+    }
+    ball(g,black,-.18,.8,0,.13,.04,.072);
+    box(g,steel,.33,.877,0,.026,.025,.46);
     return g;
   }
 
@@ -1490,7 +1808,7 @@
     const trueFloor = slot + 1;
     const g = new THREE.Group();
     const { bulbLight, bulbMat } = buildStairwellShell(g, {
-      hasLight: true,
+      hasLight: true, opening: trueFloor===3||trueFloor===1,
       lightIntensity: trueFloor === 1 ? 0.95 : 1.12
     });
 
@@ -1528,13 +1846,6 @@
     // --- FLOOR-SPECIFIC PROPS & STORYTELLING ---
     if (trueFloor === 3) {
       // 3F: Open red iron door, pried-up floor tile inside doorway, family 春聯, shoe rack, hanging red bag
-      const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(1.16, 2.15, 0.14), new THREE.MeshStandardMaterial({ color: 0x111211 }));
-      doorFrame.position.set(0.55, 1.08, 2.78);
-      g.add(doorFrame);
-      const openDoor = new THREE.Mesh(new THREE.BoxGeometry(1.06, 2.08, 0.06), new THREE.MeshStandardMaterial({ map: makeRedIronDoorTexture() }));
-      openDoor.position.set(1.22, 1.05, 2.38);
-      openDoor.rotation.y = -Math.PI * 0.62;
-      g.add(openDoor);
       addChunlianSet(g, 0.55, 2.77, false);
 
       // Pried-up floor tile inside entrance
@@ -1548,11 +1859,6 @@
       g.add(priedTile);
 
       // Dusty childhood shoe cabinet (鞋櫃)
-      const shoeCab = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.88, 0.36), woodMat);
-      shoeCab.position.set(-1.35, 0.44, 2.55);
-      g.add(shoeCab);
-
-
     }
 
     else if (trueFloor === 2) {
@@ -1591,19 +1897,15 @@
       rec.dripMesh = drip;
 
       // Dark ceiling water stain above buckets
-      const stain = new THREE.Mesh(new THREE.CircleGeometry(0.68, 16), new THREE.MeshBasicMaterial({ color: 0x1e1d18, transparent: true, opacity: 0.65 }));
+      const stain = new THREE.Mesh(new THREE.PlaneGeometry(1.8,1.4), new THREE.MeshBasicMaterial({ map: radial, color: 0x1e1d18, transparent: true, opacity: 0.65 }));
       stain.rotation.x = Math.PI / 2;
-      stain.position.set(0.32, H - 0.02, 2.32);
+      stain.position.set(0.32, H - 0.235, 2.32);
       g.add(stain);
 
       // Blue-and-white tarp + stacked upside-down folding chairs (from reference photo 3!)
       const tarpBox = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.44, 0.62), tarpMat);
       tarpBox.position.set(-1.45, 0.22, 2.42);
       g.add(tarpBox);
-      const chair = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.48, 0.42), woodMat);
-      chair.position.set(-1.42, 0.66, 2.44);
-      chair.rotation.set(Math.PI, 0.35, 0.12);
-      g.add(chair);
     }
 
     else if (trueFloor === 5) {
@@ -1664,7 +1966,7 @@
       chainBar.position.set(0.56, 1.05, 2.66);
       const padlock = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 0.06), new THREE.MeshStandardMaterial({ color: 0x8a6d2a, metalness: 0.7 }));
       padlock.position.set(0.56, 0.96, 2.64);
-      chainGroup.add(chainBar, padlock);
+      chainGroup.add(padlock);
       g.add(chainGroup);
       rec.chainGroup = chainGroup;
 
@@ -1678,7 +1980,7 @@
 
       // Old bicycles + fruit cartons wedged under lower stair side (matching reference photo 3!)
       const bike1 = createBicycle();
-      bike1.position.set(-1.35, 0, 2.38);
+      bike1.position.set(-1.27, 0, 2.48);
       bike1.rotation.y = 0.25;
       g.add(bike1);
 
@@ -1687,6 +1989,7 @@
       g.add(carton);
     }
 
+    decorate(rec); finish(g);
     g.position.y = slot * H;
     scene.add(g);
     floorData.push(rec);
@@ -1696,12 +1999,22 @@
   const shaftEchoes = [];
   for (let i = 0; i < 6; i++) {
     const eg = new THREE.Group();
-    buildStairwellShell(eg, { hasLight: i % 2 === 0, lightIntensity: 0.65 });
+    buildStairwellShell(eg, { hasLight: false, lightIntensity: 0 });
     scene.add(eg);
     shaftEchoes.push(eg);
   }
 
   // Subtle Stagnant-Air Dust Motes drifting in the stairwell light pools
+  const sparks=new THREE.Group();
+  const flash=new THREE.PointLight(0xffb14d,0,3);
+  sparks.add(flash);
+  const hot=new THREE.MeshBasicMaterial({color:0xffdb93});
+  for(let i=0;i<22;i++){
+    const o=box(sparks,hot,0,0,0,.004,.038,.004);
+    o.rotation.z=i*.61;
+  }
+  floorData[3].group.add(sparks);sparks.position.set(0,2.57,1.85);sparks.visible=false;
+  let sparkAge=1,phoneTimer;
   const dustCount = 110;
   const dustPositions = new Float32Array(dustCount * 3);
   for (let i = 0; i < dustCount; i++) {
@@ -1713,7 +2026,7 @@
   dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
   const dustPoints = new THREE.Points(
     dustGeo,
-    new THREE.PointsMaterial({ color: 0xd6cdb8, size: 0.022, transparent: true, opacity: 0.34, depthWrite: false })
+    new THREE.PointsMaterial({ color: 0xd6cdb8, map:radial, size: 0.014, transparent: true, opacity: 0.34, depthWrite: false })
   );
   scene.add(dustPoints);
 
@@ -1747,7 +2060,7 @@
 
   function loadBestEscape() {
     try {
-      const v = localStorage.getItem('unsafe_old_best_v1');
+      const v = localStorage.getItem('unsafe_old_best_v2');
       return v ? parseFloat(v) : null;
     } catch (e) { return null; }
   }
@@ -1755,7 +2068,7 @@
     const val = parseFloat(secStr);
     const prev = loadBestEscape();
     const best = prev ? Math.min(prev, val) : val;
-    try { localStorage.setItem('unsafe_old_best_v1', best.toFixed(1)); } catch (e) {}
+    try { localStorage.setItem('unsafe_old_best_v2', best.toFixed(1)); } catch (e) {}
     return best.toFixed(1);
   }
   function refreshTitleBest() {
@@ -1857,7 +2170,8 @@
     document.getElementById('title-stamp').textContent = t.titleStamp;
     document.getElementById('title-main').textContent = t.titleMain;
     document.getElementById('title-sub').textContent = t.titleSub;
-    document.getElementById('start-btn').textContent = t.startBtn;
+    document.getElementById('start-btn').textContent = '02　'+(lang==='zh'?'重製版':'REMASTER')+'　／　'+t.startBtn;
+    document.getElementById('original').textContent=lang==='zh'?'01　原版':'01　ORIGINAL';
     document.getElementById('title-controls-note').textContent = t.controlsNote;
     document.getElementById('pause-btn').textContent = t.pauseBtn;
     document.getElementById('pause-title').textContent = t.pauseTitle;
@@ -1925,7 +2239,7 @@
       // 1. Check Wall Plaque Slot (on left wall at x = -2.16, z = 1.98)
       const pWorld = new THREE.Vector3(f.plaquePos.x, f.group.position.y + f.plaquePos.y, f.plaquePos.z);
       const toP = pWorld.clone().sub(camPos);
-      if (toP.length() < 2.25 && toP.normalize().dot(camDir) > 0.72) {
+      if (!loopBroken && toP.length() < 2.25 && toP.normalize().dot(camDir) > 0.72) {
         best = { type: 'plaque', floorRec: f };
       }
 
@@ -2013,8 +2327,8 @@
       // Drop chain & padlock on 1F to the floor
       const f1 = floorData[0];
       if (f1.chainGroup) {
-        f1.chainGroup.position.set(0, -0.96, -0.18);
-        f1.chainGroup.rotation.x = Math.PI / 2.2;
+        f1.chainGroup.position.set(0,0,0);
+        f1.chainGroup.rotation.x = 0;
       }
       // Hide infinite shaft echoes so the stairwell now has a real bottom & top!
       shaftEchoes.forEach(eg => { eg.visible = false; });
@@ -2028,6 +2342,7 @@
     if (!currentFocus || currentFocus.type !== 'plaque') return;
     const f = currentFocus.floorRec;
 
+    if (loopBroken) return;
     if (f.placedPlaque !== null) {
       // Retrieve plaque back to inventory
       const p = f.placedPlaque;
@@ -2059,11 +2374,12 @@
         f.bulbPopped = true;
         if (f.bulbLight) f.bulbLight.intensity = 0.08;
         if (f.bulbMat) f.bulbMat.color.setHex(0x22201c);
-        audio.playBulbPop();
+        audio.playBulbPop(); sparkAge=0;
 
-        setTimeout(() => {
+        phoneTimer=setTimeout(() => {
           if (gameState === 'TITLE' || gameState === 'END') return;
           grandmaMsgArrived = true;
+          if(gameState==='PHONE')togglePhone(true);
           audio.playPhoneChimeAndBuzz();
           refreshInventoryUI();
           showSubtitle('phoneBuzz', 6500);
@@ -2117,6 +2433,20 @@
     let nx = Math.max(-1.88, Math.min(1.88, player.x + dx));
     let nz = Math.max(-2.48, Math.min(2.48, player.z + dz));
 
+    // Keep the camera off the steel leaf and the furniture, leaving the stair turn clear.
+    if(nz>1.35){
+      const floor=getActiveFloorRecord().trueFloor;
+      if(floor===3&&nz>1.47){
+        const edge=1.103+(2.63-nz)*.288;
+        if(Math.abs(nx-edge)<.16){
+          if(player.z<=1.47)nz=1.47;
+          else nx=edge+(player.x<1.103+(2.63-player.z)*.288?-.16:.16);
+        }
+      }
+      if(nx<-.86&&[1,3,4].includes(floor))nz=Math.min(nz,floor===3?2.22:1.99);
+      if(floor===4&&nx>-.1&&nx<.96)nz=Math.min(nz,1.93);
+      if(floor===5&&Math.abs(nx-.43)>.69)nz=Math.min(nz,2.11);
+    }
     // Prevent walking into central open banister shaft (x in [-0.46, 0.46], z in [-1.35, 1.35])
     if (Math.abs(nx) < 0.46 && nz > -1.35 && nz < 1.35) {
       if (Math.abs(player.x) >= 0.46) nx = Math.sign(player.x) * 0.46;
@@ -2161,7 +2491,7 @@
 
     // Seamless Opening 2-Flight Loop: on the first descent from 3F, silently shift +1 floor
     // while turning on the identical Half-Landing so descending the 2nd flight reveals 3F again with zero pop!
-    if (!openingLoopShifted && !loopRevealed && player.y <= 1.55 * H && player.z <= -1.45) {
+    if (!loopBroken && !openingLoopShifted && !loopRevealed && player.y <= 1.55 * H && player.z <= -1.45) {
       openingLoopShifted = true;
       player.y += H;
     }
@@ -2206,6 +2536,17 @@
   // 9. ATMOSPHERIC HORROR EVENTS (FLICKER, SHAFT SHADOW, MUFFLED AUDIO, DRIP)
   // =========================================================================
   function updateAtmosphere(dt, elapsed) {
+    sparkAge+=dt;
+    sparks.visible=sparkAge<.41;
+    if(sparks.visible){
+      const t=sparkAge;
+      flash.intensity=6*Math.exp(-32*t);
+      sparks.children.forEach((o,i)=>{
+        if(!i)return;
+        o.position.set(Math.cos(i*2.4)*t*1.3,-4.9*t*t-.14*(i%7)*t,Math.sin(i*2.4)*t);
+        o.scale.y=.05*(1-t/.41);
+      });
+    }
     // 1. Bare bulb hum & subtle intermittent flicker
     const curFloor = getActiveFloorRecord();
     let activeBulbPower = curFloor.bulbPopped ? 0.15 : 1.0;
@@ -2279,6 +2620,11 @@
     dustPoints.position.y = player.y + 1.4 + Math.sin(elapsed * 0.45) * 0.14;
     dustPoints.rotation.y = elapsed * 0.03;
 
+    if(loopBroken){
+      const chain=floorData[0].chainGroup;
+      chain.position.y=Math.max(-.9,chain.position.y-dt*2.45);
+      chain.position.z=chain.position.y*.2;
+    }
     // 5. Swing 1F Exit Door open during ENDING
     if (gameState === 'ENDING' && floorData[0].doorPivot) {
       exitDoorOpenAmt = Math.min(Math.PI * 0.52, exitDoorOpenAmt + dt * 1.4);
@@ -2293,6 +2639,7 @@
     audio.init();
     gameState = 'PLAYING';
     startTime = performance.now();
+    clearTimeout(phoneTimer);sparkAge=1;
     loopRevealed = false;
     openingLoopShifted = false;
     loopBroken = false;
@@ -2314,11 +2661,11 @@
       if (f.chainGroup) { f.chainGroup.position.set(0, 0, 0); f.chainGroup.rotation.set(0, 0, 0); }
     });
 
-    player.x = -0.35;
+    player.x = -.18;
     player.y = 2 * H; // 3F
-    player.z = 1.95;
-    player.yaw = Math.PI * 0.85;
-    player.pitch = -0.22;
+    player.z = 1.55;
+    player.yaw = -Math.PI + .62;
+    player.pitch = -.84;
     updateFloorPositionsForLoop();
 
     document.getElementById('title-overlay').classList.add('hidden');
@@ -2548,14 +2895,14 @@
       updateAtmosphere(dt, elapsed);
     } else if (gameState === 'TITLE') {
       // Atmospheric idling camera on 3F landing
-      camera.position.set(-0.35, 2 * H + 1.56 + Math.sin(elapsed * 1.4) * 0.015, 1.95);
-      camera.rotation.set(-0.18, Math.PI * 0.85 + Math.sin(elapsed * 0.35) * 0.06, 0, 'YXZ');
+      camera.position.set(-.69, 2*H+2.49, -.36+Math.sin(elapsed*.24)*.055);
+      camera.rotation.set(-.436,-Math.PI+.74+Math.sin(elapsed*.2)*.014, 0, 'YXZ');
       updateAtmosphere(dt, elapsed);
     } else if (gameState === 'ENDING') {
       updateAtmosphere(dt, elapsed);
     }
 
-    renderer.render(scene, camera);
+    lighting(); renderer.render(scene, camera);
   }
 
   window.addEventListener('resize', () => {
