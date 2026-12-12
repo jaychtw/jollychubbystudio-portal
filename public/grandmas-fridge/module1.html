@@ -1,0 +1,2317 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>阿嬤的冰箱 | Grandma's Fridge</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: #1b221e;
+    color: #1c221e;
+    font-family: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', 'Inter', sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+  #game-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    display: block;
+  }
+
+  /* 2D Marquee Selection Box */
+  #marquee-box {
+    position: fixed;
+    border: 2px dashed #facc15;
+    background: rgba(250, 204, 21, 0.14);
+    pointer-events: none;
+    z-index: 20;
+    display: none;
+  }
+
+  /* Top-Left Status & Mode Bar (Retro Beveled Taiwanese Utility Strip) */
+  #hud-left {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 30;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  #hud-left.visible { display: flex; }
+
+  .retro-btn {
+    background: #dcd8cc;
+    color: #161b18;
+    border-top: 2px solid #f7f5ee;
+    border-left: 2px solid #f7f5ee;
+    border-right: 2px solid #6b685e;
+    border-bottom: 2px solid #6b685e;
+    padding: 5px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: inherit;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+  }
+  .retro-btn:active {
+    border-top: 2px solid #6b685e;
+    border-left: 2px solid #6b685e;
+    border-right: 2px solid #f7f5ee;
+    border-bottom: 2px solid #f7f5ee;
+  }
+  .retro-btn.active-mode {
+    background: #1d4e3e;
+    color: #f4f7f2;
+    border-top: 2px solid #0e2920;
+    border-left: 2px solid #0e2920;
+    border-right: 2px solid #4d8a75;
+    border-bottom: 2px solid #4d8a75;
+  }
+  .retro-pill {
+    background: rgba(238, 235, 224, 0.92);
+    border: 2px solid #5c594f;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #18211c;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.06em;
+  }
+  .retro-pill.warn {
+    background: #991b1b;
+    color: #fef08a;
+    border-color: #f59e0b;
+  }
+  .title-best {
+    font-size: 12px;
+    font-weight: 700;
+    color: #166534;
+    margin-bottom: 12px;
+    display: none;
+  }
+  .title-best.visible { display: block; }
+  #pause-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    background: rgba(18, 24, 20, 0.78);
+  }
+  #pause-overlay.visible { display: flex; }
+
+  /* Top-Right Language & Audio Bar */
+  #hud-right {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    z-index: 55;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* Hover Door / Slice Tooltip */
+  #hover-tag {
+    position: fixed;
+    pointer-events: none;
+    z-index: 25;
+    background: rgba(24, 30, 27, 0.88);
+    color: #f4f0e4;
+    border: 1px solid #d4cfc0;
+    padding: 4px 9px;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    display: none;
+    white-space: nowrap;
+  }
+
+  /* Reactive Avalanche Bark Toast (Non-Blocking) */
+  #avalanche-toast {
+    position: fixed;
+    top: 56px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 38;
+    background: #8b1e1e;
+    color: #fef3c7;
+    border: 2px solid #f59e0b;
+    padding: 7px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.18s;
+  }
+  #avalanche-toast.visible {
+    opacity: 1;
+    animation: toastShake 0.25s ease 2;
+  }
+  @keyframes toastShake {
+    0%, 100% { transform: translateX(-50%); }
+    25% { transform: translateX(calc(-50% - 6px)); }
+    75% { transform: translateX(calc(-50% + 6px)); }
+  }
+
+  /* Bottom Controls Strip */
+  #controls-bar {
+    position: fixed;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 28;
+    display: none;
+    align-items: center;
+    gap: 14px;
+    background: rgba(235, 232, 222, 0.9);
+    border: 2px solid #5c594f;
+    padding: 5px 14px;
+    font-size: 11px;
+    color: #1f2622;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    max-width: calc(100vw - 24px);
+    overflow-x: auto;
+  }
+  #controls-bar.visible { display: flex; }
+
+  /* Single-Block Maximized Inspection Bar */
+  #inspect-bar {
+    position: fixed;
+    bottom: 54px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 44;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    background: #e5e1d5;
+    border-top: 2px solid #ffffff;
+    border-left: 2px solid #ffffff;
+    border-right: 3px solid #4f4d44;
+    border-bottom: 3px solid #4f4d44;
+    padding: 12px 22px;
+    min-width: min(320px, 88vw);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  }
+  #inspect-bar.visible { display: flex; }
+  #inspect-name {
+    font-size: 16px;
+    font-weight: 700;
+    color: #18201c;
+    letter-spacing: 0.06em;
+  }
+  #inspect-sub {
+    font-size: 12px;
+    color: #4f5752;
+  }
+  .inspect-actions {
+    display: flex;
+    gap: 10px;
+  }
+  .btn-take {
+    background: #166534;
+    color: #f0fdf4;
+    border-top: 2px solid #4ade80;
+    border-left: 2px solid #4ade80;
+    border-right: 2px solid #052e16;
+    border-bottom: 2px solid #052e16;
+    padding: 6px 18px;
+    font-size: 13px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .btn-take:hover { background: #15803d; }
+
+  /* Unclosable Draggable Retro Grandma Dialog Windows */
+  #dialog-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 40;
+  }
+  .grandma-win {
+    position: absolute;
+    width: min(296px, 78vw);
+    background: #e2ded2;
+    border-top: 2px solid #ffffff;
+    border-left: 2px solid #ffffff;
+    border-right: 3px solid #45433b;
+    border-bottom: 3px solid #45433b;
+    box-shadow: 6px 8px 0 rgba(0, 0, 0, 0.35);
+    pointer-events: auto;
+    animation: popIn 0.16s ease-out;
+  }
+  @keyframes popIn {
+    0% { transform: scale(0.86); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .grandma-win.urgent {
+    animation: urgentPulse 1.1s infinite;
+  }
+  @keyframes urgentPulse {
+    0%, 100% { box-shadow: 6px 8px 0 rgba(0, 0, 0, 0.35); }
+    50% { box-shadow: 0 0 0 3px #dc2626, 6px 8px 0 rgba(0, 0, 0, 0.45); }
+  }
+  .win-titlebar {
+    background: #123c54;
+    color: #f7f4ea;
+    padding: 5px 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: grab;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+  .win-titlebar:active { cursor: grabbing; }
+  .grandma-win.nag .win-titlebar,
+  .grandma-win.urgent .win-titlebar {
+    background: #8b1e1e;
+  }
+  .win-lock-tag {
+    font-size: 10px;
+    padding: 1px 5px;
+    background: rgba(255, 255, 255, 0.18);
+    color: #fde68a;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .win-body {
+    padding: 12px 13px 13px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: #171c19;
+    font-weight: 500;
+  }
+  .win-foot {
+    border-top: 1px solid #bfb9aa;
+    padding: 5px 12px;
+    font-size: 10px;
+    color: #5b574c;
+    display: flex;
+    justify-content: space-between;
+    background: #d6d1c4;
+  }
+
+  /* Title Overlay */
+  #title-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: rgba(20, 28, 24, 0.72);
+    padding: 20px;
+  }
+  #title-overlay.hidden { display: none; }
+  .title-box {
+    background: #e5e1d5;
+    border-top: 3px solid #ffffff;
+    border-left: 3px solid #ffffff;
+    border-right: 4px solid #3f3d36;
+    border-bottom: 4px solid #3f3d36;
+    width: min(460px, 92vw);
+    box-shadow: 10px 12px 0 rgba(0, 0, 0, 0.45);
+  }
+  .title-bar-top {
+    background: #174c3c;
+    color: #f4f2e8;
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    display: flex;
+    justify-content: space-between;
+  }
+  .title-content {
+    padding: 24px 22px 22px;
+    text-align: center;
+  }
+  .title-h1 {
+    font-size: clamp(28px, 5vw, 38px);
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    color: #17211c;
+    margin-bottom: 6px;
+  }
+  .title-sub {
+    font-size: 13px;
+    color: #4b544e;
+    margin-bottom: 18px;
+    line-height: 1.55;
+  }
+  .title-lang-row {
+    display: inline-flex;
+    border: 2px solid #5c594f;
+    margin-bottom: 16px;
+  }
+  .t-lang {
+    background: #d8d4c7;
+    border: none;
+    padding: 5px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: inherit;
+    color: #4b4f4a;
+    cursor: pointer;
+  }
+  .t-lang.active {
+    background: #174c3c;
+    color: #f5f3ea;
+  }
+  #start-btn {
+    display: block;
+    width: 100%;
+    background: #b91c1c;
+    color: #fef9c3;
+    border-top: 2px solid #f87171;
+    border-left: 2px solid #f87171;
+    border-right: 3px solid #450a0a;
+    border-bottom: 3px solid #450a0a;
+    padding: 11px 16px;
+    font-size: 15px;
+    font-weight: 700;
+    font-family: inherit;
+    letter-spacing: 0.16em;
+    cursor: pointer;
+    margin-bottom: 14px;
+  }
+  #start-btn:hover { background: #991b1b; }
+  .title-hint {
+    font-size: 11px;
+    color: #545249;
+    line-height: 1.65;
+    text-align: left;
+    background: #dbd7ca;
+    border: 1px solid #b8b3a4;
+    padding: 9px 11px;
+  }
+
+  /* End / Sensory Overload Fullscreen Modal */
+  #end-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 65;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    background: rgba(16, 12, 12, 0.85);
+    padding: 20px;
+  }
+  #end-overlay.visible { display: flex; }
+  #end-box {
+    background: #e5e1d5;
+    border-top: 3px solid #ffffff;
+    border-left: 3px solid #ffffff;
+    border-right: 4px solid #3c3a33;
+    border-bottom: 4px solid #3c3a33;
+    width: min(520px, 94vw);
+    box-shadow: 12px 14px 0 rgba(0, 0, 0, 0.55);
+  }
+  #end-titlebar {
+    background: #8b1e1e;
+    color: #fef3c7;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+  }
+  #end-titlebar.win-mode { background: #166534; color: #f0fdf4; }
+  .end-body {
+    padding: 24px 22px;
+    text-align: center;
+  }
+  #end-heading {
+    font-size: 22px;
+    font-weight: 800;
+    color: #171c19;
+    margin-bottom: 12px;
+    line-height: 1.45;
+  }
+  #end-stats {
+    font-size: 13px;
+    color: #4f544e;
+    margin-bottom: 20px;
+    font-variant-numeric: tabular-nums;
+  }
+  #replay-btn {
+    background: #174c3c;
+    color: #f4f2e8;
+    border-top: 2px solid #4d8a75;
+    border-left: 2px solid #4d8a75;
+    border-right: 3px solid #0b261e;
+    border-bottom: 3px solid #0b261e;
+    padding: 10px 28px;
+    font-size: 13px;
+    font-weight: 700;
+    font-family: inherit;
+    letter-spacing: 0.14em;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<canvas id="game-canvas"></canvas>
+<div id="marquee-box"></div>
+<div id="hover-tag"></div>
+<div id="avalanche-toast"></div>
+<div id="dialog-layer"></div>
+
+<!-- Top-Left Controls -->
+<div id="hud-left">
+  <button id="back-fridge-btn" class="retro-btn" type="button" style="display:none;">關門換層</button>
+  <button id="mode-orbit-btn" class="retro-btn active-mode" type="button" style="display:none;">旋轉視角</button>
+  <button id="mode-marquee-btn" class="retro-btn" type="button" style="display:none;">框選拉出</button>
+  <button id="mode-slice-btn" class="retro-btn" type="button" style="display:none;">整層滑動</button>
+  <button id="rot-left-btn" class="retro-btn" type="button" style="display:none;" title="Rotate Left">◀ 90°</button>
+  <button id="rot-right-btn" class="retro-btn" type="button" style="display:none;" title="Rotate Right">90° ▶</button>
+  <button id="rot-flip-btn" class="retro-btn" type="button" style="display:none;" title="Flip Top/Bottom">▲▼</button>
+  <div id="progress-pill" class="retro-pill">0 / 5</div>
+  <div id="next-cmd-pill" class="retro-pill">30s</div>
+</div>
+
+<!-- Top-Right Utility -->
+<div id="hud-right">
+  <button id="pause-btn" class="retro-btn" type="button" style="display:none;">暫停</button>
+  <button id="lang-btn" class="retro-btn" type="button">EN | 繁體中文</button>
+  <button id="audio-btn" class="retro-btn" type="button">音效：開</button>
+</div>
+
+<!-- Single-Block Maximized Inspection Bar -->
+<div id="inspect-bar">
+  <div id="inspect-name">五花肉</div>
+  <div id="inspect-sub">冷凍庫 · 真空包裝</div>
+  <div class="inspect-actions">
+    <button id="inspect-take-btn" class="btn-take" type="button">拿取</button>
+    <button id="inspect-putback-btn" class="retro-btn" type="button">放回</button>
+  </div>
+</div>
+
+<!-- Bottom Controls Hint -->
+<div id="controls-bar"></div>
+
+<!-- Title Overlay -->
+<div id="title-overlay">
+  <div class="title-box">
+    <div class="title-bar-top">
+      <span id="t-bar-label">阿嬤的廚房 · 1988</span>
+      <span>[3-DOOR]</span>
+    </div>
+    <div class="title-content">
+      <h1 class="title-h1" id="title-h1">阿嬤的冰箱</h1>
+      <p class="title-sub" id="title-sub">翻開層層疊疊的冷凍塊與紅白塑膠袋，在阿嬤的催促視窗淹沒畫面之前找齊五樣東西。</p>
+      <div class="title-lang-row">
+        <button id="title-zh" class="t-lang active" type="button">繁體中文</button>
+        <button id="title-en" class="t-lang" type="button">EN</button>
+      </div>
+      <div class="title-best" id="title-best"></div>
+      <button id="start-btn" type="button">打開冰箱</button>
+      <div class="title-hint" id="title-hint">
+        • 點擊三扇冰箱門彈出該層 3D 食物堆疊<br>
+        • 左鍵拖曳「框選拉出」或切換「整層滑動」，鬆開 1.4 秒後會急速吸回並引發崩塌<br>
+        • 右鍵拖曳（或 WASD）旋轉視角 · 左鍵單擊方塊放大檢視並拿取<br>
+        • 阿嬤的視窗無法關閉，只能拖到邊邊，直到把東西拿出來！
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Retro Pause Modal -->
+<div id="pause-overlay">
+  <div class="title-box" style="width:min(320px,88vw);">
+    <div class="title-bar-top">
+      <span id="pause-bar-label">阿嬤的冰箱 · 暫停</span>
+      <span>[P]</span>
+    </div>
+    <div class="title-content" style="display:flex;flex-direction:column;gap:10px;">
+      <button id="pause-resume-btn" class="btn-take" type="button">繼續找東西</button>
+      <button id="pause-restart-btn" class="retro-btn" type="button">重新開始</button>
+    </div>
+  </div>
+</div>
+
+<!-- End / Overload Overlay -->
+<div id="end-overlay">
+  <div id="end-box">
+    <div id="end-titlebar">系統警告 · 冰箱門未關</div>
+    <div class="end-body">
+      <h2 id="end-heading">「叫你拿個東西這麼慢，整個冰箱都被你翻爛了！」</h2>
+      <p id="end-stats"></p>
+      <button id="replay-btn" type="button">再找一次</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // =========================================================================
+  // 1. BILINGUAL SCRIPT, ITEM ROSTER & DECOYS (EN | 繁體中文)
+  // =========================================================================
+  let lang = 'zh';
+
+  const I18N = {
+    zh: {
+      barLabel: '阿嬤的廚房 · 三門老冰箱',
+      titleH1: '阿嬤的冰箱',
+      titleSub: '翻開層層疊疊的冷凍塊與紅白塑膠袋，在阿嬤的催促視窗淹沒畫面之前找齊五樣東西。',
+      startBtn: '打開冰箱',
+      titleHint: '• 點擊三扇冰箱門彈出該層 3D 食物堆疊<br>• 左鍵拖曳「框選拉出」或切換「整層滑動」，鬆開 1.4 秒後會急速吸回並引發崩塌<br>• 右鍵拖曳（或 WASD）旋轉視角 · 左鍵單擊方塊放大檢視並拿取<br>• 阿嬤的視窗無法關閉，只能拖到邊邊，直到把東西拿出來！',
+      backFridge: '關門換層',
+      modeOrbit: '旋轉視角',
+      modeMarquee: '框選拉出',
+      modeSlice: '整層滑動',
+      audioOn: '音效：開',
+      audioOff: '音效：關',
+      pauseBtn: '暫停',
+      pauseBar: '阿嬤的冰箱 · 暫停',
+      pauseResume: '繼續找東西',
+      pauseRestart: '重新開始',
+      bestRecord: (sec) => `最快通關紀錄：${sec} 秒`,
+      takeBtn: '拿取',
+      putBackBtn: '放回',
+      matchHint: '符合阿嬤的要求！',
+      decoyHint: '不是阿嬤現在要找的東西',
+      winTitle: '阿嬤的冰箱 · 任務完成',
+      winHeading: '「總算全部拿齊了！快把冰箱門關好，不要浪費電！」',
+      failTitle: '緊急警告 · 感官過載（冰箱門未關）',
+      failHeading: '「叫你拿個東西這麼慢，整個冰箱都被你翻爛了！」',
+      statsWin: (sec, best) => `找齊 5 / 5 樣物品 · 耗時 ${sec} 秒${best ? ` · 最快紀錄 ${best} 秒` : ''}`,
+      statsFail: (found, dialogs) => `已找到 ${found} / 5 樣 · 畫面積壓 ${dialogs} 個未完成視窗`,
+      replayBtn: '再玩一次',
+      controlsFridge: '點擊上、中、下任一扇冰箱門打開該層 · 拖曳阿嬤的視窗可移開視線',
+      controlsCluster: '左鍵拖曳（預設）：360° 旋轉 · Space 或上方按鈕切換「框選拉出 / 整層滑動」· 左鍵單擊方塊：放大檢視',
+      compNames: { freezer: '上層冷凍庫', main: '中層冷藏室', crisper: '下層蔬果保鮮層' },
+      winSender: '阿嬤的交代',
+      winLock: '無法關閉',
+      winDragHint: '可拖曳標題列移開',
+      barks: [
+        '「小心一點！東西全部要掉出來了！」',
+        '「不要這樣亂翻，東西等一下全部垮下來！」'
+      ],
+      nags: [
+        '「你到底有沒有在找？湯都要燒乾了！」',
+        '「冰箱門開這麼久很耗電，快一點！」',
+        '「就在裡面而已，眼睛張大一點看！」'
+      ]
+    },
+    en: {
+      barLabel: 'GRANDMA\'S KITCHEN · 3-DOOR FRIDGE',
+      titleH1: 'GRANDMA\'S FRIDGE',
+      titleSub: 'Dissect dense stacks of frosted tubs and striped plastic bags to find all 5 items before Grandma\'s unclosable alerts overwhelm your screen.',
+      startBtn: 'OPEN FRIDGE',
+      titleHint: '• Click any of the 3 fridge doors to pop out its packed 3D block stack<br>• Left-drag to Marquee Peel or Slide a full slice—displaced blocks shudder and slam back after 1.4s!<br>• Right-drag (or WASD) to orbit · Left-click any exposed block to inspect & take<br>• Grandma\'s popups cannot be closed—drag them aside until you retrieve the exact item!',
+      backFridge: 'Close / Switch',
+      modeOrbit: 'Orbit View',
+      modeMarquee: 'Marquee Peel',
+      modeSlice: 'Slice Shift',
+      audioOn: 'AUDIO: ON',
+      audioOff: 'AUDIO: OFF',
+      pauseBtn: 'PAUSE',
+      pauseBar: "GRANDMA'S FRIDGE · PAUSED",
+      pauseResume: 'RESUME',
+      pauseRestart: 'RESTART',
+      bestRecord: (sec) => `BEST CLEAR TIME: ${sec}s`,
+      takeBtn: 'Take Item',
+      putBackBtn: 'Put Back',
+      matchHint: 'Matches Grandma\'s active request!',
+      decoyHint: 'Not what Grandma is asking for right now.',
+      winTitle: 'GRANDMA\'S FRIDGE · ALL FOUND',
+      winHeading: '"Finally! Now shut the fridge door before you waste all the electricity!"',
+      failTitle: 'OVERLOAD ALERT · DOOR AJAR',
+      failHeading: '"Why are you taking so long? You\'ve torn the whole fridge apart!"',
+      statsWin: (sec, best) => `RETRIEVED 5 / 5 ITEMS · TIME ${sec}s${best ? ` · BEST ${best}s` : ''}`,
+      statsFail: (found, dialogs) => `FOUND ${found} / 5 · ${dialogs} UNRESOLVED POPUPS`,
+      replayBtn: 'PLAY AGAIN',
+      controlsFridge: 'Click Top, Middle, or Bottom fridge door to open · Drag Grandma\'s popups by title bar',
+      controlsCluster: 'Left-Drag (Default): 360° Orbit · Space or Toolbar: Marquee Peel / Slice Shift · Left-Click Block: Inspect',
+      compNames: { freezer: 'Top Freezer', main: 'Middle Main Fridge', crisper: 'Bottom Crisper' },
+      winSender: 'GRANDMA',
+      winLock: 'LOCKED',
+      winDragHint: 'Drag title bar to move',
+      barks: [
+        '"Careful! Everything is going to tumble out!"',
+        '"Stop digging around like that—put things back neatly!"'
+      ],
+      nags: [
+        '"Are you even looking?! The soup is boiling over!"',
+        '"You\'re letting all the cold air out—hurry up!"',
+        '"It\'s right in there, open your eyes!"'
+      ]
+    }
+  };
+
+  // The 5 Target Items (with Grandma's Misdirection!)
+  const TARGET_ITEMS = [
+    {
+      id: 1,
+      actualComp: 'freezer',
+      name: { zh: '五花肉', en: 'Pork Belly Slab' },
+      desc: { zh: '冷凍真空包裝 · 粉白相間肉塊', en: 'Frosted vacuum-sealed pork slab' },
+      cmd: {
+        zh: '「去把上層冷凍庫那塊五花肉拿出來。」',
+        en: '"Fetch the pork I put in the top freezer."'
+      },
+      shellStyle: 'frosted',
+      coreType: 'pork',
+      shellColor: 0xdbeafe,
+      coreColor: 0xe88b8b
+    },
+    {
+      id: 2,
+      actualComp: 'main',
+      name: { zh: '脆瓜罐頭', en: 'Pickled Cucumber Jar' },
+      desc: { zh: '琥珀色玻璃罐 · 墨綠色脆瓜切片', en: 'Glossy amber glass jar with green slices' },
+      cmd: {
+        zh: '「冷藏室中間那罐脆瓜幫我拿一下。」',
+        en: '"Grab the jar of pickled cucumbers from the middle fridge."'
+      },
+      shellStyle: 'glassJar',
+      coreType: 'cucumber',
+      shellColor: 0xd97706,
+      coreColor: 0x166534
+    },
+    {
+      id: 3,
+      actualComp: 'crisper', // MISDIRECTION: Grandma says Top Freezer, actually in Bottom Crisper!
+      name: { zh: '冷凍水餃', en: 'Frozen Dumplings' },
+      desc: { zh: '霧白冷凍袋 · 奶油色水餃輪廓（被塞在蔬果層！）', en: 'White frosted pouch with bumpy dumplings (stuffed in crisper!)' },
+      cmd: {
+        zh: '「冷凍庫那包水餃拿出來，就在最上面而已！」',
+        en: '"Get the frozen dumplings from the freezer—they\'re right on top!"'
+      },
+      shellStyle: 'frostedPouch',
+      coreType: 'dumplings',
+      shellColor: 0xf1f5f9,
+      coreColor: 0xfef3c7
+    },
+    {
+      id: 4,
+      actualComp: 'main', // MISDIRECTION: Grandma says Bottom Crisper, actually in Main Fridge!
+      name: { zh: '老薑', en: 'Old Ginger Root' },
+      desc: { zh: '紅白塑膠袋 · 塊狀土黃老薑', en: 'Red-and-white striped bag with knobby ginger' },
+      cmd: {
+        zh: '「下面蔬果層那袋紅白塑膠袋裝的老薑拿給我。」',
+        en: '"Bring me the red plastic bag with ginger in the vegetable drawer."'
+      },
+      shellStyle: 'redWhiteBag',
+      coreType: 'ginger',
+      shellColor: 0xffffff,
+      coreColor: 0xc29b61
+    },
+    {
+      id: 5,
+      actualComp: 'crisper', // MISDIRECTION: Grandma says Main Fridge, actually in Bottom Crisper rear corner!
+      name: { zh: '萬用藥膏', en: 'Herbal Ointment Jar' },
+      desc: { zh: '墨綠色小玻璃罐 · 藏在角落', en: 'Small glossy emerald-green ointment jar' },
+      cmd: {
+        zh: '「冰箱裡那罐綠色的藥膏快幫我找出來，我膝蓋在痠了！」',
+        en: '"Find my green ointment jar in the fridge before my knee acts up!"'
+      },
+      shellStyle: 'smallJar',
+      coreType: 'ointment',
+      shellColor: 0x059669,
+      coreColor: 0x064e3b
+    }
+  ];
+
+  // Visual Decoy Templates (matching colors/silhouettes for authentic fridge confusion)
+  const DECOY_POOL = {
+    freezer: [
+      { name: { zh: '冰塊保冷劑', en: 'Blue Ice Pack' }, shellStyle: 'frosted', coreType: 'slab', shellColor: 0xbae6fd, coreColor: 0x38bdf8 },
+      { name: { zh: '結霜神秘肉塊', en: 'Mystery Frozen Meat' }, shellStyle: 'frosted', coreType: 'slab', shellColor: 0xe2e8f0, coreColor: 0x9f5a5a },
+      { name: { zh: '冷凍貢丸', en: 'Frozen Meatballs' }, shellStyle: 'frostedPouch', coreType: 'balls', shellColor: 0xf8fafc, coreColor: 0xcbd5e1 },
+      { name: { zh: '去年的粽子', en: 'Last Year\'s Zongzi' }, shellStyle: 'frosted', coreType: 'lump', shellColor: 0xd1fae5, coreColor: 0x4d7c0f }
+    ],
+    main: [
+      { name: { zh: '切塊西瓜', en: 'Watermelon Chunks' }, shellStyle: 'tupperware', coreType: 'watermelon', shellColor: 0xe2f3f0, coreColor: 0xe11d48 },
+      { name: { zh: '隔夜滷豆腐', en: 'Leftover Braised Tofu' }, shellStyle: 'tupperware', coreType: 'tofu', shellColor: 0xfff7ed, coreColor: 0x92400e },
+      { name: { zh: '神秘紅白塑膠袋', en: 'Mystery Striped Bag' }, shellStyle: 'redWhiteBag', coreType: 'lump', shellColor: 0xffffff, coreColor: 0x78716c },
+      { name: { zh: '半瓶醬油', en: 'Half-Full Soy Sauce' }, shellStyle: 'glassJar', coreType: 'liquid', shellColor: 0x78350f, coreColor: 0x291509 },
+      { name: { zh: '鋁箔紙包剩菜', en: 'Foil-Wrapped Leftovers' }, shellStyle: 'foilBowl', coreType: 'lump', shellColor: 0xd4d4d8, coreColor: 0x71717a }
+    ],
+    crisper: [
+      { name: { zh: '高麗菜', en: 'Cabbage Head' }, shellStyle: 'tupperware', coreType: 'cabbage', shellColor: 0xdcfce7, coreColor: 0x4ade80 },
+      { name: { zh: '紅蘿蔔', en: 'Carrots' }, shellStyle: 'tupperware', coreType: 'carrot', shellColor: 0xffedd5, coreColor: 0xea580c },
+      { name: { zh: '不知名青菜', en: 'Wilted Leafy Greens' }, shellStyle: 'redWhiteBag', coreType: 'cabbage', shellColor: 0xffffff, coreColor: 0x15803d },
+      { name: { zh: '陳年豆腐乳', en: 'Fermented Tofu Jar' }, shellStyle: 'glassJar', coreType: 'tofu', shellColor: 0xfef3c7, coreColor: 0xb45309 }
+    ]
+  };
+
+  // =========================================================================
+  // 2. PROCEDURAL WEB AUDIO ENGINE
+  // =========================================================================
+  class FridgeAudio {
+    constructor() {
+      this.ctx = null;
+      this.master = null;
+      this.muted = false;
+      this.ready = false;
+      this.noiseBuf = null;
+      this.droneGain = null;
+      this.alarmTimer = 0;
+    }
+
+    init() {
+      if (this.ready) {
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = this.muted ? 0 : 0.78;
+      this.master.connect(this.ctx.destination);
+
+      const len = this.ctx.sampleRate * 2;
+      this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const d = this.noiseBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+
+      // Continuous 55Hz + 110Hz refrigerator compressor drone
+      const o1 = this.ctx.createOscillator();
+      const o2 = this.ctx.createOscillator();
+      o1.type = 'sawtooth'; o1.frequency.value = 55;
+      o2.type = 'triangle'; o2.frequency.value = 110;
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.value = 185;
+      this.droneGain = this.ctx.createGain();
+      this.droneGain.gain.value = 0.065;
+      o1.connect(lp); o2.connect(lp); lp.connect(this.droneGain); this.droneGain.connect(this.master);
+      o1.start(); o2.start();
+
+      this.ready = true;
+    }
+
+    setMuted(m) {
+      this.muted = m;
+      if (this.master && this.ctx) {
+        this.master.gain.setTargetAtTime(m ? 0 : 0.78, this.ctx.currentTime, 0.04);
+      }
+    }
+
+    setDroneIntensity(dialogCount) {
+      if (!this.ready || !this.ctx) return;
+      const vol = 0.06 + Math.min(dialogCount, 6) * 0.018;
+      this.droneGain.gain.setTargetAtTime(vol, this.ctx.currentTime, 0.2);
+    }
+
+    playDoorPop(isOpen) {
+      if (!this.ready || !this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      // Rubber magnetic gasket thump
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(isOpen ? 125 : 95, t);
+      osc.frequency.exponentialRampToValueAtTime(36, t + 0.14);
+      g.gain.setValueAtTime(0.32, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+      osc.connect(g); g.connect(this.master);
+      osc.start(t); osc.stop(t + 0.18);
+      // Cold air suction hiss
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuf;
+      const filt = this.ctx.createBiquadFilter();
+      filt.type = 'bandpass'; filt.frequency.value = isOpen ? 1400 : 900; filt.Q.value = 1.6;
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(0.11, t + 0.02);
+      ng.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+      src.connect(filt); filt.connect(ng); ng.connect(this.master);
+      src.start(t + 0.02); src.stop(t + 0.24);
+    }
+
+    playClatter(blockCount = 4) {
+      if (!this.ready || !this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      const hits = Math.min(10, Math.max(2, blockCount));
+      for (let i = 0; i < hits; i++) {
+        const delay = i * 0.036 + Math.random() * 0.025;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuf;
+        const filt = this.ctx.createBiquadFilter();
+        filt.type = 'bandpass';
+        filt.frequency.value = 420 + Math.random() * 1350;
+        filt.Q.value = 3.5;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.22, t + delay);
+        g.gain.exponentialRampToValueAtTime(0.001, t + delay + 0.065);
+        src.connect(filt); filt.connect(g); g.connect(this.master);
+        src.start(t + delay); src.stop(t + delay + 0.075);
+      }
+    }
+
+    playPopupChime() {
+      if (!this.ready || !this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      // Piercing two-tone retro messenger alert (A5 -> E6)
+      [880, 1318.5].forEach((freq, i) => {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.value = freq;
+        const st = t + i * 0.11;
+        g.gain.setValueAtTime(0.14, st);
+        g.gain.exponentialRampToValueAtTime(0.001, st + 0.24);
+        osc.connect(g); g.connect(this.master);
+        osc.start(st); osc.stop(st + 0.26);
+      });
+    }
+
+    playCollectChime() {
+      if (!this.ready || !this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      [523.25, 659.25, 1046.5].forEach((freq, i) => {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.value = freq;
+        const st = t + i * 0.075;
+        g.gain.setValueAtTime(0.2, st);
+        g.gain.exponentialRampToValueAtTime(0.001, st + 0.3);
+        osc.connect(g); g.connect(this.master);
+        osc.start(st); osc.stop(st + 0.32);
+      });
+    }
+
+    playAlarmBeep(longTone = false) {
+      if (!this.ready || !this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = 2400;
+      const dur = longTone ? 0.55 : 0.11;
+      g.gain.setValueAtTime(0.12, t);
+      g.gain.setValueAtTime(0.12, t + dur - 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(g); g.connect(this.master);
+      osc.start(t); osc.stop(t + dur + 0.02);
+    }
+  }
+
+  const audio = new FridgeAudio();
+
+  // =========================================================================
+  // 3. PROCEDURAL CANVAS TEXTURES (KITCHEN TILES, RED-WHITE BAG, FROST)
+  // =========================================================================
+  function makeKitchenTileTexture() {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#d9d4c3';
+    ctx.fillRect(0, 0, 512, 512);
+    // Warm 1980s Taiwanese ceramic tile grid
+    const step = 64;
+    for (let y = 0; y < 512; y += step) {
+      for (let x = 0; x < 512; x += step) {
+        const shade = (Math.random() - 0.5) * 8;
+        ctx.fillStyle = `rgb(${215 + shade},${212 + shade},${198 + shade})`;
+        ctx.fillRect(x + 2, y + 2, step - 4, step - 4);
+      }
+    }
+    ctx.strokeStyle = '#9e9989';
+    ctx.lineWidth = 3;
+    for (let i = 0; i <= 512; i += step) {
+      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(11, 8);
+    return tex;
+  }
+
+  function makeRedWhiteBagTexture() {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const ctx = c.getContext('2d');
+    for (let x = 0; x < 128; x += 16) {
+      ctx.fillStyle = (x / 16) % 2 === 0 ? 'rgba(220, 38, 38, 0.78)' : 'rgba(248, 250, 252, 0.65)';
+      ctx.fillRect(x, 0, 16, 128);
+    }
+    // Subtle crinkle highlights
+    for (let i = 0; i < 60; i++) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.beginPath();
+      const x = Math.random() * 128, y = Math.random() * 128;
+      ctx.moveTo(x, y); ctx.lineTo(x + 12, y + (Math.random() - 0.5) * 14);
+      ctx.stroke();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(2, 2);
+    return tex;
+  }
+
+  function makeFridgeLabelTexture(text, sub) {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 96;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#c8d6cd';
+    ctx.fillRect(0, 0, 256, 96);
+    ctx.strokeStyle = '#6f8277';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(4, 4, 248, 88);
+    ctx.fillStyle = '#1e352b';
+    ctx.font = 'bold 34px "Noto Sans TC", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(text, 128, 48);
+    ctx.font = 'bold 16px monospace';
+    ctx.fillStyle = '#486055';
+    ctx.fillText(sub, 128, 76);
+    return new THREE.CanvasTexture(c);
+  }
+
+  function makeTaiwanFloorTileTexture() {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d');
+    // Cream-beige grout base
+    ctx.fillStyle = '#ddd7c5';
+    ctx.fillRect(0, 0, 512, 512);
+
+    const tile = 128;
+    const cut = 22;
+    for (let gy = 0; gy < 4; gy++) {
+      for (let gx = 0; gx < 4; gx++) {
+        const x = gx * tile, y = gy * tile;
+        const pad = 4;
+        // Iconic Taiwanese octagonal terracotta red tile (八角紅磚) with subtle kiln variation
+        const v = ((gx * 7 + gy * 13) % 5) * 4 - 8;
+        ctx.fillStyle = `rgb(${132 + v}, ${34 + Math.floor(v/2)}, ${30 + Math.floor(v/2)})`;
+        ctx.beginPath();
+        ctx.moveTo(x + pad + cut, y + pad);
+        ctx.lineTo(x + tile - pad - cut, y + pad);
+        ctx.lineTo(x + tile - pad, y + pad + cut);
+        ctx.lineTo(x + tile - pad, y + tile - pad - cut);
+        ctx.lineTo(x + tile - pad - cut, y + tile - pad);
+        ctx.lineTo(x + pad + cut, y + tile - pad);
+        ctx.lineTo(x + pad, y + tile - pad - cut);
+        ctx.lineTo(x + pad, y + pad + cut);
+        ctx.closePath();
+        ctx.fill();
+
+        // Subtle inner glossy bevel highlight on each terracotta octagon
+        ctx.strokeStyle = 'rgba(255, 225, 200, 0.14)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Occasional vintage blue-and-white Majolica floral center accent (台灣老花磚)
+        if ((gx + gy) % 2 === 0) {
+          ctx.save();
+          ctx.translate(x + tile / 2, y + tile / 2);
+          ctx.strokeStyle = 'rgba(235, 226, 205, 0.22)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, 26, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+    }
+
+    // Classic dark navy/charcoal diamond corner inlays (小菱形角磚) between octagons
+    ctx.fillStyle = '#1b262c';
+    for (let gy = 0; gy <= 4; gy++) {
+      for (let gx = 0; gx <= 4; gx++) {
+        const cx = gx * tile, cy = gy * tile;
+        const d = 18;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - d);
+        ctx.lineTo(cx + d, cy);
+        ctx.lineTo(cx, cy + d);
+        ctx.lineTo(cx - d, cy);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    // Subtle lived-in kitchen scuffing
+    for (let i = 0; i < 1200; i++) {
+      ctx.fillStyle = `rgba(18, 14, 12, ${Math.random() * 0.05})`;
+      ctx.fillRect(Math.random() * 512, Math.random() * 512, 3, 2);
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(18, 9);
+    tex.anisotropy = 8;
+    return tex;
+  }
+
+  function makeFuStickerTexture() {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, 128, 128);
+    ctx.save();
+    ctx.translate(64, 64);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = '#b91c1c';
+    ctx.fillRect(-40, -40, 80, 80);
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(-34, -34, 68, 68);
+    ctx.rotate(-Math.PI / 4);
+    ctx.fillStyle = '#fef08a';
+    ctx.font = 'bold 44px "Noto Sans TC", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('福', 0, 3);
+    ctx.restore();
+    return new THREE.CanvasTexture(c);
+  }
+
+  const redWhiteBagTex = makeRedWhiteBagTexture();
+
+  // =========================================================================
+  // 4. THREE.JS SCENE: 1980s TAIWANESE KITCHEN & 3-DOOR REFRIGERATOR
+  // =========================================================================
+  const canvas = document.getElementById('game-canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x9a9688);
+
+  const camera = new THREE.PerspectiveCamera(76, window.innerWidth / window.innerHeight, 0.1, 60);
+  // Symmetrical low-angle 3-point perspective: fridge sides taper strongly upward while floor tiles radiate out below
+  const camFridgePos = new THREE.Vector3(0, -1.55, 5.65);
+  const camFridgeLook = new THREE.Vector3(0, 0.35, -0.6);
+  const camClusterPos = new THREE.Vector3(0, 0.2, 6.95);
+  const camClusterLook = new THREE.Vector3(0, 0.2, 2.5);
+  camera.position.copy(camFridgePos);
+  camera.lookAt(camFridgeLook);
+  const currentCamLook = camFridgeLook.clone();
+
+  // Warm overhead kitchen fluorescent + cool fridge fill + rim light for translucent blocks
+  scene.add(new THREE.AmbientLight(0xeef2ec, 0.65));
+  const kitchenLight = new THREE.DirectionalLight(0xfff6e5, 0.95);
+  kitchenLight.position.set(2.5, 5.5, 6.0);
+  scene.add(kitchenLight);
+
+  const coolFill = new THREE.PointLight(0xc7f0ff, 0.9, 14);
+  coolFill.position.set(-2.2, 1.5, 4.2);
+  scene.add(coolFill);
+
+  const rimBackLight = new THREE.PointLight(0xffffff, 1.1, 14);
+  rimBackLight.position.set(0, 1.2, -1.8);
+  scene.add(rimBackLight);
+
+  // Oversized Retro Tiled Kitchen Back Wall & Floor (fills entire viewport with zero dark corners)
+  const tileWall = new THREE.Mesh(
+    new THREE.PlaneGeometry(64, 36),
+    new THREE.MeshStandardMaterial({ map: makeKitchenTileTexture(), roughness: 0.55 })
+  );
+  tileWall.position.set(0, 11.0, -2.2);
+  scene.add(tileWall);
+
+  const kitchenFloor = new THREE.Mesh(
+    new THREE.PlaneGeometry(64, 28),
+    new THREE.MeshStandardMaterial({ map: makeTaiwanFloorTileTexture(), roughness: 0.42, metalness: 0.08 })
+  );
+  kitchenFloor.rotation.x = -Math.PI / 2;
+  kitchenFloor.position.set(0, -2.95, 6.0);
+  scene.add(kitchenFloor);
+
+  const baseboard = new THREE.Mesh(
+    new THREE.BoxGeometry(64, 0.14, 0.08),
+    new THREE.MeshStandardMaterial({ color: 0x3b2c26, roughness: 0.7 })
+  );
+  baseboard.position.set(0, -2.88, -2.16);
+  scene.add(baseboard);
+
+  // Ground contact shadow beneath the towering vintage refrigerator
+  const fridgeShadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.2, 2.9),
+    new THREE.MeshBasicMaterial({ color: 0x0b0e0c, transparent: true, opacity: 0.52 })
+  );
+  fridgeShadow.rotation.x = -Math.PI / 2;
+  fridgeShadow.position.set(0, -2.94, -0.45);
+  scene.add(fridgeShadow);
+
+  // Vintage 1970s Taiwanese Avocado/Pistachio-Green 3-Door Refrigerator (matching reference photo!)
+  const fridgeGroup = new THREE.Group();
+  fridgeGroup.position.set(0, -0.1, -0.6);
+  fridgeGroup.rotation.y = 0;
+  scene.add(fridgeGroup);
+
+  const bodyMat = new THREE.MeshPhysicalMaterial({ color: 0x99aa6c, roughness: 0.28, metalness: 0.12, clearcoat: 0.72, clearcoatRoughness: 0.18 });
+  const doorGreenMat = new THREE.MeshPhysicalMaterial({ color: 0xa6b779, roughness: 0.22, metalness: 0.1, clearcoat: 0.85, clearcoatRoughness: 0.14 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0xd4d9d5, roughness: 0.18, metalness: 0.88 });
+  const darkHandleMat = new THREE.MeshStandardMaterial({ color: 0x2f382e, roughness: 0.45, metalness: 0.35 });
+
+  const cabinet = new THREE.Mesh(new THREE.BoxGeometry(3.2, 5.5, 2.0), bodyMat);
+  fridgeGroup.add(cabinet);
+
+  // Recessed glowing compartment interiors
+  const compConfigs = [
+    { key: 'freezer', y: 1.85, h: 1.35, label: '冷凍庫', sub: 'TOP FREEZER', tint: 0xd8f3ff, cols: 3, rows: 2, depth: 3 },
+    { key: 'main',    y: 0.05, h: 2.05, label: '冷藏室', sub: 'MAIN FRIDGE', tint: 0xf4f9f5, cols: 3, rows: 3, depth: 3 },
+    { key: 'crisper', y: -1.85, h: 1.45, label: '蔬果保鮮層', sub: 'CRISPER', tint: 0xe8f5e9, cols: 3, rows: 2, depth: 3 }
+  ];
+
+  const doorMeshes = [];
+  const doorPivots = {};
+
+  // Subtle Cold-Air Vapor Puff when opening a compartment door
+  const mistCount = 55;
+  const mistPos = new Float32Array(mistCount * 3);
+  const mistVel = [];
+  for (let i = 0; i < mistCount; i++) {
+    mistPos[i * 3] = 0; mistPos[i * 3 + 1] = -20; mistPos[i * 3 + 2] = 0;
+    mistVel.push({ x: 0, y: 0, z: 0 });
+  }
+  const mistGeo = new THREE.BufferGeometry();
+  mistGeo.setAttribute('position', new THREE.BufferAttribute(mistPos, 3));
+  const mistMat = new THREE.PointsMaterial({
+    color: 0xe6f7ff, size: 0.42, transparent: true, opacity: 0, depthWrite: false
+  });
+  const mistPoints = new THREE.Points(mistGeo, mistMat);
+  scene.add(mistPoints);
+  let mistLife = 0;
+
+  function triggerColdMist(yCenter) {
+    mistLife = 1.6;
+    const attr = mistGeo.attributes.position;
+    for (let i = 0; i < mistCount; i++) {
+      attr.setXYZ(i, (Math.random() - 0.5) * 2.5, yCenter + (Math.random() - 0.5) * 1.0, 0.55 + Math.random() * 0.4);
+      mistVel[i].x = (Math.random() - 0.5) * 0.65;
+      mistVel[i].y = -0.45 - Math.random() * 0.55;
+      mistVel[i].z = 0.7 + Math.random() * 0.9;
+    }
+    attr.needsUpdate = true;
+  }
+
+  compConfigs.forEach(cfg => {
+    // Interior recessed dark/glowing cavity
+    const recess = new THREE.Mesh(
+      new THREE.BoxGeometry(2.85, cfg.h - 0.12, 0.35),
+      new THREE.MeshBasicMaterial({ color: cfg.tint })
+    );
+    recess.position.set(0, cfg.y, 0.88);
+    fridgeGroup.add(recess);
+
+    // Hinged Door Pivot on Left Edge (x = -1.55)
+    const pivot = new THREE.Group();
+    pivot.position.set(-1.55, cfg.y, 1.02);
+    const door = new THREE.Mesh(
+      new THREE.BoxGeometry(3.1, cfg.h - 0.08, 0.16),
+      doorGreenMat
+    );
+    door.position.set(1.55, 0, 0.08);
+    door.userData = { isDoor: true, compKey: cfg.key };
+    pivot.add(door);
+
+    // Bright chrome top & bottom trim strips (classic 1970s Taiwanese fridge look)
+    const chromeTop = new THREE.Mesh(new THREE.BoxGeometry(3.14, 0.045, 0.19), trimMat);
+    chromeTop.position.set(1.55, (cfg.h - 0.08) / 2, 0.08);
+    pivot.add(chromeTop);
+    const chromeBot = new THREE.Mesh(new THREE.BoxGeometry(3.14, 0.04, 0.19), trimMat);
+    chromeBot.position.set(1.55, -(cfg.h - 0.08) / 2, 0.08);
+    pivot.add(chromeBot);
+
+    // Chunky dark olive-charcoal + chrome vertical recessed handle
+    const handleBase = new THREE.Mesh(new THREE.BoxGeometry(0.22, Math.min(0.95, cfg.h * 0.56), 0.12), darkHandleMat);
+    handleBase.position.set(2.82, 0, 0.18);
+    pivot.add(handleBase);
+    const handleChrome = new THREE.Mesh(new THREE.BoxGeometry(0.08, Math.min(0.75, cfg.h * 0.44), 0.15), trimMat);
+    handleChrome.position.set(2.77, 0.02, 0.21);
+    pivot.add(handleChrome);
+
+    // Retro metallic brand badge on top-left corner of door
+    const badge = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.95, 0.34),
+      new THREE.MeshBasicMaterial({ map: makeFridgeLabelTexture(cfg.label, cfg.sub) })
+    );
+    badge.position.set(0.75, (cfg.h * 0.26), 0.168);
+    pivot.add(badge);
+
+    // Classic red diamond 福 sticker on top freezer door (matching reference photo!)
+    if (cfg.key === 'freezer') {
+      const fuMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.46, 0.46),
+        new THREE.MeshBasicMaterial({ map: makeFuStickerTexture(), transparent: true })
+      );
+      fuMesh.position.set(1.75, 0.12, 0.17);
+      pivot.add(fuMesh);
+    }
+
+    fridgeGroup.add(pivot);
+    doorMeshes.push(door);
+    doorPivots[cfg.key] = { pivot, openTarget: 0 };
+  });
+
+  // =========================================================================
+  // 5. TRANSLUCENT 3D BLOCK SYSTEM (RUBIK'S + JENGA CLUSTERS)
+  // =========================================================================
+  const clusters = {}; // compKey -> { root, blocks[], dims }
+  const allBlocks = [];
+
+  function buildBlockMesh(itemInfo, gx, gy, gz, cols, rows, depth, compKey) {
+    const g = new THREE.Group();
+    const isSmall = itemInfo.shellStyle === 'smallJar';
+    const isJar = itemInfo.shellStyle === 'glassJar' || isSmall;
+    const isBag = itemInfo.shellStyle === 'redWhiteBag' || itemInfo.shellStyle === 'frostedPouch';
+
+    // Varied Jenga-like dimensions within cell (cell size ~0.82)
+    const sx = isSmall ? 0.48 : (0.64 + Math.random() * 0.14);
+    const sy = isSmall ? 0.52 : (0.62 + Math.random() * 0.14);
+    const sz = isSmall ? 0.48 : (0.64 + Math.random() * 0.14);
+
+    // 1. Translucent Outer Container Shell
+    let shellGeo;
+    if (isJar) {
+      shellGeo = new THREE.CylinderGeometry(sx * 0.44, sx * 0.44, sy * 0.94, 16);
+    } else if (itemInfo.shellStyle === 'foilBowl') {
+      shellGeo = new THREE.CylinderGeometry(sx * 0.5, sx * 0.34, sy * 0.72, 14);
+    } else {
+      shellGeo = new THREE.BoxGeometry(sx, sy, sz);
+    }
+
+    const isFrosted = itemInfo.shellStyle === 'frosted' || itemInfo.shellStyle === 'frostedPouch';
+    const shellMat = new THREE.MeshPhysicalMaterial({
+      color: itemInfo.shellColor,
+      map: itemInfo.shellStyle === 'redWhiteBag' ? redWhiteBagTex : null,
+      transparent: true,
+      opacity: isFrosted ? 0.48 : (itemInfo.shellStyle === 'foilBowl' ? 0.58 : 0.36),
+      roughness: isFrosted ? 0.42 : 0.14,
+      metalness: itemInfo.shellStyle === 'foilBowl' ? 0.65 : 0.05,
+      clearcoat: isFrosted ? 0.35 : 0.95,
+      clearcoatRoughness: 0.12,
+      depthWrite: false
+    });
+    const shellMesh = new THREE.Mesh(shellGeo, shellMat);
+    shellMesh.userData = { blockGroup: g };
+    g.add(shellMesh);
+
+    // Jar metallic screw lid or Tupperware colored rim
+    if (isJar) {
+      const lid = new THREE.Mesh(
+        new THREE.CylinderGeometry(sx * 0.42, sx * 0.42, 0.09, 14),
+        new THREE.MeshStandardMaterial({ color: isSmall ? 0x16a34a : 0xd4a017, roughness: 0.35, metalness: 0.6 })
+      );
+      lid.position.y = sy * 0.47;
+      g.add(lid);
+    } else if (itemInfo.shellStyle === 'tupperware') {
+      const lid = new THREE.Mesh(
+        new THREE.BoxGeometry(sx + 0.03, 0.06, sz + 0.03),
+        new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72, roughness: 0.2, clearcoat: 0.8 })
+      );
+      lid.position.y = sy * 0.5;
+      g.add(lid);
+    }
+
+    // 2. Simplified Colored Inner Core Mesh (visible through translucent shell!)
+    const coreMat = new THREE.MeshStandardMaterial({ color: itemInfo.coreColor, roughness: 0.55 });
+    const coreGroup = new THREE.Group();
+    if (itemInfo.coreType === 'pork') {
+      // Pink & white layered pork belly stripes
+      for (let k = -1; k <= 1; k++) {
+        const stripe = new THREE.Mesh(
+          new THREE.BoxGeometry(sx * 0.72, sy * 0.18, sz * 0.7),
+          new THREE.MeshStandardMaterial({ color: k === 0 ? 0xfef2f2 : 0xd97373, roughness: 0.5 })
+        );
+        stripe.position.y = k * sy * 0.2;
+        coreGroup.add(stripe);
+      }
+    } else if (itemInfo.coreType === 'dumplings') {
+      for (let k = 0; k < 5; k++) {
+        const dmp = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), coreMat);
+        dmp.scale.set(1.3, 0.7, 0.85);
+        dmp.position.set(((k % 3) - 1) * 0.14, (Math.floor(k / 3) - 0.5) * 0.18, (Math.random() - 0.5) * 0.16);
+        coreGroup.add(dmp);
+      }
+    } else if (itemInfo.coreType === 'ginger') {
+      const g1 = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), coreMat);
+      g1.scale.set(1.4, 0.8, 0.7);
+      const g2 = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), coreMat);
+      g2.position.set(0.14, 0.08, 0.04);
+      const g3 = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), coreMat);
+      g3.position.set(-0.12, -0.06, 0.06);
+      coreGroup.add(g1, g2, g3);
+    } else if (itemInfo.coreType === 'cucumber') {
+      for (let k = -1; k <= 1; k++) {
+        const disc = new THREE.Mesh(new THREE.CylinderGeometry(sx * 0.3, sx * 0.3, 0.1, 10), coreMat);
+        disc.position.y = k * 0.14;
+        coreGroup.add(disc);
+      }
+    } else if (itemInfo.coreType === 'ointment') {
+      const inner = new THREE.Mesh(new THREE.CylinderGeometry(sx * 0.32, sx * 0.32, sy * 0.65, 12), coreMat);
+      coreGroup.add(inner);
+    } else if (itemInfo.coreType === 'watermelon') {
+      const w = new THREE.Mesh(new THREE.ConeGeometry(sx * 0.36, sy * 0.65, 4), coreMat);
+      coreGroup.add(w);
+    } else {
+      const blob = new THREE.Mesh(new THREE.BoxGeometry(sx * 0.62, sy * 0.56, sz * 0.62), coreMat);
+      coreGroup.add(blob);
+    }
+    g.add(coreGroup);
+
+    // 3. Rim-Light Target Shimmer & Slice Hover Wireframe Shell
+    const edgesGeo = new THREE.EdgesGeometry(shellGeo);
+    const rimMat = new THREE.LineBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0 });
+    const rimLines = new THREE.LineSegments(edgesGeo, rimMat);
+    rimLines.scale.set(1.03, 1.03, 1.03);
+    g.add(rimLines);
+
+    const spacing = 0.90;
+    const basePos = new THREE.Vector3(
+      (gx - (cols - 1) / 2) * spacing,
+      (gy - (rows - 1) / 2) * spacing,
+      (gz - (depth - 1) / 2) * spacing
+    );
+    g.position.copy(basePos);
+
+    const blockData = {
+      group: g,
+      shellMesh,
+      shellMat,
+      baseOpacity: shellMat.opacity,
+      rimMat,
+      compKey,
+      gx, gy, gz,
+      basePos: basePos.clone(),
+      currentOffset: new THREE.Vector3(),
+      targetOffset: new THREE.Vector3(),
+      displaceTimer: 0,
+      isDisplaced: false,
+      avalancheDropY: 0,
+      itemInfo,
+      targetId: itemInfo.id || null, // null for decoys
+      collected: false,
+      isRimGlowing: false
+    };
+    g.userData = blockData;
+    shellMesh.userData.blockData = blockData;
+    return blockData;
+  }
+
+  function populateAllCompartments() {
+    // Clear existing clusters if restarting
+    Object.values(clusters).forEach(c => scene.remove(c.root));
+    allBlocks.length = 0;
+
+    compConfigs.forEach(cfg => {
+      const root = new THREE.Group();
+      root.position.set(0, cfg.y, -0.5);
+      root.scale.set(0.001, 0.001, 0.001);
+      root.visible = false;
+      scene.add(root);
+
+      const blocks = [];
+      const total = cfg.cols * cfg.rows * cfg.depth;
+      const targetsForComp = TARGET_ITEMS.filter(it => it.actualComp === cfg.key);
+      const decoys = DECOY_POOL[cfg.key];
+
+      // Pick interior/buried slots for targets so players must dissect the stack!
+      const slotCoords = [];
+      for (let gx = 0; gx < cfg.cols; gx++) {
+        for (let gy = 0; gy < cfg.rows; gy++) {
+          for (let gz = 0; gz < cfg.depth; gz++) {
+            slotCoords.push([gx, gy, gz]);
+          }
+        }
+      }
+      // Prefer non-front slots (gz <= 1) for targets
+      const buriedIndices = slotCoords
+        .map((c, idx) => ({ c, idx }))
+        .filter(o => o.c[2] <= 1)
+        .sort(() => Math.random() - 0.5)
+        .map(o => o.idx);
+
+      const assignedTargetAt = {};
+      targetsForComp.forEach((tItem, i) => {
+        assignedTargetAt[buriedIndices[i]] = tItem;
+      });
+
+      slotCoords.forEach(([gx, gy, gz], idx) => {
+        const info = assignedTargetAt[idx] || decoys[Math.floor(Math.random() * decoys.length)];
+        const b = buildBlockMesh(info, gx, gy, gz, cfg.cols, cfg.rows, cfg.depth, cfg.key);
+        root.add(b.group);
+        blocks.push(b);
+        allBlocks.push(b);
+      });
+
+      clusters[cfg.key] = { root, blocks, cfg, rotX: 0.16, rotY: -0.25 };
+    });
+  }
+
+  // =========================================================================
+  // 6. GAME STATE, UNCLOSABLE DRAGGABLE DIALOGS & 30s ESCALATION
+  // =========================================================================
+  let gameState = 'TITLE'; // TITLE | FRIDGE | CLUSTER | INSPECT | END
+  let activeComp = null;   // 'freezer' | 'main' | 'crisper'
+  let digMode = 'orbit'; // 'orbit' | 'marquee' | 'slice'
+  let inspectedBlock = null;
+  let inspectedPrevPos = new THREE.Vector3();
+  let inspectedPrevRot = new THREE.Euler();
+
+  let startTime = 0;
+  let isPaused = false;
+  let pauseStartTime = 0;
+  let hoverSliceRow = -1;
+
+  function loadBestTime() {
+    try {
+      const v = localStorage.getItem('grandmas_fridge_best_v1');
+      return v ? parseFloat(v) : null;
+    } catch (e) { return null; }
+  }
+  function saveBestTime(secStr) {
+    const val = parseFloat(secStr);
+    const prev = loadBestTime();
+    const best = prev ? Math.min(prev, val) : val;
+    try { localStorage.setItem('grandmas_fridge_best_v1', best.toFixed(1)); } catch (e) {}
+    return best.toFixed(1);
+  }
+  function refreshTitleBest() {
+    const el = document.getElementById('title-best');
+    const b = loadBestTime();
+    if (b) {
+      el.textContent = I18N[lang].bestRecord(b.toFixed(1));
+      el.classList.add('visible');
+    } else {
+      el.classList.remove('visible');
+    }
+  }
+  let nextCmdTimer = 30.0;
+  let nextSpawnIndex = 0;  // 0..4 for TARGET_ITEMS, then nags
+  let foundCount = 0;
+  const activeDialogs = []; // { id, targetId, isNag, nagIdx, el, x, y }
+  let zIndexCounter = 100;
+  let alarmAccum = 0;
+  let toastTimer = null;
+
+  function showAvalancheBark() {
+    const barks = I18N[lang].barks;
+    const toast = document.getElementById('avalanche-toast');
+    toast.textContent = barks[Math.floor(Math.random() * barks.length)];
+    toast.classList.remove('visible');
+    void toast.offsetWidth;
+    toast.classList.add('visible');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('visible'), 2600);
+  }
+
+  function makeWindowDraggable(winEl, titlebar) {
+    let dragging = false, ox = 0, oy = 0;
+    titlebar.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      dragging = true;
+      winEl.style.zIndex = String(++zIndexCounter);
+      const rect = winEl.getBoundingClientRect();
+      ox = e.clientX - rect.left;
+      oy = e.clientY - rect.top;
+      titlebar.setPointerCapture(e.pointerId);
+    });
+    titlebar.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const nx = Math.max(4, Math.min(window.innerWidth - winEl.offsetWidth - 4, e.clientX - ox));
+      const ny = Math.max(44, Math.min(window.innerHeight - winEl.offsetHeight - 4, e.clientY - oy));
+      winEl.style.left = `${nx}px`;
+      winEl.style.top = `${ny}px`;
+    });
+    const up = () => { dragging = false; };
+    titlebar.addEventListener('pointerup', up);
+    titlebar.addEventListener('pointercancel', up);
+  }
+
+  function spawnGrandmaDialog() {
+    if (gameState === 'TITLE' || gameState === 'END') return;
+
+    let isNag = false;
+    let targetItem = null;
+    let nagIdx = 0;
+
+    if (nextSpawnIndex < TARGET_ITEMS.length) {
+      targetItem = TARGET_ITEMS[nextSpawnIndex++];
+    } else {
+      isNag = true;
+      nagIdx = Math.floor(Math.random() * I18N.zh.nags.length);
+    }
+
+    const win = document.createElement('div');
+    win.className = 'grandma-win' + (isNag ? ' nag' : '');
+    const count = activeDialogs.length;
+    const staggerX = 24 + (count % 3) * Math.min(220, window.innerWidth * 0.22) + (Math.random() * 24);
+    const staggerY = 66 + Math.floor(count / 3) * 145 + (count % 3) * 28;
+    win.style.left = `${Math.min(window.innerWidth - 310, Math.max(12, staggerX))}px`;
+    win.style.top = `${Math.min(window.innerHeight - 160, Math.max(52, staggerY))}px`;
+    win.style.zIndex = String(++zIndexCounter);
+
+    const t = I18N[lang];
+    const msgText = isNag ? t.nags[nagIdx] : targetItem.cmd[lang];
+
+    win.innerHTML = `
+      <div class="win-titlebar">
+        <span class="w-sender">${t.winSender}</span>
+        <span class="win-lock-tag">${t.winLock}</span>
+      </div>
+      <div class="win-body">${msgText}</div>
+      <div class="win-foot">
+        <span class="w-drag">${t.winDragHint}</span>
+        <span>#${count + 1}</span>
+      </div>
+    `;
+    document.getElementById('dialog-layer').appendChild(win);
+    makeWindowDraggable(win, win.querySelector('.win-titlebar'));
+
+    const rec = {
+      targetId: targetItem ? targetItem.id : null,
+      targetItem,
+      isNag,
+      nagIdx,
+      el: win
+    };
+    activeDialogs.push(rec);
+    audio.playPopupChime();
+    audio.setDroneIntensity(activeDialogs.length);
+    updateUrgencyStyles();
+
+    // Sensory Overload Fail Condition: 6 uncompleted dialogs simultaneously!
+    if (activeDialogs.length >= 6) {
+      triggerGameOver(false);
+    }
+  }
+
+  function updateUrgencyStyles() {
+    const isUrgent = activeDialogs.length >= 4;
+    activeDialogs.forEach(d => d.el.classList.toggle('urgent', isUrgent));
+  }
+
+  function refreshDialogLanguages() {
+    const t = I18N[lang];
+    activeDialogs.forEach(d => {
+      d.el.querySelector('.w-sender').textContent = t.winSender;
+      d.el.querySelector('.win-lock-tag').textContent = t.winLock;
+      d.el.querySelector('.w-drag').textContent = t.winDragHint;
+      d.el.querySelector('.win-body').textContent = d.isNag ? t.nags[d.nagIdx] : d.targetItem.cmd[lang];
+    });
+  }
+
+  function triggerGameOver(won) {
+    gameState = 'END';
+    document.getElementById('inspect-bar').classList.remove('visible');
+    document.getElementById('hud-left').classList.remove('visible');
+    document.getElementById('controls-bar').classList.remove('visible');
+    document.getElementById('dialog-layer').innerHTML = '';
+
+    const t = I18N[lang];
+    const tb = document.getElementById('end-titlebar');
+    tb.classList.toggle('win-mode', won);
+    tb.textContent = won ? t.winTitle : t.failTitle;
+    document.getElementById('end-heading').textContent = won ? t.winHeading : t.failHeading;
+    document.getElementById('pause-btn').style.display = 'none';
+    const sec = ((performance.now() - startTime) / 1000).toFixed(1);
+    const best = won ? saveBestTime(sec) : null;
+    document.getElementById('end-stats').textContent = won
+      ? t.statsWin(sec, best)
+      : t.statsFail(foundCount, activeDialogs.length);
+    document.getElementById('end-overlay').classList.add('visible');
+
+    if (won) audio.playCollectChime();
+    else audio.playAlarmBeep(true);
+  }
+
+  // =========================================================================
+  // 7. COMPARTMENT POP-OUT, SLICE SHIFT, MARQUEE PEEL & MAXIMIZE INSPECT
+  // =========================================================================
+  function openCompartment(compKey) {
+    if (gameState !== 'FRIDGE') return;
+    activeComp = compKey;
+    gameState = 'CLUSTER';
+    doorPivots[compKey].openTarget = -Math.PI * 0.62;
+    clusters[compKey].root.visible = true;
+    audio.playDoorPop(true);
+    triggerColdMist(clusters[compKey].cfg.y);
+    updateHUDState();
+  }
+
+  function closeCompartment() {
+    if (gameState === 'INSPECT') dismissInspection();
+    if (!activeComp) return;
+    doorPivots[activeComp].openTarget = 0;
+    const c = clusters[activeComp];
+    c.blocks.forEach(b => {
+      b.isDisplaced = false;
+      b.displaceTimer = 0;
+      b.targetOffset.set(0, 0, 0);
+      b.avalancheDropY = 0;
+    });
+    activeComp = null;
+    gameState = 'FRIDGE';
+    audio.playDoorPop(false);
+    updateHUDState();
+  }
+
+  function openInspection(blockData) {
+    if (gameState !== 'CLUSTER' || !blockData || blockData.collected) return;
+    inspectedBlock = blockData;
+    gameState = 'INSPECT';
+
+    // Temporarily move block to scene root front-and-center & make outer shell crystal clear
+    const cRoot = clusters[activeComp].root;
+    inspectedPrevPos.copy(blockData.group.position);
+    inspectedPrevRot.copy(blockData.group.rotation);
+    blockData.group.getWorldPosition(blockData.group.position);
+    cRoot.remove(blockData.group);
+    scene.add(blockData.group);
+    blockData.shellMat.opacity = 0.22;
+
+    const info = blockData.itemInfo;
+    const matchesActive = blockData.targetId !== null && activeDialogs.some(d => d.targetId === blockData.targetId);
+    document.getElementById('inspect-name').textContent = info.name[lang];
+    document.getElementById('inspect-sub').textContent = matchesActive
+      ? I18N[lang].matchHint
+      : (info.desc ? info.desc[lang] : I18N[lang].decoyHint);
+    document.getElementById('inspect-take-btn').style.display = matchesActive ? 'inline-block' : 'none';
+    document.getElementById('inspect-bar').classList.add('visible');
+  }
+
+  function dismissInspection() {
+    if (!inspectedBlock) return;
+    const b = inspectedBlock;
+    inspectedBlock = null;
+    b.shellMat.opacity = b.baseOpacity;
+    scene.remove(b.group);
+    if (activeComp && clusters[activeComp]) {
+      clusters[activeComp].root.add(b.group);
+      b.group.position.copy(inspectedPrevPos);
+      b.group.rotation.copy(inspectedPrevRot);
+      b.group.scale.set(1, 1, 1);
+    }
+    document.getElementById('inspect-bar').classList.remove('visible');
+    gameState = 'CLUSTER';
+  }
+
+  function takeInspectedItem() {
+    if (!inspectedBlock || inspectedBlock.targetId === null) return;
+    const tid = inspectedBlock.targetId;
+    const dIdx = activeDialogs.findIndex(d => d.targetId === tid);
+    if (dIdx === -1) return;
+
+    // Collect item & close matching Grandma dialog!
+    inspectedBlock.collected = true;
+    scene.remove(inspectedBlock.group);
+    inspectedBlock = null;
+    document.getElementById('inspect-bar').classList.remove('visible');
+    gameState = 'CLUSTER';
+
+    const removed = activeDialogs.splice(dIdx, 1)[0];
+    removed.el.remove();
+    foundCount++;
+    audio.playCollectChime();
+    audio.setDroneIntensity(activeDialogs.length);
+    updateUrgencyStyles();
+    updateHUDState();
+
+    if (foundCount >= TARGET_ITEMS.length) {
+      triggerGameOver(true);
+    } else if (activeDialogs.length === 0 && nextSpawnIndex < TARGET_ITEMS.length) {
+      // Smoothly bring in next command quickly if player cleared screen
+      nextCmdTimer = Math.min(nextCmdTimer, 2.2);
+    }
+  }
+
+  // Trigger vertical avalanche settling when blocks are pulled out from lower/mid rows
+  function triggerAvalancheAbove(comp, displacedSet) {
+    let dropped = 0;
+    comp.blocks.forEach(b => {
+      if (b.collected || displacedSet.has(b) || b.isDisplaced) return;
+      // Check if block directly underneath (gy - 1) was displaced
+      const below = comp.blocks.find(o => !o.collected && o.gx === b.gx && o.gz === b.gz && o.gy === b.gy - 1);
+      if (below && (displacedSet.has(below) || below.isDisplaced)) {
+        b.avalancheDropY = -0.34;
+        dropped++;
+      }
+    });
+    if (dropped > 0) {
+      audio.playClatter(dropped + 2);
+      showAvalancheBark();
+    }
+  }
+
+  function peelBlocksInMarquee(x1, y1, x2, y2) {
+    if (!activeComp) return;
+    const comp = clusters[activeComp];
+    const minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
+    const minY = Math.min(y1, y2), maxY = Math.max(y1, y2);
+
+    // Direction toward camera in cluster local space
+    const camDirWorld = new THREE.Vector3();
+    camera.getWorldDirection(camDirWorld).negate();
+    const invQuat = comp.root.quaternion.clone().invert();
+    const pullLocal = camDirWorld.applyQuaternion(invQuat).normalize().multiplyScalar(1.55);
+
+    const displaced = new Set();
+    const proj = new THREE.Vector3();
+    comp.blocks.forEach(b => {
+      if (b.collected) return;
+      b.group.getWorldPosition(proj);
+      proj.project(camera);
+      const sx = (proj.x * 0.5 + 0.5) * window.innerWidth;
+      const sy = (-proj.y * 0.5 + 0.5) * window.innerHeight;
+      if (sx >= minX && sx <= maxX && sy >= minY && sy <= maxY) {
+        // Peel outward radially + slightly toward camera so a clear sightline opens into the buried core!
+        const radial = b.basePos.clone();
+        if (radial.lengthSq() < 0.01) radial.set(0, 1, 0);
+        radial.normalize().multiplyScalar(1.35);
+        b.targetOffset.copy(pullLocal).multiplyScalar(0.45).add(radial);
+        b.isDisplaced = true;
+        b.displaceTimer = 2.4;
+        displaced.add(b);
+      }
+    });
+
+    if (displaced.size > 0) {
+      audio.playClatter(displaced.size);
+      triggerAvalancheAbove(comp, displaced);
+    }
+  }
+
+  function slideSliceFromBlock(anchorBlock, deltaX, deltaY) {
+    if (!activeComp || !anchorBlock) return;
+    const comp = clusters[activeComp];
+    const horizontal = Math.abs(deltaX) >= Math.abs(deltaY);
+    const sign = horizontal ? (deltaX >= 0 ? 1 : -1) : (deltaY >= 0 ? -1 : 1);
+    const offset = horizontal ? new THREE.Vector3(sign * 1.65, 0, 0) : new THREE.Vector3(0, sign * 1.55, 0);
+
+    const displaced = new Set();
+    comp.blocks.forEach(b => {
+      if (b.collected) return;
+      const sameSlice = horizontal ? (b.gy === anchorBlock.gy) : (b.gx === anchorBlock.gx);
+      if (sameSlice) {
+        b.targetOffset.copy(offset);
+        b.isDisplaced = true;
+        b.displaceTimer = 2.4;
+        displaced.add(b);
+      }
+    });
+    if (displaced.size > 0) {
+      audio.playClatter(displaced.size);
+      triggerAvalancheAbove(comp, displaced);
+    }
+  }
+
+  // =========================================================================
+  // 8. INPUT HANDLING (RAYCAST, MARQUEE, SLICE SHIFT, RIGHT-DRAG ORBIT)
+  // =========================================================================
+  const raycaster = new THREE.Raycaster();
+  const pointerNDC = new THREE.Vector2();
+  const marqueeEl = document.getElementById('marquee-box');
+  const hoverTag = document.getElementById('hover-tag');
+
+  let leftDown = false;
+  let rightDown = false;
+  let downX = 0, downY = 0;
+  let lastX = 0, lastY = 0;
+  let sliceAnchorBlock = null;
+  const orbitKeys = { w: false, a: false, s: false, d: false };
+
+  function setPointerFromEvent(e) {
+    pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+    pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  }
+
+  function raycastActiveBlocks() {
+    if (!activeComp) return null;
+    const meshes = clusters[activeComp].blocks.filter(b => !b.collected).map(b => b.shellMesh);
+    raycaster.setFromCamera(pointerNDC, camera);
+    const hits = raycaster.intersectObjects(meshes, false);
+    return hits.length > 0 ? hits[0].object.userData.blockData : null;
+  }
+
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (gameState === 'TITLE' || gameState === 'END') return;
+    audio.init();
+    setPointerFromEvent(e);
+    downX = lastX = e.clientX;
+    downY = lastY = e.clientY;
+
+    if (e.button === 2) {
+      rightDown = true;
+      return;
+    }
+    if (e.button !== 0) return;
+
+    if (gameState === 'INSPECT') {
+      // Clicking background puts item back; clicking maximized block takes if matched
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hitSelf = inspectedBlock && raycaster.intersectObject(inspectedBlock.shellMesh, false).length > 0;
+      if (hitSelf && inspectedBlock.targetId !== null && activeDialogs.some(d => d.targetId === inspectedBlock.targetId)) {
+        takeInspectedItem();
+      } else {
+        dismissInspection();
+      }
+      return;
+    }
+
+    if (gameState === 'FRIDGE') {
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hits = raycaster.intersectObjects(doorMeshes, false);
+      if (hits.length > 0) {
+        openCompartment(hits[0].object.userData.compKey);
+      }
+      return;
+    }
+
+    if (gameState === 'CLUSTER') {
+      leftDown = true;
+      sliceAnchorBlock = raycastActiveBlocks();
+      if (digMode === 'marquee' && !e.shiftKey) {
+        marqueeEl.style.left = `${downX}px`;
+        marqueeEl.style.top = `${downY}px`;
+        marqueeEl.style.width = '0px';
+        marqueeEl.style.height = '0px';
+      }
+    }
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (gameState === 'TITLE' || gameState === 'END') return;
+    setPointerFromEvent(e);
+
+    if (rightDown && gameState === 'CLUSTER' && activeComp) {
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      clusters[activeComp].rotY += dx * 0.009;
+      clusters[activeComp].rotX += dy * 0.009;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      return;
+    }
+
+    if (leftDown && gameState === 'CLUSTER') {
+      const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
+      if (digMode === 'orbit' && activeComp) {
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        clusters[activeComp].rotY += dx * 0.009;
+        clusters[activeComp].rotX += dy * 0.009;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        return;
+      }
+      if (digMode === 'marquee' && !e.shiftKey && dist > 8) {
+        marqueeEl.style.display = 'block';
+        marqueeEl.style.left = `${Math.min(downX, e.clientX)}px`;
+        marqueeEl.style.top = `${Math.min(downY, e.clientY)}px`;
+        marqueeEl.style.width = `${Math.abs(e.clientX - downX)}px`;
+        marqueeEl.style.height = `${Math.abs(e.clientY - downY)}px`;
+      }
+      return;
+    }
+
+    // Hover feedback on Fridge Doors
+    if (gameState === 'FRIDGE') {
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hits = raycaster.intersectObjects(doorMeshes, false);
+      if (hits.length > 0) {
+        const key = hits[0].object.userData.compKey;
+        hoverTag.textContent = I18N[lang].compNames[key];
+        hoverTag.style.left = `${e.clientX + 14}px`;
+        hoverTag.style.top = `${e.clientY - 12}px`;
+        hoverTag.style.display = 'block';
+        canvas.style.cursor = 'pointer';
+      } else {
+        hoverTag.style.display = 'none';
+        canvas.style.cursor = 'default';
+      }
+    } else {
+      hoverTag.style.display = 'none';
+      canvas.style.cursor = gameState === 'CLUSTER' ? (digMode === 'orbit' ? 'grab' : 'crosshair') : 'default';
+      if (gameState === 'CLUSTER' && digMode === 'slice') {
+        const hb = raycastActiveBlocks();
+        hoverSliceRow = hb ? hb.gy : -1;
+      } else {
+        hoverSliceRow = -1;
+      }
+    }
+  });
+
+  window.addEventListener('pointerup', (e) => {
+    if (e.button === 2) { rightDown = false; return; }
+    if (!leftDown) return;
+    leftDown = false;
+    marqueeEl.style.display = 'none';
+
+    if (gameState !== 'CLUSTER') return;
+    const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
+
+    if (dist < 10) {
+      // Short left-click on block -> Maximize Inspection (or click outside cluster to close)
+      if (sliceAnchorBlock) {
+        openInspection(sliceAnchorBlock);
+      } else {
+        closeCompartment();
+      }
+    } else {
+      if (digMode === 'orbit') {
+        // Orbit drag completed
+      } else if (digMode === 'marquee' && !e.shiftKey) {
+        peelBlocksInMarquee(downX, downY, e.clientX, e.clientY);
+      } else if (sliceAnchorBlock) {
+        slideSliceFromBlock(sliceAnchorBlock, e.clientX - downX, e.clientY - downY);
+      }
+    }
+    sliceAnchorBlock = null;
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'KeyP' && !e.repeat && (gameState === 'FRIDGE' || gameState === 'CLUSTER' || gameState === 'INSPECT')) {
+      setPaused(!isPaused);
+      return;
+    }
+    if (isPaused) return;
+    if (e.code === 'Escape') {
+      if (gameState === 'INSPECT') dismissInspection();
+      else if (gameState === 'CLUSTER') closeCompartment();
+      return;
+    }
+    if (e.code === 'Space' && gameState === 'CLUSTER' && !e.repeat) {
+      e.preventDefault();
+      const next = digMode === 'marquee' ? 'slice' : (digMode === 'slice' ? 'orbit' : 'marquee');
+      setDigMode(next);
+    }
+    if (e.code === 'KeyW' || e.code === 'ArrowUp') orbitKeys.w = true;
+    if (e.code === 'KeyS' || e.code === 'ArrowDown') orbitKeys.s = true;
+    if (e.code === 'KeyA' || e.code === 'ArrowLeft') orbitKeys.a = true;
+    if (e.code === 'KeyD' || e.code === 'ArrowRight') orbitKeys.d = true;
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'KeyW' || e.code === 'ArrowUp') orbitKeys.w = false;
+    if (e.code === 'KeyS' || e.code === 'ArrowDown') orbitKeys.s = false;
+    if (e.code === 'KeyA' || e.code === 'ArrowLeft') orbitKeys.a = false;
+    if (e.code === 'KeyD' || e.code === 'ArrowRight') orbitKeys.d = false;
+  });
+
+  // =========================================================================
+  // 9. UI SYNC & GAME START
+  // =========================================================================
+  function setDigMode(m) {
+    digMode = m;
+    document.getElementById('mode-orbit-btn').classList.toggle('active-mode', m === 'orbit');
+    document.getElementById('mode-marquee-btn').classList.toggle('active-mode', m === 'marquee');
+    document.getElementById('mode-slice-btn').classList.toggle('active-mode', m === 'slice');
+  }
+
+  function updateHUDState() {
+    const inCluster = (gameState === 'CLUSTER' || gameState === 'INSPECT');
+    document.getElementById('back-fridge-btn').style.display = inCluster ? 'inline-block' : 'none';
+    document.getElementById('mode-orbit-btn').style.display = inCluster ? 'inline-block' : 'none';
+    document.getElementById('mode-marquee-btn').style.display = inCluster ? 'inline-block' : 'none';
+    document.getElementById('mode-slice-btn').style.display = inCluster ? 'inline-block' : 'none';
+    document.getElementById('rot-left-btn').style.display = inCluster ? 'inline-block' : 'none';
+    document.getElementById('rot-right-btn').style.display = inCluster ? 'inline-block' : 'none';
+    document.getElementById('rot-flip-btn').style.display = inCluster ? 'inline-block' : 'none';
+    document.getElementById('progress-pill').textContent = `${foundCount} / ${TARGET_ITEMS.length}`;
+    document.getElementById('controls-bar').textContent = inCluster
+      ? I18N[lang].controlsCluster
+      : I18N[lang].controlsFridge;
+  }
+
+  function applyLanguage(nextLang) {
+    lang = nextLang;
+    const t = I18N[lang];
+    document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en';
+    document.getElementById('t-bar-label').textContent = t.barLabel;
+    document.getElementById('title-h1').textContent = t.titleH1;
+    document.getElementById('title-sub').textContent = t.titleSub;
+    document.getElementById('start-btn').textContent = t.startBtn;
+    document.getElementById('title-hint').innerHTML = t.titleHint;
+    document.getElementById('back-fridge-btn').textContent = t.backFridge;
+    document.getElementById('mode-orbit-btn').textContent = t.modeOrbit;
+    document.getElementById('mode-marquee-btn').textContent = t.modeMarquee;
+    document.getElementById('mode-slice-btn').textContent = t.modeSlice;
+    document.getElementById('audio-btn').textContent = audio.muted ? t.audioOff : t.audioOn;
+    document.getElementById('pause-btn').textContent = t.pauseBtn;
+    document.getElementById('pause-bar-label').textContent = t.pauseBar;
+    document.getElementById('pause-resume-btn').textContent = t.pauseResume;
+    document.getElementById('pause-restart-btn').textContent = t.pauseRestart;
+    refreshTitleBest();
+    document.getElementById('inspect-take-btn').textContent = t.takeBtn;
+    document.getElementById('inspect-putback-btn').textContent = t.putBackBtn;
+    document.getElementById('replay-btn').textContent = t.replayBtn;
+    document.getElementById('title-zh').classList.toggle('active', lang === 'zh');
+    document.getElementById('title-en').classList.toggle('active', lang === 'en');
+    refreshDialogLanguages();
+    updateHUDState();
+  }
+
+  function startNewGame() {
+    audio.init();
+    document.getElementById('dialog-layer').innerHTML = '';
+    activeDialogs.length = 0;
+    inspectedBlock = null;
+    activeComp = null;
+    foundCount = 0;
+    nextSpawnIndex = 0;
+    nextCmdTimer = 30.0;
+    alarmAccum = 0;
+    startTime = performance.now();
+
+    Object.values(doorPivots).forEach(d => { d.openTarget = 0; d.pivot.rotation.y = 0; });
+    populateAllCompartments();
+
+    gameState = 'FRIDGE';
+    isPaused = false;
+    document.getElementById('pause-overlay').classList.remove('visible');
+    document.getElementById('pause-btn').style.display = 'inline-block';
+    document.getElementById('title-overlay').classList.add('hidden');
+    document.getElementById('end-overlay').classList.remove('visible');
+    document.getElementById('inspect-bar').classList.remove('visible');
+    document.getElementById('hud-left').classList.add('visible');
+    document.getElementById('controls-bar').classList.add('visible');
+    setDigMode('orbit');
+    updateHUDState();
+
+    // Command #1 arrives immediately at 0:00!
+    spawnGrandmaDialog();
+  }
+
+  function setPaused(p) {
+    if (gameState === 'TITLE' || gameState === 'END') return;
+    isPaused = p;
+    document.getElementById('pause-overlay').classList.toggle('visible', isPaused);
+    if (isPaused) {
+      pauseStartTime = performance.now();
+      if (audio.master && audio.ctx) audio.master.gain.setTargetAtTime(0, audio.ctx.currentTime, 0.05);
+    } else {
+      startTime += (performance.now() - pauseStartTime);
+      lastTime = performance.now();
+      if (audio.master && audio.ctx && !audio.muted) audio.master.gain.setTargetAtTime(0.78, audio.ctx.currentTime, 0.05);
+    }
+  }
+  document.getElementById('pause-btn').addEventListener('click', () => setPaused(!isPaused));
+  document.getElementById('pause-resume-btn').addEventListener('click', () => setPaused(false));
+  document.getElementById('pause-restart-btn').addEventListener('click', startNewGame);
+  document.getElementById('start-btn').addEventListener('click', startNewGame);
+  document.getElementById('replay-btn').addEventListener('click', startNewGame);
+  document.getElementById('back-fridge-btn').addEventListener('click', closeCompartment);
+  document.getElementById('mode-orbit-btn').addEventListener('click', () => setDigMode('orbit'));
+  document.getElementById('rot-left-btn').addEventListener('click', () => {
+    if (activeComp && clusters[activeComp]) clusters[activeComp].rotY -= Math.PI / 2;
+  });
+  document.getElementById('rot-right-btn').addEventListener('click', () => {
+    if (activeComp && clusters[activeComp]) clusters[activeComp].rotY += Math.PI / 2;
+  });
+  document.getElementById('rot-flip-btn').addEventListener('click', () => {
+    if (activeComp && clusters[activeComp]) clusters[activeComp].rotX += Math.PI / 2;
+  });
+  document.getElementById('mode-marquee-btn').addEventListener('click', () => setDigMode('marquee'));
+  document.getElementById('mode-slice-btn').addEventListener('click', () => setDigMode('slice'));
+  document.getElementById('inspect-take-btn').addEventListener('click', takeInspectedItem);
+  document.getElementById('inspect-putback-btn').addEventListener('click', dismissInspection);
+  document.getElementById('title-zh').addEventListener('click', () => applyLanguage('zh'));
+  document.getElementById('title-en').addEventListener('click', () => applyLanguage('en'));
+  document.getElementById('lang-btn').addEventListener('click', () => applyLanguage(lang === 'zh' ? 'en' : 'zh'));
+  document.getElementById('audio-btn').addEventListener('click', () => {
+    audio.init();
+    audio.setMuted(!audio.muted);
+    document.getElementById('audio-btn').textContent = audio.muted ? I18N[lang].audioOff : I18N[lang].audioOn;
+  });
+
+  // =========================================================================
+  // 10. MAIN LOOP: MAGNETIZE COLLAPSE, LINE-OF-SIGHT SHIMMER & ALARM
+  // =========================================================================
+  const losRay = new THREE.Raycaster();
+  let losAccum = 0;
+  let lastTime = performance.now();
+
+  function updateLineOfSightShimmer() {
+    if (!activeComp || gameState !== 'CLUSTER') return;
+    const comp = clusters[activeComp];
+    const activeTargetIds = new Set(activeDialogs.filter(d => d.targetId !== null).map(d => d.targetId));
+    const liveMeshes = comp.blocks.filter(b => !b.collected).map(b => b.shellMesh);
+
+    const worldPos = new THREE.Vector3();
+    comp.blocks.forEach(b => {
+      if (b.collected) return;
+      if (b.targetId !== null && activeTargetIds.has(b.targetId)) {
+        b.group.getWorldPosition(worldPos);
+        const dir = worldPos.clone().sub(camera.position).normalize();
+        losRay.set(camera.position, dir);
+        const hits = losRay.intersectObjects(liveMeshes, false);
+        b.isRimGlowing = (hits.length > 0 && hits[0].object === b.shellMesh);
+      } else {
+        b.isRimGlowing = false;
+      }
+    });
+  }
+
+  function animate(now) {
+    requestAnimationFrame(animate);
+    if (isPaused) return;
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    const elapsed = now / 1000;
+
+    // 1. Smoothly blend camera between daunting low-angle fridge view & centered cluster view
+    const inClusterView = (gameState === 'CLUSTER' || gameState === 'INSPECT');
+    camera.position.lerp(inClusterView ? camClusterPos : camFridgePos, Math.min(1, dt * 5.5));
+    currentCamLook.lerp(inClusterView ? camClusterLook : camFridgeLook, Math.min(1, dt * 5.5));
+    camera.lookAt(currentCamLook);
+
+    // Animate Fridge Doors smoothly
+    Object.values(doorPivots).forEach(d => {
+      d.pivot.rotation.y += (d.openTarget - d.pivot.rotation.y) * Math.min(1, dt * 8);
+    });
+
+    // 2. 30-Second Grandma Escalation & Open-Door Alarm
+    if (gameState === 'FRIDGE' || gameState === 'CLUSTER' || gameState === 'INSPECT') {
+      nextCmdTimer -= dt;
+      const cmdPill = document.getElementById('next-cmd-pill');
+      cmdPill.textContent = `${Math.max(0, Math.ceil(nextCmdTimer))}s`;
+      cmdPill.classList.toggle('warn', nextCmdTimer <= 5.0);
+      if (nextCmdTimer <= 0) {
+        nextCmdTimer = 30.0;
+        spawnGrandmaDialog();
+      }
+      // Escalating open-door alarm (2.4 kHz beep) once 3+ dialogs are active
+      if (activeDialogs.length >= 3) {
+        const interval = activeDialogs.length >= 5 ? 0.42 : (activeDialogs.length === 4 ? 0.72 : 1.15);
+        alarmAccum += dt;
+        if (alarmAccum >= interval) {
+          alarmAccum = 0;
+          audio.playAlarmBeep(false);
+        }
+      }
+    }
+
+    // 3. Animate Popped-Out Compartment Cluster, Orbit & 1.4s Magnetize Collapse
+    Object.entries(clusters).forEach(([key, comp]) => {
+      const isActive = (key === activeComp);
+      const targetPos = isActive ? new THREE.Vector3(0, 0.2, 2.8) : new THREE.Vector3(0, comp.cfg.y, -0.5);
+      const targetScale = isActive ? 1.0 : 0.001;
+
+      comp.root.position.lerp(targetPos, Math.min(1, dt * 8));
+      const s = comp.root.scale.x + (targetScale - comp.root.scale.x) * Math.min(1, dt * 8);
+      comp.root.scale.set(s, s, s);
+      if (!isActive && s < 0.02) comp.root.visible = false;
+
+      if (isActive && gameState === 'CLUSTER') {
+        if (orbitKeys.a) comp.rotY -= 1.8 * dt;
+        if (orbitKeys.d) comp.rotY += 1.8 * dt;
+        if (orbitKeys.w) comp.rotX -= 1.8 * dt;
+        if (orbitKeys.s) comp.rotX += 1.8 * dt;
+        comp.root.rotation.y += (comp.rotY - comp.root.rotation.y) * Math.min(1, dt * 10);
+        comp.root.rotation.x += (comp.rotX - comp.root.rotation.x) * Math.min(1, dt * 10);
+
+        let slammedCount = 0;
+        comp.blocks.forEach(b => {
+          if (b.collected) return;
+          if (b.isDisplaced) {
+            b.displaceTimer -= dt;
+            if (b.displaceTimer <= 0) {
+              b.isDisplaced = false;
+              b.targetOffset.set(0, 0, 0);
+              slammedCount++;
+            }
+          }
+          // Smoothly interpolate block offset + shudder right before magnetize slam
+          const lerpRate = b.isDisplaced ? 11 : 16;
+          b.currentOffset.lerp(b.targetOffset, Math.min(1, dt * lerpRate));
+          if (!b.isDisplaced) b.avalancheDropY += (0 - b.avalancheDropY) * Math.min(1, dt * 8);
+
+          const shudder = (b.isDisplaced && b.displaceTimer < 0.75) ? (Math.random() - 0.5) * 0.045 : 0;
+          b.group.position.set(
+            b.basePos.x + b.currentOffset.x + shudder,
+            b.basePos.y + b.currentOffset.y + b.avalancheDropY + shudder * 0.5,
+            b.basePos.z + b.currentOffset.z
+          );
+
+          // Line-of-sight target golden rim shimmer OR subtle slice hover preview
+          if (b.isRimGlowing) {
+            b.rimMat.color.setHex(0xfacc15);
+            b.rimMat.opacity = 0.55 + Math.sin(elapsed * 9) * 0.4;
+          } else if (digMode === 'slice' && hoverSliceRow === b.gy) {
+            b.rimMat.color.setHex(0x38bdf8);
+            b.rimMat.opacity = 0.45;
+          } else {
+            b.rimMat.opacity = 0;
+          }
+        });
+
+        if (slammedCount > 0) {
+          audio.playClatter(slammedCount + 2);
+          showAvalancheBark();
+        }
+      }
+    });
+
+    // 4. Animate Maximized Single-Block Inspection (front-and-center gentle spin)
+    if (gameState === 'INSPECT' && inspectedBlock) {
+      inspectedBlock.group.position.lerp(new THREE.Vector3(0, 0.35, 5.55), Math.min(1, dt * 10));
+      inspectedBlock.group.scale.lerp(new THREE.Vector3(1.65, 1.65, 1.65), Math.min(1, dt * 10));
+      inspectedBlock.group.rotation.y += dt * 1.1;
+      inspectedBlock.group.rotation.x = Math.sin(elapsed * 1.5) * 0.18;
+    }
+
+    // 4b. Update Cold-Mist Vapor Puff
+    if (mistLife > 0) {
+      mistLife = Math.max(0, mistLife - dt);
+      mistMat.opacity = Math.min(0.32, mistLife * 0.24);
+      const attr = mistGeo.attributes.position;
+      for (let i = 0; i < mistCount; i++) {
+        attr.setXYZ(
+          i,
+          attr.getX(i) + mistVel[i].x * dt,
+          attr.getY(i) + mistVel[i].y * dt,
+          attr.getZ(i) + mistVel[i].z * dt
+        );
+      }
+      attr.needsUpdate = true;
+    } else {
+      mistMat.opacity = 0;
+    }
+
+    // 5. Line-of-Sight Target Shimmer Check (~10 Hz)
+    losAccum += dt;
+    if (losAccum >= 0.1) {
+      losAccum = 0;
+      updateLineOfSightShimmer();
+    }
+
+    renderer.render(scene, camera);
+  }
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  window.addEventListener('load', () => {
+    applyLanguage('zh');
+    populateAllCompartments();
+    requestAnimationFrame(animate);
+  });
+})();
+</script>
+</body>
+</html>

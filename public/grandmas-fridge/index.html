@@ -464,6 +464,46 @@
     letter-spacing: 0.14em;
     cursor: pointer;
   }
+
+body:after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,transparent 40%,#2610035c 100%)}
+#title-overlay{align-items:flex-start;padding:6vw;background:linear-gradient(90deg,#111c17fa,#152019cf 31%,transparent 68%);overflow:auto}
+#title-overlay .title-box{border:none;box-shadow:none;background:none;width:min(40vw,530px);margin:auto 0}
+#title-overlay .title-bar-top{background:none;color:#eac487;padding:0 0 14px;border-bottom:1px solid #ffdda159;font: bold 12px monospace;letter-spacing:.13em}
+#title-overlay .title-content{text-align:left;padding:24px 0 0}
+.title-h1{font:bold min(6.7vw,90px)/1.13 'Songti TC','Noto Serif TC',serif;letter-spacing:.04em;color:#ffefce;text-shadow:1px 3px 10px #26140766}
+:lang(en) .title-h1{font:bold min(6vw,78px)/.98 Georgia,serif;letter-spacing:-.045em}
+.title-sub{color:#fff5dd;font-size:clamp(14px,1.2vw,17px);margin:18px 0 24px;max-width:32em}
+#start-btn,#original{display:block;text-decoration:none;text-align:left;padding:15px 18px;font:bold 15px system-ui;letter-spacing:.05em;color:#fff4da;border:1px solid #ffdf9b88;margin:9px 0;background:#a5311d}
+#original{background:#10241b88}
+#original:hover,#start-btn:hover{background:#ce4a28}
+#start-btn:after,#original:after{content:'→';float:right}
+#title-best{color:#ffc87a}
+.title-lang-row{border:1px solid #ebdbba88;margin:0 0 12px}
+.t-lang{background:transparent;color:#fff2dc}
+.t-lang.active{background:#ffebc1;color:#173b2d}
+#guide{color:#f4d9ac;margin-top:19px;font-size:14px;cursor:pointer}
+#title-hint{background:none;border:none;color:#fff3d7;padding:0;font-size:13px}
+body:has(#title-overlay:not(.hidden)) #hud-right{display:none}
+#inspect-bar{z-index:56}
+#hud-left{max-width:calc(100vw - 320px)}
+#controls-bar{pointer-events:none}
+@media(max-width:1020px){
+#hud-left{top:53px;max-width:97vw;gap:4px;left:6px}
+.retro-btn,.retro-pill{font-size:11px;padding:6px}
+#hud-right{right:6px;top:6px}
+.grandma-win{width:min(247px,75vw)}
+.win-body{padding:6px;font-size:12px}
+.win-foot,#controls-bar.visible{display:none}
+}
+@media(max-aspect-ratio:1/1){
+#title-overlay{justify-content:flex-end;background:linear-gradient(0deg,#101d16 6%,#101d16df 35%,transparent 76%)}
+#title-overlay .title-box{width:100%;margin:auto 0 0}
+.title-h1,:lang(en) .title-h1{font-size:min(10vw,57px)}
+.title-sub{margin:10px 0}
+#title-overlay .title-content{padding-top:10px}
+#start-btn,#original{padding:12px;font-size:14px}
+#guide{margin-top:10px}
+}
 </style>
 </head>
 <body>
@@ -511,7 +551,7 @@
   <div class="title-box">
     <div class="title-bar-top">
       <span id="t-bar-label">阿嬤的廚房 · 1988</span>
-      <span>[3-DOOR]</span>
+      <span>1988</span>
     </div>
     <div class="title-content">
       <h1 class="title-h1" id="title-h1">阿嬤的冰箱</h1>
@@ -522,12 +562,12 @@
       </div>
       <div class="title-best" id="title-best"></div>
       <button id="start-btn" type="button">打開冰箱</button>
-      <div class="title-hint" id="title-hint">
+      <a id="original" href="module1.html">01　原版</a><details id="guide"><summary id="how">玩法</summary><div class="title-hint" id="title-hint">
         • 點擊三扇冰箱門彈出該層 3D 食物堆疊<br>
-        • 左鍵拖曳「框選拉出」或切換「整層滑動」，鬆開 1.4 秒後會急速吸回並引發崩塌<br>
+        • 預設拖曳旋轉，切換「框選拉出」或切換「整層滑動」，鬆開 1.4 秒後會急速吸回並引發崩塌<br>
         • 右鍵拖曳（或 WASD）旋轉視角 · 左鍵單擊方塊放大檢視並拿取<br>
         • 阿嬤的視窗無法關閉，只能拖到邊邊，直到把東西拿出來！
-      </div>
+      </div></details>
     </div>
   </div>
 </div>
@@ -617,7 +657,7 @@
       titleH1: 'GRANDMA\'S FRIDGE',
       titleSub: 'Dissect dense stacks of frosted tubs and striped plastic bags to find all 5 items before Grandma\'s unclosable alerts overwhelm your screen.',
       startBtn: 'OPEN FRIDGE',
-      titleHint: '• Click any of the 3 fridge doors to pop out its packed 3D block stack<br>• Left-drag to Marquee Peel or Slide a full slice—displaced blocks shudder and slam back after 1.4s!<br>• Right-drag (or WASD) to orbit · Left-click any exposed block to inspect & take<br>• Grandma\'s popups cannot be closed—drag them aside until you retrieve the exact item!',
+      titleHint: '• Click any of the 3 fridge doors to pop out its packed 3D block stack<br>• Drag to orbit. Switch tools to Marquee Peel or Slide a full slice—displaced blocks shudder and slam back after 1.4s!<br>• Right-drag (or WASD) to orbit · Left-click any exposed block to inspect & take<br>• Grandma\'s popups cannot be closed—drag them aside until you retrieve the exact item!',
       backFridge: 'Close / Switch',
       modeOrbit: 'Orbit View',
       modeMarquee: 'Marquee Peel',
@@ -1096,11 +1136,11 @@
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x9a9688);
 
-  const camera = new THREE.PerspectiveCamera(76, window.innerWidth / window.innerHeight, 0.1, 60);
+  const camera = new THREE.PerspectiveCamera(43, window.innerWidth / window.innerHeight, 0.1, 60);
   // Symmetrical low-angle 3-point perspective: fridge sides taper strongly upward while floor tiles radiate out below
-  const camFridgePos = new THREE.Vector3(0, -1.55, 5.65);
-  const camFridgeLook = new THREE.Vector3(0, 0.35, -0.6);
-  const camClusterPos = new THREE.Vector3(0, 0.2, 6.95);
+  const camFridgePos = new THREE.Vector3(1.36, .28, 9.65);
+  const camFridgeLook = new THREE.Vector3(0, -.1, -.4);
+  const camClusterPos = new THREE.Vector3(0, 0.2, 9);
   const camClusterLook = new THREE.Vector3(0, 0.2, 2.5);
   camera.position.copy(camFridgePos);
   camera.lookAt(camFridgeLook);
@@ -1267,7 +1307,217 @@
   // =========================================================================
   // 5. TRANSLUCENT 3D BLOCK SYSTEM (RUBIK'S + JENGA CLUSTERS)
   // =========================================================================
-  const clusters = {}; // compKey -> { root, blocks[], dims }
+  
+// Module 2 • afternoon in the kitchen
+const T=THREE, tau=Math.PI*2;
+function paint(draw,w=512,h=512,linear=false){
+ const c=document.createElement('canvas');c.width=w;c.height=h;
+ draw(c.getContext('2d'),w,h);
+ const t=new T.CanvasTexture(c);if(!linear)t.encoding=T.sRGBEncoding;t.anisotropy=4;return t;
+}
+function grain(ctx,n=24000,size=2){
+ for(let i=0;i<n;i++){
+ ctx.fillStyle=Math.random()<.5?'#220d0020':'#fffde825';
+ ctx.fillRect(Math.random()*512,Math.random()*512,Math.random()*size,Math.random()*size)}
+}
+function rounded(w,h,d,r=.045,n=6){
+ r=Math.min(r,w*.48,h*.48,d*.48);
+ const geo=new T.BoxGeometry(w,h,d,n,n,n),p=geo.attributes.position,N=geo.attributes.normal;
+ const max=new T.Vector3(w/2-r,h/2-r,d/2-r),min=max.clone().negate();
+ for(let i=0;i<p.count;i++){
+ 
+ const v=new T.Vector3().fromBufferAttribute(p,i);
+ // Redistribute the edge samples over the arc of the bevel.
+ for(const axis of ['x','y','z']){
+   const half=max[axis]+r, u=Math.abs(v[axis])/half;
+   if(u>.001)v[axis]=Math.sign(v[axis])*(max[axis]+r*Math.tan(Math.max(0,(u-2/n)/(1-2/n))*Math.PI/4))
+ }
+ const q=v.clone().clamp(min,max);
+ const a=v.sub(q).normalize();N.setXYZ(i,a.x,a.y,a.z);q.addScaledVector(a,r);p.setXYZ(i,q.x,q.y,q.z);
+ const face=Math.floor(i/((n+1)*(n+1)));
+ const u=[-q.z/d,q.z/d,q.x/w,q.x/w,q.x/w,-q.x/w][face], y=face===2?-q.z/d:face===3?q.z/d:q.y/h;
+ geo.attributes.uv.setXY(i,.5+u,.5+y)}
+ return geo
+}
+function mat(color,roughness=.45,metalness=0,extra={}){
+ return new T.MeshStandardMaterial({color,roughness,metalness,...extra})
+}
+function mesh(parent,geo,m,x=0,y=0,z=0){
+ const o=new T.Mesh(geo,typeof m==='number'?mat(m):m);
+ o.position.set(x,y,z);parent.add(o);return o
+}
+function box(p,m,x,y,z,w,h,d,r=0){
+ return mesh(p,r?rounded(w,h,d,r):new T.BoxGeometry(w,h,d),m,x,y,z)
+}
+function cyl(p,m,x,y,z,r,h,b=r){
+ return mesh(p,new T.CylinderGeometry(r,b,h,40),m,x,y,z)
+}
+function oval(p,m,x,y,z,w,h,d){
+ const o=mesh(p,new T.SphereGeometry(1,22,15),m,x,y,z);o.scale.set(w,h,d);return o
+}
+function print(p,t,x,y,z,w,h,angle=0){
+ const o=mesh(p,new T.PlaneGeometry(w,h),mat(0xffffff,.64,0,{map:t,alphaTest:.2}),x,y,z);o.rotation.z=angle;return o
+}
+const soft=paint(c=>{
+ const g=c.createRadialGradient(256,256,0,256,256,256);
+ g.addColorStop(0,'white');g.addColorStop(.45,'#ffffff80');g.addColorStop(1,'#ffffff00');c.fillStyle=g;c.fillRect(0,0,512,512)
+});
+function contact(p,x,y,z,w,h,a=.66,floor=true){
+ const o=mesh(p,new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:soft,color:0x170e07,transparent:true,opacity:a,depthWrite:false}),x,y,z);
+ if(floor)o.rotation.x=-Math.PI/2
+}
+const frost=paint(c=>{
+ c.fillStyle='#777';c.fillRect(0,0,512,512);grain(c,62000,4);
+ for(let i=0;i<650;i++){
+ const x=Math.random()*512,y=Math.random()*512,r=1+Math.random()**4*7;
+ const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'#fff');g.addColorStop(.68,'#999');g.addColorStop(1,'#555');
+ c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,tau);c.fill()
+ }
+},512,512,true)
+function dressKitchen(){
+ renderer.outputEncoding=T.sRGBEncoding;
+ renderer.toneMappingExposure=1.04;
+ renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+ // The reflection probe contains a divided window and two fluorescent tubes.
+ const probe=new T.Scene();
+ const sky=paint((c,w,h)=>{
+ let g=c.createLinearGradient(0,0,0,h);['#7b6d59','#a18461','#564638','#181412','#433226'].forEach((v,i)=>g.addColorStop(i/4,v));
+ c.fillStyle=g;c.fillRect(0,0,w,h);c.fillStyle='#fff6de';
+ for(let i=0;i<4;i++)for(let j=0;j<3;j++)c.fillRect(110+i*44,155+j*45,40,42);
+ c.fillRect(620,180,185,8);c.fillRect(620,191,185,8);c.fillRect(865,198,30,100)
+ },1024,512);
+ mesh(probe,new T.SphereGeometry(15,48,24),new T.MeshBasicMaterial({side:T.BackSide,map:sky}));
+ const pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromScene(probe,.012).texture;pm.dispose();
+ scene.children.find(o=>o.isAmbientLight).intensity=.15;
+ kitchenLight.position.set(-5,6,4);kitchenLight.color.setHex(0xffd59c);kitchenLight.intensity=2.15;
+ kitchenLight.castShadow=true;
+ Object.assign(kitchenLight.shadow.camera,{left:-7,right:7,top:6,bottom:-6,near:.3,far:23});kitchenLight.shadow.camera.updateProjectionMatrix();
+ kitchenLight.shadow.mapSize.set(1536,1536);kitchenLight.shadow.bias=-.00035;kitchenLight.shadow.normalBias=.013;kitchenLight.shadow.radius=3;
+ coolFill.intensity=.32;rimBackLight.intensity=.18;
+ tileWall.material.map.encoding=T.sRGBEncoding;tileWall.material.map.repeat.set(13,7.3125);
+ tileWall.material.bumpMap=tileWall.material.map;tileWall.material.bumpScale=.042;
+ kitchenFloor.material.map.encoding=T.sRGBEncoding;kitchenFloor.material.map.repeat.set(15,6.56);
+ kitchenFloor.material.bumpMap=kitchenFloor.material.map;kitchenFloor.material.bumpScale=.035;
+ fridgeShadow.visible=false;mistMat.map=soft;
+ contact(scene,.15,-2.939,-.5,6,4.5,.95);contact(scene,0,-2.935,-.25,4.6,3.4,.96);
+ contact(scene,.4,0,-2.18,7,9,.94,false);
+ cabinet.geometry=rounded(3.2,5.5,2,.135,12);
+ bodyMat.color.setHex(0x435b43);doorGreenMat.color.setHex(0x829d71);
+ doorGreenMat.bumpMap=frost;doorGreenMat.bumpScale=.0016;
+ doorGreenMat.envMapIntensity=1.35;
+ const steel=mat(0xc4bbb0,.25,.9),ink=mat(0x191a17),cream=mat(0xe9d7ab,.24),red=mat(0xa52610,.22);
+ for(const o of fridgeGroup.children)if(o.material?.isMeshBasicMaterial)o.material.color.setHex(0x293127);
+ doorMeshes.forEach((o,i)=>{
+ const p=o.parent,h=compConfigs[i].h-.08;
+ o.geometry=rounded(3.1,h,.16,.075,14);
+ box(p,ink,1.55,0,-.012,3.08,h+.05,.046,.018);
+ for(const ch of p.children)if(ch.material===trimMat||ch.material===darkHandleMat){
+ const {width,height,depth}=ch.geometry.parameters;ch.geometry=rounded(width,height,depth,.025);
+ }
+ for(const a of [-1,1])cyl(p,steel,.015,a*(h/2-.112),.08,.052,.17)
+ });
+ for(let i=0;i<23;i++)box(fridgeGroup,ink,-1.32+i*.12,-2.64,1.004,.071,.075,.02,.009);
+ for(const x of [-1.31,1.31])box(fridgeGroup,ink,x,-2.79,.7,.3,.14,.35,.035);
+ const note=paint(c=>{
+ c.fillStyle='#ffebb4';c.fillRect(0,0,512,512);c.fillStyle='#ba4634';
+ for(let i=0;i<5;i++)c.fillRect(18,95+i*96,476,2);
+ c.fillStyle='#373127';c.font='bold 66px KaiTi, BiauKai, serif';c.textAlign='center';
+ ['記得買','雞蛋　蔥','米酒　鹽','別買薑！'].forEach((v,i)=>c.fillText(v,256,170+i*96));grain(c)
+ });
+ const mid=doorPivots.main.pivot;
+ print(mid,note,2.02,.24,.18,.68,.72,-.095);
+ cyl(mid,red,2.04,.54,.21,.092,.055).rotation.x=Math.PI/2;
+ const photo=paint(c=>{
+ c.fillStyle='#fff6da';c.fillRect(0,0,512,512);c.fillStyle='#ecb882';c.fillRect(22,22,468,395);
+ c.fillStyle='#ffe8b2';c.beginPath();c.arc(310,154,72,0,tau);c.fill();
+ ['#b36e57','#764a43','#324443','#182b2b'].forEach((v,i)=>{
+ c.fillStyle=v;c.beginPath();c.moveTo(22,417);
+ for(let x=22;x<=490;x+=3)c.lineTo(x,195+i*52+Math.sin(x/80+i*4)*48+Math.sin(x/20)*9+Math.random()*7);
+ c.lineTo(490,417);c.fill()});
+ grain(c);c.font='32px serif';c.fillText('阿里山   1986.04',128,477)
+ });
+ print(mid,photo,.88,-.32,.18,.83,.73,.13);
+ cyl(mid,cream,.78,.005,.215,.077,.05).rotation.x=Math.PI/2;
+ const woodTex=paint(c=>{
+ c.fillStyle='#824727';c.fillRect(0,0,512,512);
+ for(let i=0;i<1300;i++){
+ c.fillStyle=Math.random()<.5?'#ffd89215':'#240f0618';c.fillRect(Math.random()*512,Math.random()*512,Math.random()*3,Math.random()*430)}
+ grain(c)});
+ const wood=mat(0xffffff,.49,0,{map:woodTex}),stone=mat(0x48423b,.32,0,{bumpMap:frost,bumpScale:.006});
+ for(const s of [-1,1]){
+ box(scene,wood,s*5.89,-1.73,-1,8,2.44,2.24);
+ box(scene,stone,s*5.86,-.47,-.95,8,.16,2.48,.04);
+ for(let i=0;i<6;i++){
+ const x=s*(2.57+i*1.36);
+ box(scene,wood,x,-1.71,.15,1.32,2.18,.085,.036);
+ box(scene,steel,x,-.83,.243,.51,.056,.095,.026)
+ }
+ }
+ // Taiwanese enamel electric cooker, switch, side grips, stacked bowls.
+ const cooker=new T.Group();scene.add(cooker);cooker.position.set(3.03,-.385,-.66);
+ contact(cooker,0,.006,0,2.45,1.85,.95);
+ cyl(cooker,ink,0,.07,0,.64,.12);cyl(cooker,red,0,.5,0,.78,.81,.68);
+ cyl(cooker,steel,0,.92,0,.81,.085);oval(cooker,steel,0,.961,0,.754,.16,.754);
+ cyl(cooker,ink,0,1.16,0,.145,.12,.093);
+ for(const s of [-1,1])box(cooker,ink,s*.83,.77,0,.32,.14,.38,.06);
+ box(cooker,cream,0,.47,.74,.43,.37,.08,.038);box(cooker,ink,0,.43,.812,.22,.076,.1,.03);
+ cyl(cooker,red,0,.56,.79,.039,.03).rotation.x=Math.PI/2;
+ for(let i=0;i<4;i++){
+ cyl(scene,cream,4.65,-.21+i*.097,-.72,.54,.345,.238);
+ cyl(scene,0x243957,4.65,-.062+i*.097,-.72,.542,.021)
+ }
+ const cal=paint(c=>{
+ c.fillStyle='#ffefd0';c.fillRect(0,0,512,512);c.fillStyle='#ab2012';c.fillRect(0,0,512,100);c.textAlign='center';
+ c.fillStyle='#fff4de';c.font='bold 51px serif';c.fillText('民國七十七年',256,71);
+ c.fillStyle='#ae2616';c.font='bold 308px serif';c.fillText('18',256,369);
+ c.fillStyle='#22221c';c.font='bold 49px serif';c.fillText('九月　星期日',256,468);grain(c)
+ });
+ box(scene,wood,3.16,2,-2.1,1.4,1.64,.1);print(scene,cal,3.16,2,-2.03,1.33,1.55,.015);
+ box(scene,wood,5.9,1.46,-1.77,3.26,.115,.78);
+ for(let i=0;i<6;i++){
+ const x=4.64+i*.54,h=.54+.38*Math.random();
+ cyl(scene,i%2?cream:0x394326,x,1.52+h/2,-1.76,.22,h);cyl(scene,red,x,1.55+h,-1.76,.223,.098)
+ }
+ const light=new T.MeshBasicMaterial({color:0xffefcc,toneMapped:false});
+ box(scene,light,-4.6,1.79,-2.09,4.85,3.54,.065);
+ for(let i=0;i<=6;i++)box(scene,wood,-7.03+i*.81,1.79,-1.99,.068,3.65,.12);
+ for(let i=0;i<=3;i++)box(scene,wood,-4.6,.02+i*1.18,-1.985,4.97,.081,.12);
+ box(scene,wood,-4.6,-.02,-1.82,5,.14,.64);
+ cyl(scene,cream,-2.72,-.04,-.59,.34,.69,.254);
+ for(let i=0;i<17;i++){
+ const a=i*2.4;
+ cyl(scene,i%3?wood:steel,-2.72+Math.cos(a)*.21,.49+Math.random()*.14,-.59+Math.sin(a)*.22,.026,1.31).rotation.z=-Math.cos(a)*.24
+ }
+ const pot=mat(0x87442b);
+ cyl(scene,pot,-4.33,-.045,-.82,.53,.66,.35);
+ for(let i=0;i<24;i++){
+ const a=i*2.4;
+ const leaf=oval(scene,i%2?0x486031:0x263f20,-4.33+.46*Math.cos(a),.56+Math.random()*.67,-.82+.45*Math.sin(a),.17,.55,.045);
+ leaf.rotation.set(.87*Math.sin(a),a,.84)
+ }
+  // Project the mullions of the sun-facing window across the enamel and tile.
+ const receivers=new Set([doorGreenMat,bodyMat,tileWall.material,kitchenFloor.material,wood,stone,red,cream]);
+ for(const surface of receivers){
+   surface.onBeforeCompile=shader=>{
+     shader.vertexShader='varying vec3 afternoonPosition;\n'+shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nafternoonPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
+     shader.fragmentShader='varying vec3 afternoonPosition;\n'+shader.fragmentShader.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', [
+       'vec2 pane=afternoonPosition.xy+vec2(1.25,-1.5)*afternoonPosition.z;',
+       'vec2 bars=abs(fract((pane+vec2(0.19,0.65))/vec2(1.68,2.38))-0.5);',
+       'float sun=smoothstep(0.0,0.074,bars.x)*smoothstep(0.0,0.054,bars.y);',
+       'sun*=1.0-smoothstep(0.2,0.86,pane.y-pane.x*0.48);',
+       'outgoingLight*=mix(vec3(0.59,0.65,0.74),vec3(1.19,1.09,0.94),sun);',
+       'gl_FragColor = vec4( outgoingLight, diffuseColor.a );'
+     ].join('\n'));
+   };
+ }
+ // Static room shadows. Floating pieces are lit separately during play.
+ scene.traverse(o=>{if(o.isMesh&&!o.material.transparent){
+ o.receiveShadow=true;o.castShadow=!!o.material.isMeshStandardMaterial&&o!==tileWall&&o!==kitchenFloor
+ }});
+}
+dressKitchen();
+
+const clusters = {}; // compKey -> { root, blocks[], dims }
   const allBlocks = [];
 
   function buildBlockMesh(itemInfo, gx, gy, gz, cols, rows, depth, compKey) {
@@ -1276,102 +1526,96 @@
     const isJar = itemInfo.shellStyle === 'glassJar' || isSmall;
     const isBag = itemInfo.shellStyle === 'redWhiteBag' || itemInfo.shellStyle === 'frostedPouch';
 
-    // Varied Jenga-like dimensions within cell (cell size ~0.82)
-    const sx = isSmall ? 0.48 : (0.64 + Math.random() * 0.14);
-    const sy = isSmall ? 0.52 : (0.62 + Math.random() * 0.14);
-    const sz = isSmall ? 0.48 : (0.64 + Math.random() * 0.14);
 
-    // 1. Translucent Outer Container Shell
-    let shellGeo;
-    if (isJar) {
-      shellGeo = new THREE.CylinderGeometry(sx * 0.44, sx * 0.44, sy * 0.94, 16);
-    } else if (itemInfo.shellStyle === 'foilBowl') {
-      shellGeo = new THREE.CylinderGeometry(sx * 0.5, sx * 0.34, sy * 0.72, 14);
-    } else {
-      shellGeo = new THREE.BoxGeometry(sx, sy, sz);
-    }
-
-    const isFrosted = itemInfo.shellStyle === 'frosted' || itemInfo.shellStyle === 'frostedPouch';
-    const shellMat = new THREE.MeshPhysicalMaterial({
-      color: itemInfo.shellColor,
-      map: itemInfo.shellStyle === 'redWhiteBag' ? redWhiteBagTex : null,
-      transparent: true,
-      opacity: isFrosted ? 0.48 : (itemInfo.shellStyle === 'foilBowl' ? 0.58 : 0.36),
-      roughness: isFrosted ? 0.42 : 0.14,
-      metalness: itemInfo.shellStyle === 'foilBowl' ? 0.65 : 0.05,
-      clearcoat: isFrosted ? 0.35 : 0.95,
-      clearcoatRoughness: 0.12,
-      depthWrite: false
-    });
-    const shellMesh = new THREE.Mesh(shellGeo, shellMat);
-    shellMesh.userData = { blockGroup: g };
-    g.add(shellMesh);
-
-    // Jar metallic screw lid or Tupperware colored rim
-    if (isJar) {
-      const lid = new THREE.Mesh(
-        new THREE.CylinderGeometry(sx * 0.42, sx * 0.42, 0.09, 14),
-        new THREE.MeshStandardMaterial({ color: isSmall ? 0x16a34a : 0xd4a017, roughness: 0.35, metalness: 0.6 })
-      );
-      lid.position.y = sy * 0.47;
-      g.add(lid);
-    } else if (itemInfo.shellStyle === 'tupperware') {
-      const lid = new THREE.Mesh(
-        new THREE.BoxGeometry(sx + 0.03, 0.06, sz + 0.03),
-        new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72, roughness: 0.2, clearcoat: 0.8 })
-      );
-      lid.position.y = sy * 0.5;
-      g.add(lid);
-    }
-
-    // 2. Simplified Colored Inner Core Mesh (visible through translucent shell!)
-    const coreMat = new THREE.MeshStandardMaterial({ color: itemInfo.coreColor, roughness: 0.55 });
-    const coreGroup = new THREE.Group();
-    if (itemInfo.coreType === 'pork') {
-      // Pink & white layered pork belly stripes
-      for (let k = -1; k <= 1; k++) {
-        const stripe = new THREE.Mesh(
-          new THREE.BoxGeometry(sx * 0.72, sy * 0.18, sz * 0.7),
-          new THREE.MeshStandardMaterial({ color: k === 0 ? 0xfef2f2 : 0xd97373, roughness: 0.5 })
-        );
-        stripe.position.y = k * sy * 0.2;
-        coreGroup.add(stripe);
-      }
-    } else if (itemInfo.coreType === 'dumplings') {
-      for (let k = 0; k < 5; k++) {
-        const dmp = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), coreMat);
-        dmp.scale.set(1.3, 0.7, 0.85);
-        dmp.position.set(((k % 3) - 1) * 0.14, (Math.floor(k / 3) - 0.5) * 0.18, (Math.random() - 0.5) * 0.16);
-        coreGroup.add(dmp);
-      }
-    } else if (itemInfo.coreType === 'ginger') {
-      const g1 = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), coreMat);
-      g1.scale.set(1.4, 0.8, 0.7);
-      const g2 = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), coreMat);
-      g2.position.set(0.14, 0.08, 0.04);
-      const g3 = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), coreMat);
-      g3.position.set(-0.12, -0.06, 0.06);
-      coreGroup.add(g1, g2, g3);
-    } else if (itemInfo.coreType === 'cucumber') {
-      for (let k = -1; k <= 1; k++) {
-        const disc = new THREE.Mesh(new THREE.CylinderGeometry(sx * 0.3, sx * 0.3, 0.1, 10), coreMat);
-        disc.position.y = k * 0.14;
-        coreGroup.add(disc);
-      }
-    } else if (itemInfo.coreType === 'ointment') {
-      const inner = new THREE.Mesh(new THREE.CylinderGeometry(sx * 0.32, sx * 0.32, sy * 0.65, 12), coreMat);
-      coreGroup.add(inner);
-    } else if (itemInfo.coreType === 'watermelon') {
-      const w = new THREE.Mesh(new THREE.ConeGeometry(sx * 0.36, sy * 0.65, 4), coreMat);
-      coreGroup.add(w);
-    } else {
-      const blob = new THREE.Mesh(new THREE.BoxGeometry(sx * 0.62, sy * 0.56, sz * 0.62), coreMat);
-      coreGroup.add(blob);
-    }
-    g.add(coreGroup);
-
+ const k=itemInfo.coreType,style=itemInfo.shellStyle,foil=style==='foilBowl',tub=style==='tupperware';
+ const sx=isSmall?.52:.78, sy=isSmall?.5:(isJar?.84:.68+Math.random()*.1),sz=sx;
+ let shellGeo=isJar?new T.CylinderGeometry(sx*.444,sx*.444,sy*.9,48):
+ foil?new T.CylinderGeometry(.403,.246,.54,56,10):rounded(sx,sy,sz,isBag?.225:.115,isBag?16:8);
+ if(isBag||foil){
+ const p=shellGeo.attributes.position;
+ for(let i=0;i<p.count;i++){
+ const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+ const pinch=isBag?1-.65*Math.pow(Math.max(0,y*2/sy),3):1;
+ const r=pinch*(1+.036*Math.sin(49*x+23*z+6*y)+.02*Math.sin(80*y-34*z+12*x));
+ p.setXYZ(i,x*r,y+.009*Math.sin(23*x-52*z),z*r)}
+ shellGeo.computeVertexNormals()
+ }
+ const shellMat=new T.MeshPhysicalMaterial({
+ color:itemInfo.shellColor,map:style==='redWhiteBag'?redWhiteBagTex:null,
+ transparent:true,opacity:foil?.84:isJar?.39:isBag?.53:tub?.29:.46,
+ roughness:style==='frosted'?.42:foil?.28:.17,metalness:foil?.86:.025,
+ clearcoat:.88,clearcoatRoughness:.11,depthWrite:false,bumpMap:frost,bumpScale:foil?.032:.009,envMapIntensity:1.65
+ });
+ const shellMesh=mesh(g,shellGeo,shellMat);
+ const food=mat(itemInfo.coreColor,.49,0,{bumpMap:frost,bumpScale:.007});
+ const lid=mat(isSmall?0xf3ebce:k==='liquid'?0xaa1914:0xc79738,.3,isSmall?.05:.62);
+ const milk=mat(0xffefca,.55),green=mat(0x688739,.4);
+ if(isJar){
+ const r=sx*.45;
+ cyl(g,lid,0,sy*.433,0,r,.085);
+ cyl(g,lid,0,sy*.49,0,r*.97,.015);
+ cyl(g,food,0,-sy*.106,0,r*.902,sy*(k==='liquid'?.45:.65));
+ if(k==='cucumber')for(let i=0;i<20;i++){
+ const a=i*2.4;
+ cyl(g,i%2?green:food,.21*Math.sin(a),-.268+i*.022,.21*Math.cos(a),.108,.066).rotation.z=Math.sin(i)*.62}
+ const label=paint(c=>{
+ c.fillStyle='#f6e5b5';c.fillRect(0,0,512,256);
+ c.fillStyle=isSmall?'#155339':'#921e12';c.fillRect(0,10,512,15);c.fillRect(0,221,512,15);
+ c.textAlign='center';c.font='bold 108px serif';c.fillText(isSmall?'萬用膏':k==='liquid'?'黑豆油':k==='cucumber'?'脆 瓜':'豆腐乳',256,146);
+ c.font='bold 36px serif';c.fillText(isSmall?'外用  •  清涼':'老 字 號   ✦   台 灣',256,203);grain(c)
+ },512,256);
+ mesh(g,new T.CylinderGeometry(r,r,sy*.332,40,1,true,-1,2),mat(0xffffff,.5,0,{map:label}),0,-.038,0)
+ }else if(tub){
+ const cap=mat([0x6cabb3,0x9d3026,0xb0b16d,0xe7d9b9][Math.floor(Math.random()*4)],.32);
+ box(g,cap,0,sy/2-.021,0,.801,.082,.801,.038);
+ box(g,cap,0,sy/2+.023,0,.69,.03,.69,.014);
+ for(const s of [-1,1])box(g,cap,0,sy/2-.07,s*.395,.32,.104,.031,.01);
+ }else if(isBag){
+ cyl(g,0xc4261d,0,sy*.46,0,.132,.05);
+ for(const a of [-1,1])oval(g,shellMat,a*.074,sy*.526,0,.13,.055,.094).rotation.z=a*.5
+ }else if(foil){
+ cyl(g,mat(0xcfd2d8,.24,.88,{bumpMap:frost,bumpScale:.037}),0,.264,0,.412,.046)
+ }else{
+ for(const s of [-1,1])box(g,shellMat,s*.375,0,0,.077,.031,.76,.012)
+ }
+ if(k==='pork'){
+ const meat=paint(c=>{
+ c.fillStyle='#c7695b';c.fillRect(0,0,512,512);
+ for(let j=0;j<6;j++){
+ c.fillStyle=['#a34448','#ffe2c8','#b34c4d','#edb29a','#90353c','#f8daba'][j];
+ for(let x=0;x<512;x++)c.fillRect(x,j*87+16*Math.sin(x/87+j)+7*Math.cos(x/27+j)+Math.random()*4-10,130/100,146)}
+ grain(c,60000,4)
+ });
+ box(g,mat(0xffffff,.46,0,{map:meat,bumpMap:frost,bumpScale:.005}),0,0,0,.697,.514,.65,.075)
+ }else if(k==='dumplings'||k==='balls'){
+ for(let i=0;i<8;i++){
+ const x=(i%2-.5)*.287,y=(Math.floor(i/2)%2-.5)*.225-.05,z=(Math.floor(i/4)-.5)*.275;
+ oval(g,k==='balls'?0xba9a7e:milk,x,y,z,.139,.114,.117);
+ if(k==='dumplings')for(let j=-3;j<=3;j++)oval(g,milk,x+j*.036,y+.108-j*j*.005,z,.023,.057,.044).rotation.z=-j*.24
+ }
+ }else if(k==='ginger'){
+ for(let i=0;i<9;i++)oval(g,food,.174*Math.sin(i*2),-.064+.12*Math.cos(i*3),.153*Math.cos(i*2),.114,.154,.103).rotation.z=i
+ }else if(k==='cabbage'){
+ oval(g,green,0,-.03,0,.29,.29,.29);
+ for(let i=0;i<10;i++){
+ const a=i*2.4;
+ const leaf=oval(g,i%2?food:green,.235*Math.sin(a),-.05,.235*Math.cos(a),.197,.273,.05);
+ leaf.rotation.y=a;leaf.rotateZ(.45)
+ }
+ }else if(k==='carrot'){
+ for(let i=0;i<5;i++)cyl(g,food,(i%3-1)*.2,-.034,i<3?.126:-.126,.109,.55,.026).rotation.z=(i%2)*Math.PI+.14
+ }else if(!isJar&&(k==='tofu'||k==='watermelon')){
+ for(let i=0;i<8;i++){
+ const x=(i%2-.5)*.321,y=(Math.floor(i/2)%2-.5)*.252-.03,z=(Math.floor(i/4)-.5)*.307;
+ box(g,food,x,y,z,.3,.237,.288,.032).rotation.y=.11*Math.sin(i);
+ if(k==='watermelon')oval(g,0x341514,x+.05,y,z+.143,.014,.028,.011)
+ }
+ }else if(k==='lump'&&compKey==='freezer'){
+ mesh(g,new T.TetrahedronGeometry(.459),green).rotation.z=.68;
+ for(const y of [-.06,.04])box(g,milk,0,y,0,.564,.018,.56,.008)
+ }else if(!isJar)box(g,food,0,-.026,0,.613,.467,.6,.09);
     // 3. Rim-Light Target Shimmer & Slice Hover Wireframe Shell
-    const edgesGeo = new THREE.EdgesGeometry(shellGeo);
+    const edgesGeo = new THREE.EdgesGeometry(new T.BoxGeometry(sx,sy,sz));
     const rimMat = new THREE.LineBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0 });
     const rimLines = new THREE.LineSegments(edgesGeo, rimMat);
     rimLines.scale.set(1.03, 1.03, 1.03);
@@ -1411,6 +1655,14 @@
 
   function populateAllCompartments() {
     // Clear existing clusters if restarting
+    for(const b of allBlocks){
+      b.group.removeFromParent ? b.group.removeFromParent() : b.group.parent?.remove(b.group);
+      b.group.traverse(o=>{
+        o.geometry?.dispose();
+        if(o.material?.map && o.material.map!==redWhiteBagTex)o.material.map.dispose();
+        o.material?.dispose();
+      });
+    }
     Object.values(clusters).forEach(c => scene.remove(c.root));
     allBlocks.length = 0;
 
@@ -1442,13 +1694,25 @@
         .sort(() => Math.random() - 0.5)
         .map(o => o.idx);
 
+      // Constrain target locations while keeping the decoy mix and side choices variable.
       const assignedTargetAt = {};
       targetsForComp.forEach((tItem, i) => {
-        assignedTargetAt[buriedIndices[i]] = tItem;
+        const slot=slotCoords.findIndex(([x,y,z])=>{
+          switch(tItem.id){
+            case 1:return y===0&&x===1&&z===1;
+            case 2:return y===1&&x===1&&z===1;
+            case 3:return y===0&&x===1&&z===1;
+            case 4:return x===0&&y===1&&z===0;
+            case 5:return x===2&&y===0&&z===0;
+          }
+        });
+        assignedTargetAt[slot<0?buriedIndices[i]:slot]=tItem;
       });
 
       slotCoords.forEach(([gx, gy, gz], idx) => {
-        const info = assignedTargetAt[idx] || decoys[Math.floor(Math.random() * decoys.length)];
+        let info = assignedTargetAt[idx] || decoys[Math.floor(Math.random() * decoys.length)];
+        if(cfg.key==='crisper'&&gx===1&&gy===1&&gz===1)info=decoys[0];
+        if(cfg.key==='main'&&gx===0&&gy===1&&gz===1)info=decoys[1];
         const b = buildBlockMesh(info, gx, gy, gz, cfg.cols, cfg.rows, cfg.depth, cfg.key);
         root.add(b.group);
         blocks.push(b);
@@ -1476,7 +1740,7 @@
 
   function loadBestTime() {
     try {
-      const v = localStorage.getItem('grandmas_fridge_best_v1');
+      const v = localStorage.getItem('grandmas_fridge_best_v2');
       return v ? parseFloat(v) : null;
     } catch (e) { return null; }
   }
@@ -1484,7 +1748,7 @@
     const val = parseFloat(secStr);
     const prev = loadBestTime();
     const best = prev ? Math.min(prev, val) : val;
-    try { localStorage.setItem('grandmas_fridge_best_v1', best.toFixed(1)); } catch (e) {}
+    try { localStorage.setItem('grandmas_fridge_best_v2', best.toFixed(1)); } catch (e) {}
     return best.toFixed(1);
   }
   function refreshTitleBest() {
@@ -1557,11 +1821,12 @@
     win.className = 'grandma-win' + (isNag ? ' nag' : '');
     const count = activeDialogs.length;
     const staggerX = 24 + (count % 3) * Math.min(220, window.innerWidth * 0.22) + (Math.random() * 24);
-    const staggerY = 66 + Math.floor(count / 3) * 145 + (count % 3) * 28;
+    const staggerY = (innerWidth<=1020?127:66) + Math.floor(count / 3) * 145 + (count % 3) * 28;
     win.style.left = `${Math.min(window.innerWidth - 310, Math.max(12, staggerX))}px`;
     win.style.top = `${Math.min(window.innerHeight - 160, Math.max(52, staggerY))}px`;
     win.style.zIndex = String(++zIndexCounter);
 
+    if(innerWidth<=640) win.style.left=(8+count*14)+"px";
     const t = I18N[lang];
     const msgText = isNag ? t.nags[nagIdx] : targetItem.cmd[lang];
 
@@ -1586,7 +1851,7 @@
       nagIdx,
       el: win
     };
-    activeDialogs.push(rec);
+    activeDialogs.push(rec); updateInspection();
     audio.playPopupChime();
     audio.setDroneIntensity(activeDialogs.length);
     updateUrgencyStyles();
@@ -1613,7 +1878,8 @@
   }
 
   function triggerGameOver(won) {
-    gameState = 'END';
+    gameState = "END";
+    activeComp=null;
     document.getElementById('inspect-bar').classList.remove('visible');
     document.getElementById('hud-left').classList.remove('visible');
     document.getElementById('controls-bar').classList.remove('visible');
@@ -1641,6 +1907,7 @@
   // =========================================================================
   function openCompartment(compKey) {
     if (gameState !== 'FRIDGE') return;
+    hoverTag.style.display="none";
     activeComp = compKey;
     gameState = 'CLUSTER';
     doorPivots[compKey].openTarget = -Math.PI * 0.62;
@@ -1681,6 +1948,11 @@
     scene.add(blockData.group);
     blockData.shellMat.opacity = 0.22;
 
+    updateInspection();
+  }
+  function updateInspection(){
+    const blockData=inspectedBlock;
+    if(!blockData)return;
     const info = blockData.itemInfo;
     const matchesActive = blockData.targetId !== null && activeDialogs.some(d => d.targetId === blockData.targetId);
     document.getElementById('inspect-name').textContent = info.name[lang];
@@ -1768,6 +2040,7 @@
 
     const displaced = new Set();
     const proj = new THREE.Vector3();
+    const surfaces=comp.blocks.filter(o=>!o.collected).map(o=>o.shellMesh);
     comp.blocks.forEach(b => {
       if (b.collected) return;
       b.group.getWorldPosition(proj);
@@ -1775,13 +2048,18 @@
       const sx = (proj.x * 0.5 + 0.5) * window.innerWidth;
       const sy = (-proj.y * 0.5 + 0.5) * window.innerHeight;
       if (sx >= minX && sx <= maxX && sy >= minY && sy <= maxY) {
+        raycaster.setFromCamera(proj,camera);
+        if(raycaster.intersectObjects(surfaces,false)[0]?.object!==b.shellMesh)return;
         // Peel outward radially + slightly toward camera so a clear sightline opens into the buried core!
         const radial = b.basePos.clone();
-        if (radial.lengthSq() < 0.01) radial.set(0, 1, 0);
+        // Give a face-on pull a lateral component, so a centre block can be uncovered.
+        const towardEye=pullLocal.clone().normalize();
+        radial.addScaledVector(towardEye,-radial.dot(towardEye));
+        if(radial.lengthSq()<.04)radial.set(1,0,0).applyQuaternion(invQuat);
         radial.normalize().multiplyScalar(1.35);
         b.targetOffset.copy(pullLocal).multiplyScalar(0.45).add(radial);
         b.isDisplaced = true;
-        b.displaceTimer = 2.4;
+        b.displaceTimer = 1.4;
         displaced.add(b);
       }
     });
@@ -1806,7 +2084,7 @@
       if (sameSlice) {
         b.targetOffset.copy(offset);
         b.isDisplaced = true;
-        b.displaceTimer = 2.4;
+        b.displaceTimer = 1.4;
         displaced.add(b);
       }
     });
@@ -1982,6 +2260,7 @@
     sliceAnchorBlock = null;
   });
 
+  window.addEventListener('pointercancel',()=>{leftDown=rightDown=false;sliceAnchorBlock=null;marqueeEl.style.display='none'});
   window.addEventListener('keydown', (e) => {
     if (e.code === 'KeyP' && !e.repeat && (gameState === 'FRIDGE' || gameState === 'CLUSTER' || gameState === 'INSPECT')) {
       setPaused(!isPaused);
@@ -2042,7 +2321,14 @@
     document.getElementById('t-bar-label').textContent = t.barLabel;
     document.getElementById('title-h1').textContent = t.titleH1;
     document.getElementById('title-sub').textContent = t.titleSub;
-    document.getElementById('start-btn').textContent = t.startBtn;
+    
+    const zh=lang==='zh';
+    document.getElementById('start-btn').textContent=zh?'模組 2　午後廚房':'Module 2　Afternoon Kitchen';
+    document.getElementById('original').textContent=zh?'模組 1　原版':'Module 1　Original';
+    document.getElementById('how').textContent=zh?'怎麼玩':'How to play';
+    document.getElementById('title-sub').textContent=zh?'阿嬤說，只要拿五樣東西就好。她還說，她記得每一樣放在哪裡。':'Grandma only needs five things. She swears she remembers exactly where she put them.';
+    document.getElementById('title-h1').textContent=zh?'阿嬤的冰箱':"Grandma’s Fridge";
+
     document.getElementById('title-hint').innerHTML = t.titleHint;
     document.getElementById('back-fridge-btn').textContent = t.backFridge;
     document.getElementById('mode-orbit-btn').textContent = t.modeOrbit;
@@ -2059,12 +2345,13 @@
     document.getElementById('replay-btn').textContent = t.replayBtn;
     document.getElementById('title-zh').classList.toggle('active', lang === 'zh');
     document.getElementById('title-en').classList.toggle('active', lang === 'en');
-    refreshDialogLanguages();
+    refreshDialogLanguages(); updateInspection();
     updateHUDState();
   }
 
   function startNewGame() {
     audio.init();
+    if(isPaused)setPaused(false);
     document.getElementById('dialog-layer').innerHTML = '';
     activeDialogs.length = 0;
     inspectedBlock = null;
@@ -2075,6 +2362,7 @@
     alarmAccum = 0;
     startTime = performance.now();
 
+    renderer.shadowMap.needsUpdate=true;
     Object.values(doorPivots).forEach(d => { d.openTarget = 0; d.pivot.rotation.y = 0; });
     populateAllCompartments();
 
@@ -2164,21 +2452,36 @@
     });
   }
 
+  let titleRendered=false;
   function animate(now) {
     requestAnimationFrame(animate);
-    if (isPaused) return;
+    if (isPaused || (titleRendered && gameState==="TITLE")) return;
     const dt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
     const elapsed = now / 1000;
 
     // 1. Smoothly blend camera between daunting low-angle fridge view & centered cluster view
     const inClusterView = (gameState === 'CLUSTER' || gameState === 'INSPECT');
+
+    const a=camera.aspect, title=gameState==='TITLE', portrait=a<=1;
+    camFridgePos.z=title&&portrait?14.4:Math.max(9.65,6.3/a+.65);
+    camClusterPos.z=2.8+Math.max(6.2,5.1/a);
+    const ease=title?1:Math.min(1,dt*6);
+    if(title)camera.position.copy(camFridgePos);
+    camera.setViewOffset(innerWidth,innerHeight,title&&!portrait?-innerWidth*.19:0,title&&portrait?innerHeight*.231:0,innerWidth,innerHeight);
+    if(!scene.fog)scene.fog=new T.Fog(0x111e1c,19,24);
+    const inspecting=gameState==='INSPECT',dist=camClusterPos.z-2.8;
+    scene.fog.near+=((inspecting?dist-1.91:inClusterView?dist+.6:camFridgePos.z+5)-scene.fog.near)*ease;
+    scene.fog.far=scene.fog.near+(inspecting?1.35:3.75);
+    rimBackLight.position.set(-1,2,1.55);
+    rimBackLight.intensity+=((inClusterView?2.4:.1)-rimBackLight.intensity)*ease;
     camera.position.lerp(inClusterView ? camClusterPos : camFridgePos, Math.min(1, dt * 5.5));
     currentCamLook.lerp(inClusterView ? camClusterLook : camFridgeLook, Math.min(1, dt * 5.5));
     camera.lookAt(currentCamLook);
 
     // Animate Fridge Doors smoothly
     Object.values(doorPivots).forEach(d => {
+      if(Math.abs(d.openTarget-d.pivot.rotation.y)>.0005)renderer.shadowMap.needsUpdate=true;
       d.pivot.rotation.y += (d.openTarget - d.pivot.rotation.y) * Math.min(1, dt * 8);
     });
 
@@ -2266,8 +2569,8 @@
 
     // 4. Animate Maximized Single-Block Inspection (front-and-center gentle spin)
     if (gameState === 'INSPECT' && inspectedBlock) {
-      inspectedBlock.group.position.lerp(new THREE.Vector3(0, 0.35, 5.55), Math.min(1, dt * 10));
-      inspectedBlock.group.scale.lerp(new THREE.Vector3(1.65, 1.65, 1.65), Math.min(1, dt * 10));
+      inspectedBlock.group.position.lerp(new THREE.Vector3(0, 0.24, camClusterPos.z - 3.34 * Math.max(1,1/camera.aspect)), Math.min(1, dt * 10));
+      inspectedBlock.group.scale.lerp(new THREE.Vector3(1.63, 1.63, 1.63), Math.min(1, dt * 10));
       inspectedBlock.group.rotation.y += dt * 1.1;
       inspectedBlock.group.rotation.x = Math.sin(elapsed * 1.5) * 0.18;
     }
@@ -2298,9 +2601,11 @@
     }
 
     renderer.render(scene, camera);
+    titleRendered=gameState==="TITLE";
   }
 
   window.addEventListener('resize', () => {
+    titleRendered=false;
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -2308,7 +2613,6 @@
 
   window.addEventListener('load', () => {
     applyLanguage('zh');
-    populateAllCompartments();
     requestAnimationFrame(animate);
   });
 })();
