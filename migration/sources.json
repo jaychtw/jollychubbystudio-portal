@@ -437,5 +437,13 @@
     "revision": "ac91e433a004b50ff33d4728c7dbba1a4f2ff521",
     "mode": "single-html",
     "live": "https://jollychubbystudio.com/stack-and-breach/"
+  },
+  {
+    "id": "watch-maker",
+    "slug": "watch-maker",
+    "repo": "watch-maker",
+    "revision": "dae22808eeec30ad74603b060121bf7d97954f98",
+    "mode": "single-html",
+    "live": "https://jollychubbystudio.com/watch-maker/"
   }
 ]
