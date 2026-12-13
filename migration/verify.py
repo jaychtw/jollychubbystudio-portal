@@ -7,6 +7,13 @@ ROOT = Path("public")
 modules = json.loads(Path("migration/sources.json").read_text())[1:]
 expected = {"/"+m["slug"]+"/" for m in modules}
 
+# These catalog entries launch separately hosted apps and have no local directory.
+external = {
+    "https://shadowscope-news.web.app/",
+    "https://overthinking-stopper.web.app/",
+    "https://blocker-remover.web.app/",
+}
+
 class Links(HTMLParser):
     def __init__(self):
         super().__init__()
@@ -28,7 +35,8 @@ for file in [ROOT/"index.html",ROOT/"apps/index.html"]:
     p = Links()
     p.feed(file.read_text())
     cards.extend(p.cards)
-assert len(cards) == len(expected) and set(cards) == expected, set(cards) ^ expected
+catalog = expected | external
+assert len(cards) == len(catalog) and set(cards) == catalog, set(cards) ^ catalog
 for path in expected:
     assert (ROOT / path.strip("/") / "index.html").is_file(), path
 errors = []
