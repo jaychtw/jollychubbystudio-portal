@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>STACK &amp; BREACH — 5-Fortress World Siege</title>
 <meta name="description" content="Two-button context-aware medieval siege arcade game. Time your war-cries (Z and /) to stack living pyramids, dodge boulders, and conquer 5 cultural fortresses.">
 <meta property="og:title" content="Stack &amp; Breach (破城疊羅漢)">
@@ -45,6 +45,12 @@
     background: #0d0e12;
     box-shadow: 0 24px 80px rgba(0, 0, 0, 0.92), 0 0 0 1px rgba(212, 155, 56, 0.28);
     overflow: hidden;
+  }
+
+  .canvas-stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
   }
 
   canvas#gameCanvas {
@@ -260,9 +266,11 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 14px;
-    background: radial-gradient(circle at 50% 45%, rgba(16, 12, 10, 0.62), rgba(6, 5, 8, 0.88));
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    background: radial-gradient(circle at 50% 45%, rgba(16, 12, 10, 0.72), rgba(6, 5, 8, 0.92));
     z-index: 20;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
     transition: opacity 0.25s ease;
   }
 
@@ -474,11 +482,220 @@
     .top-hud { top: 6px; left: 8px; right: 8px; }
     .util-btns { gap: 4px; }
   }
+
+  /* Compact Landscape Smartphone Mode (short viewport height <= 520px) */
+  @media (max-height: 520px) and (orientation: landscape) {
+    .stage-shell {
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+    .canvas-stage {
+      width: min(100%, calc(100dvh * 16 / 9));
+      height: min(100dvh, calc(100% * 9 / 16));
+    }
+    .top-hud { top: 4px; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); }
+    .bottom-controls { bottom: 6px; left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right)); }
+    .center-tip { display: none; }
+    .cheer-pad { padding: 8px 14px; min-height: 46px; }
+    .overlay { align-items: flex-start; padding-top: 8px; }
+    .war-plaque { padding: 10px 14px; width: min(520px, 94vw); margin: auto; }
+    .plaque-title { font-size: 20px; margin-bottom: 5px; }
+    .campaign-bar { margin-bottom: 6px; gap: 4px; }
+    .stage-node { padding: 4px 2px; }
+    .stage-brief { padding: 5px 8px; margin-bottom: 6px; font-size: 11px; line-height: 1.35; }
+    .rule-strip { margin-bottom: 8px; gap: 5px; }
+    .rule-box { padding: 4px; }
+    .cta-btn { padding: 8px 12px; font-size: 12.5px; }
+  }
+
+  /* Dedicated Portrait Smartphone Handheld Mode (Top HUD -> Unobstructed Battlefield -> Giant Dual Thumb Deck) */
+  @media (orientation: portrait) and (max-width: 900px) {
+    .stage-shell {
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(180deg, #131115 0%, #0b0a0e 55%, #16110d 100%);
+      box-shadow: none;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    /* 1. Top Band: Clean non-overlapping HUD above the battlefield */
+    .top-hud {
+      position: static;
+      width: 100%;
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      grid-template-areas:
+        "left util"
+        "crest crest";
+      gap: 6px 8px;
+      padding: 8px 10px 6px;
+      background: linear-gradient(180deg, #1c1816 0%, #110e0d 100%);
+      border-bottom: 1px solid rgba(212, 155, 56, 0.35);
+      pointer-events: auto;
+    }
+
+    .left-hud-group {
+      grid-area: left;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .util-btns {
+      grid-area: util;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .castle-hp-crest {
+      grid-area: crest;
+      width: 100%;
+      padding: 6px 10px;
+    }
+
+    .hide-xs { display: inline-flex !important; }
+    .util-btns .hud-pill.hide-xs { display: none !important; }
+
+    .hud-pill {
+      padding: 4px 8px;
+      font-size: 11px;
+    }
+
+    .icon-btn {
+      padding: 6px 8px;
+      font-size: 10.5px;
+      min-height: 30px;
+    }
+
+    /* 2. Middle Band: Crisp, unobstructed 16:9 Battlefield */
+    .canvas-stage {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 9;
+      flex-shrink: 0;
+      border-top: 1px solid rgba(255, 229, 148, 0.15);
+      border-bottom: 1px solid rgba(255, 229, 148, 0.22);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.75);
+    }
+
+    /* 3. Bottom Band: Ergonomic Dual-Thumb Handheld Deck */
+    .bottom-controls {
+      position: static;
+      flex: 1 1 auto;
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto 1fr;
+      gap: 10px;
+      padding: 10px 12px 14px;
+      pointer-events: auto;
+      align-items: stretch;
+    }
+
+    .center-tip {
+      display: block !important;
+      grid-column: 1 / -1;
+      grid-row: 1;
+      padding: 2px 4px;
+      font-size: 10.5px;
+      line-height: 1.35;
+      color: #d6c29e;
+      order: -1;
+    }
+
+    .cheer-pad {
+      grid-row: 2;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+      padding: 14px 10px;
+      min-height: 110px;
+      border-radius: 14px;
+      border-width: 2px;
+      background: linear-gradient(180deg, rgba(64, 42, 24, 0.96) 0%, rgba(28, 18, 11, 0.98) 100%);
+      box-shadow:
+        0 6px 0 #140c06,
+        0 10px 24px rgba(0, 0, 0, 0.7),
+        inset 0 1px 0 rgba(255, 229, 148, 0.35);
+    }
+
+    .cheer-pad .pad-text {
+      text-align: center !important;
+      align-items: center;
+    }
+
+    .cheer-pad .keycap {
+      min-width: 44px;
+      height: 44px;
+      font-size: 20px;
+      border-radius: 10px;
+    }
+
+    .cheer-pad .pad-title {
+      font-size: 15px;
+      letter-spacing: 0.08em;
+    }
+
+    .cheer-pad .pad-sub {
+      font-size: 12px;
+      color: #f0dbb4;
+      margin-top: 2px;
+    }
+
+    .cheer-pad.ready {
+      background: linear-gradient(180deg, rgba(138, 88, 22, 0.96) 0%, rgba(62, 36, 10, 0.98) 100%);
+    }
+
+    /* Full-screen Portrait Overlay fits comfortably with zero clipping */
+    .overlay {
+      position: fixed;
+      align-items: center;
+      padding: max(14px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom));
+    }
+
+    .war-plaque {
+      width: 100%;
+      max-width: 440px;
+      padding: 16px 14px;
+    }
+
+    .campaign-bar {
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+    }
+
+    .stage-node {
+      padding: 7px 2px;
+    }
+
+    .stage-name {
+      font-size: 9px;
+    }
+
+    .cta-btn {
+      padding: 14px 12px;
+      font-size: 14px;
+    }
+  }
 </style>
 </head>
 <body>
 <div class="stage-shell" id="stageShell">
-  <canvas id="gameCanvas"></canvas>
+  <div class="canvas-stage" id="canvasStage">
+    <canvas id="gameCanvas"></canvas>
+  </div>
 
   <!-- Diegetic Top Siege HUD -->
   <div class="top-hud">
@@ -758,7 +975,7 @@
   // DOM refs
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas.getContext('2d');
-  const stageShell = document.getElementById('stageShell');
+  const canvasStage = document.getElementById('canvasStage');
 
   const lblReserves = document.getElementById('lblReserves');
   const lblKeep = document.getElementById('lblKeep');
@@ -1209,6 +1426,9 @@
   function triggerShake(mag = 6, dur = 0.2) {
     state.shakeMag = Math.max(state.shakeMag, mag);
     state.shakeTime = Math.max(state.shakeTime, dur);
+    if (navigator.vibrate && mag >= 4) {
+      try { navigator.vibrate(mag >= 8 ? 35 : 16); } catch (_) {}
+    }
   }
 
   function addCallout(x, y, text, color = '#ffe594', size = 17) {
@@ -2506,7 +2726,7 @@
   });
 
   function resizeCanvas() {
-    const rect = stageShell.getBoundingClientRect();
+    const rect = canvasStage.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.max(1, Math.round(rect.width * dpr));
     canvas.height = Math.max(1, Math.round(rect.height * dpr));
@@ -2515,6 +2735,7 @@
   }
 
   window.addEventListener('resize', resizeCanvas);
+  window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 120));
 
   let lastTime = 0;
   let rafId = null;
