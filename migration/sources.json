@@ -412,7 +412,10 @@
     "repo": "unsafe-and-old",
     "revision": "ea4fd21f9d554e94a33183a4b063d49ce889362e",
     "mode": "html-files",
-    "files": ["index.html", "module-1.html"],
+    "files": [
+      "index.html",
+      "module-1.html"
+    ],
     "live": "https://jollychubbystudio.com/unsafe-and-old/"
   },
   {
@@ -421,7 +424,18 @@
     "repo": "grandmas-fridge",
     "revision": "e72ecc152633e03ac6355b730d0c84f0820cc181",
     "mode": "html-files",
-    "files": ["index.html", "module1.html"],
+    "files": [
+      "index.html",
+      "module1.html"
+    ],
     "live": "https://jollychubbystudio.com/grandmas-fridge/"
+  },
+  {
+    "id": "stack-and-breach",
+    "slug": "stack-and-breach",
+    "repo": "stack-and-breach",
+    "revision": "4c18dd3c5d65c20a135f557827e1b2dc962db799",
+    "mode": "single-html",
+    "live": "https://jollychubbystudio.com/stack-and-breach/"
   }
 ]
