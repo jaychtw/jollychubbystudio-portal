@@ -453,5 +453,13 @@
     "revision": "52c3dd17d5ad282e279f7816100eeb196cf3a19b",
     "mode": "single-html",
     "live": "https://jollychubbystudio.com/kodi-and-gilly-sandbox/"
+  },
+  {
+    "id": "window-playing-vol-1",
+    "slug": "window-playing-vol-1",
+    "repo": "blender-sandbox-mechs",
+    "revision": "dc1bb537b8741ec720be8fc662a24b51d534cf78",
+    "mode": "single-html",
+    "live": "https://jollychubbystudio.com/window-playing-vol-1/"
   }
 ]
