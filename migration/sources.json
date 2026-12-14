@@ -445,5 +445,13 @@
     "revision": "dae22808eeec30ad74603b060121bf7d97954f98",
     "mode": "single-html",
     "live": "https://jollychubbystudio.com/watch-maker/"
+  },
+  {
+    "id": "kodi-and-gilly-sandbox",
+    "slug": "kodi-and-gilly-sandbox",
+    "repo": "kodi-and-gilly-the-3D-sandbox",
+    "revision": "52c3dd17d5ad282e279f7816100eeb196cf3a19b",
+    "mode": "single-html",
+    "live": "https://jollychubbystudio.com/kodi-and-gilly-sandbox/"
   }
 ]
