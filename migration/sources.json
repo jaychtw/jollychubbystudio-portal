@@ -461,5 +461,13 @@
     "revision": "dc1bb537b8741ec720be8fc662a24b51d534cf78",
     "mode": "single-html",
     "live": "https://jollychubbystudio.com/window-playing-vol-1/"
+  },
+  {
+    "id": "window-playing-vol-2",
+    "slug": "window-playing-vol-2",
+    "repo": "window-playing-vol-2",
+    "revision": "5943ed441a4ddd01c9e76dc0cdc45040facc2235",
+    "mode": "single-html",
+    "live": "https://jollychubbystudio.com/window-playing-vol-2/"
   }
 ]
