@@ -1,20 +1,32 @@
 ---
-title: "Two month anniversary"
+title: "Two Months In"
 date: 2026-12-16
-summary: "Can you believe it has been two months?"
+summary: "Can you believe it’s been two months?"
 tags: ["Studio notes"]
 ---
 
-Started as a test and now is a portfolio portal of its own domain that has more than 60 works. I just want to document this day as a monument that's significant to my life.
+Two months ago, I wanted to see if I could make a playable game with AI. Today, I have a portfolio site with its own domain and more than 60 projects.
 
-From time to time I have different focuses:
-Day 1: A playable game is good.
-Day 2: GDD first so I don't waste token revising is good.
-Week 1: Universal guideline is good so I don't repeat errors or explain myself repetively.
-Week 2: A portal even on Github is good, so I can have a website.
-Week 3: Having at least two models is good, so I can have second opinions.
-Week 4: Setting up Firebase is good, so I can have backends. Focusing on apps is good, so I don't just have games.
-Week 5: Moving portal to Firebase and having own domain and brand is good, so I have an identity.
-Week 6: Having a gap week is good. Not working on anything and just having chats.
-Week 7: Passion rekindled and worked on Taiwan-themed games
-Week 8: Bringing Blender into the workflow is good, because I can now have better 3D models.
+This is a milestone in my life, and I wanted to write it down. Looking back, what makes me smile is how often my idea of “that would be good” changed.
+
+**Day 1** — A game I can actually play? That would be good.
+
+**Day 2** — A game design document (GDD) would be good, too. If I work out the design first, I won’t burn through so many tokens on revisions.
+
+**Week 1** — I could use a set of guidelines for every project. I’m already tired of repeating myself and making the same mistakes.
+
+**Week 2** — It would be good to have a website of my own. A simple portfolio on GitHub Pages would do.
+
+**Week 3** — Why stick with one AI model? With two, I can always get a second opinion.
+
+**Week 4** — I set up Firebase so my projects could have a backend. I also started making apps. I wanted to see what else I could build besides games.
+
+**Week 5** — I moved the site to Firebase Hosting, got my own domain, and gave the studio a name. Now I had an identity of my own.
+
+**Week 6** — A week off sounded good. No projects. Just conversations.
+
+**Week 7** — I got the itch to make games again. This time, I made games inspired by Taiwan.
+
+**Week 8** — I brought Blender into the mix so I could make better 3D models.
+
+And to think, on day one, I would’ve been happy with one playable game.
