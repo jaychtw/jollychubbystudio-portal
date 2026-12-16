@@ -501,5 +501,13 @@
     "revision": "c0e85cc78db2e49edcdf477006781df71cbb0657",
     "mode": "single-html",
     "live": "https://jollychubbystudio.com/window-playing-vol-6/"
+  },
+  {
+    "id": "the-collectors-cabinet-vol-1",
+    "slug": "the-collectors-cabinet-vol-1",
+    "repo": "the-collectors-cabinet-vol-1",
+    "revision": "899fdf84542b442fc7b2cc2f933ac3305ec95c07",
+    "mode": "single-html",
+    "live": "https://jollychubbystudio.com/the-collectors-cabinet-vol-1/"
   }
 ]
