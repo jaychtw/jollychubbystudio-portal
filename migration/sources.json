@@ -509,5 +509,13 @@
     "revision": "899fdf84542b442fc7b2cc2f933ac3305ec95c07",
     "mode": "single-html",
     "live": "https://jollychubbystudio.com/the-collectors-cabinet-vol-1/"
+  },
+  {
+    "id": "the-collectors-cabinet-vol-2",
+    "slug": "the-collectors-cabinet-vol-2",
+    "repo": "the-collectors-cabinet-vol-2",
+    "revision": "4de4e6afd064ba75452de26cb3c2ed34c1ab73b1",
+    "mode": "single-html",
+    "live": "https://jollychubbystudio.com/the-collectors-cabinet-vol-2/"
   }
 ]
