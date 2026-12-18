@@ -525,5 +525,13 @@
     "revision": "83b2098e845db3423b37cf64efffa3e15d7e646c",
     "mode": "single-html",
     "live": "https://jollychubbystudio.com/the-collectors-cabinet-vol-3/"
+  },
+  {
+    "id": "the-collectors-cabinet-vol-4",
+    "slug": "the-collectors-cabinet-vol-4",
+    "repo": "the-collectors-cabinet-04",
+    "revision": "4c2cd410e64eeabb18d2a23851ee8cf0c80ef0cc",
+    "mode": "single-html",
+    "live": "https://jollychubbystudio.com/the-collectors-cabinet-vol-4/"
   }
 ]
