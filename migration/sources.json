@@ -533,5 +533,13 @@
     "revision": "4c2cd410e64eeabb18d2a23851ee8cf0c80ef0cc",
     "mode": "single-html",
     "live": "https://jollychubbystudio.com/the-collectors-cabinet-vol-4/"
+  },
+  {
+    "id": "window-playing-vol-7",
+    "slug": "window-playing-vol-7",
+    "repo": "window-playing-vol-7",
+    "revision": "c4256eaad98e543aff8f9f94c2eb54f0bff55605",
+    "mode": "single-html",
+    "live": "https://jollychubbystudio.com/window-playing-vol-7/"
   }
 ]
