@@ -1,6 +1,6 @@
 ---
 title: "Which Version Did I Actually Write?"
-date: 2026-11-25
+date: 2026-12-18
 summary: "Honestly, it's a toss-up"
 tags: ["Studio Notes"]
 draft: true
