@@ -45,7 +45,33 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
       finally {await context.close();}
     }
   }
-  try {await Promise.all(Array.from({length:3},visit));} finally {await browser.close();}
+  // Check the responsive cover independently of the game canvas.
+  async function checkWindowCover() {
+    for (const deviceScaleFactor of [1, 2, 3]) {
+      const context = await browser.newContext({
+        viewport: {width: 390, height: 844}, deviceScaleFactor, isMobile: true, hasTouch: true
+      });
+      try {
+        const page = await context.newPage();
+        for (const path of ['/', '/games/window-playing-vol-8/']) {
+          await page.goto(base + path, {waitUntil: 'domcontentloaded'});
+          const cover = page.locator(path === '/' ? '[data-project="window-playing-vol-8"] img' : '.detail .work-media img');
+          const width = deviceScaleFactor === 1 ? 480 : 960;
+          const selected = await cover.evaluate(async img => {
+            await img.decode();
+            return new URL(img.currentSrc).pathname;
+          }, undefined, {timeout: 10000});
+          if (!selected.startsWith('/assets/covers/games/window-playing-vol-8.' + width + '.') || !(await cover.isVisible())) {
+            failures.push([path, 'mobile cover at ' + deviceScaleFactor + 'x', selected]);
+          }
+        }
+      } finally { await context.close(); }
+    }
+  }
+  try {
+    await checkWindowCover();
+    await Promise.all(Array.from({length:3},visit));
+  } finally {await browser.close();}
   if (failures.length) {console.error(JSON.stringify(failures,null,2));process.exitCode=1;}
   else console.log('Browser checked',new Set(paths).size,'routes');
 })().catch(e=>{console.error(e);process.exitCode=1;});
