@@ -549,5 +549,13 @@
     "revision": "9c2f741148679a8281adf4f45d5bc94e17222a88",
     "mode": "single-html",
     "live": "https://jollychubbystudio.com/window-playing-vol-8/"
+  },
+  {
+    "id": "window-playing-vol-9",
+    "slug": "window-playing-vol-9",
+    "repo": "window-playing-vol-9",
+    "revision": "981045a42b5e3ea87723e196b772fed1da2a4c14",
+    "mode": "single-html",
+    "live": "https://jollychubbystudio.com/window-playing-vol-9/"
   }
 ]
