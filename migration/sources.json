@@ -557,5 +557,13 @@
     "revision": "981045a42b5e3ea87723e196b772fed1da2a4c14",
     "mode": "single-html",
     "live": "https://jollychubbystudio.com/window-playing-vol-9/"
+  },
+  {
+    "id": "meeting-the-works-01",
+    "slug": "meeting-the-works-01",
+    "repo": "meeting-the-works-01",
+    "revision": "ce8f6c74dd883b98ed6c6d7a0dacbc0e84f10a79",
+    "mode": "single-html",
+    "live": "https://jollychubbystudio.com/meeting-the-works-01/"
   }
 ]
