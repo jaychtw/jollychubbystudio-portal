@@ -31,6 +31,18 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
         const r = await page.goto(base+path,{waitUntil:'domcontentloaded',timeout:45000});
         if (!r || r.status()!==200) failures.push([path,'entry',r?.status()]);
         await page.waitForTimeout(650);
+        if (path === '/meeting-the-works-01/') {
+          page.on('console', message => {
+            if (message.type() === 'error' && /shader|webgl/i.test(message.text()))
+              failures.push([path, 'renderer', message.text().slice(0, 260)]);
+          });
+          await page.locator('[data-do="start"]').click({timeout: 10000});
+          await page.locator('#ride #view').waitFor({state: 'visible', timeout: 20000});
+          await page.waitForFunction(() => parseFloat(document.querySelector('#progress div').style.width) > 0,
+            null, {timeout: 20000});
+          if ((await page.locator('#work').textContent()) !== 'Impression, Sunrise')
+            failures.push([path, 'opening painting']);
+        }
         if(path === '/wdic/') {
           const data = await page.evaluate(async()=>{const r=await fetch('events.json'); return {status:r.status, feed: (await r.json()).generated};});
           if(data.status!==200 || typeof data.feed!=='number') failures.push([path,'live feed',data]);
@@ -46,22 +58,22 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     }
   }
   // Check the responsive cover independently of the game canvas.
-  async function checkWindowCover() {
+  async function checkCover(slug) {
     for (const deviceScaleFactor of [1, 2, 3]) {
       const context = await browser.newContext({
         viewport: {width: 390, height: 844}, deviceScaleFactor, isMobile: true, hasTouch: true
       });
       try {
         const page = await context.newPage();
-        for (const path of ['/', '/games/window-playing-vol-8/']) {
+        for (const path of ['/', '/games/' + slug + '/']) {
           await page.goto(base + path, {waitUntil: 'domcontentloaded'});
-          const cover = page.locator(path === '/' ? '[data-project="window-playing-vol-8"] img' : '.detail .work-media img');
+          const cover = page.locator(path === '/' ? '[data-project="' + slug + '"] img' : '.detail .work-media img');
           const width = deviceScaleFactor === 1 ? 480 : 960;
           const selected = await cover.evaluate(async img => {
             await img.decode();
             return new URL(img.currentSrc).pathname;
           }, undefined, {timeout: 10000});
-          if (!selected.startsWith('/assets/covers/games/window-playing-vol-8.' + width + '.') || !(await cover.isVisible())) {
+          if (!selected.startsWith('/assets/covers/games/' + slug + '.' + width + '.') || !(await cover.isVisible())) {
             failures.push([path, 'mobile cover at ' + deviceScaleFactor + 'x', selected]);
           }
         }
@@ -69,7 +81,8 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     }
   }
   try {
-    await checkWindowCover();
+    await checkCover('window-playing-vol-8');
+    await checkCover('meeting-the-works-01');
     await Promise.all(Array.from({length:3},visit));
   } finally {await browser.close();}
   if (failures.length) {console.error(JSON.stringify(failures,null,2));process.exitCode=1;}
