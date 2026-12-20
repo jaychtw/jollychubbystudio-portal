@@ -31,6 +31,21 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
         const r = await page.goto(base+path,{waitUntil:'domcontentloaded',timeout:45000});
         if (!r || r.status()!==200) failures.push([path,'entry',r?.status()]);
         await page.waitForTimeout(650);
+        if (path === '/meeting-the-works-02/') {
+          const inside = page.frameLocator('#player iframe');
+          const timed = {timeout: 20000};
+          await page.locator('#one').click(timed);
+          await inside.locator('#watch').click(timed);
+          await inside.locator('#performance').waitFor({state: 'visible', ...timed});
+          await page.locator('#other').click(timed);
+          await inside.locator('#begin').click(timed);
+          await inside.locator('#pass').click(timed);
+          await inside.locator('#west').click(timed);
+          await inside.locator('#undo').waitFor({state: 'visible', ...timed});
+          await page.locator('#back').click(timed);
+          await page.locator('#language').click(timed);
+          if ((await page.locator('#b2').textContent()) !== '未寫之海') failures.push([path,'language']);
+        }
         if (path === '/meeting-the-works-01/') {
           page.on('console', message => {
             if (message.type() === 'error' && /shader|webgl/i.test(message.text()))
@@ -83,6 +98,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
   try {
     await checkCover('window-playing-vol-8');
     await checkCover('meeting-the-works-01');
+    await checkCover('meeting-the-works-02');
     await Promise.all(Array.from({length:3},visit));
   } finally {await browser.close();}
   if (failures.length) {console.error(JSON.stringify(failures,null,2));process.exitCode=1;}
