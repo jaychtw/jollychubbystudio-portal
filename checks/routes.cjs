@@ -156,6 +156,26 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     }
   }
   // Check the responsive cover independently of the game canvas.
+  // Some mobile decoders completed successfully but returned rippled pixels.
+  // Compare 4×3 regional RGB averages to the uncropped Taiwan Brawl master.
+  function checkTaiwanArt(img) {
+    const ref = [107,80,75, 80,95,107, 116,83,70, 111,84,77,
+                 169,116,93, 153,105,86, 159,114,111, 166,102,77,
+                 107,74,60, 164,109,83, 181,116,87, 179,97,74];
+    const canvas = document.createElement('canvas');
+    canvas.width = 480;
+    canvas.height = 270;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, 480, 270);
+    const rgba = ctx.getImageData(0, 0, 480, 270).data;
+    const sums = new Uint32Array(ref.length);
+    for (let y = 0; y < 270; y++) for (let x = 0; x < 480; x++) {
+      const tile = 3 * (Math.floor(y / 90) * 4 + Math.floor(x / 120));
+      const p = 4 * (y * 480 + x);
+      for (let k = 0; k < 3; k++) sums[tile + k] += rgba[p + k];
+    }
+    return ref.every((v,i) => Math.abs(v - sums[i] / (120 * 90)) < 10);
+  }
   async function checkCover(slug) {
     for (const deviceScaleFactor of [1, 2, 3]) {
       const context = await browser.newContext({
@@ -173,6 +193,13 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
           }, undefined, {timeout: 10000});
           if (!selected.startsWith('/assets/covers/games/' + slug + '.' + width + '.') || !(await cover.isVisible())) {
             failures.push([path, 'mobile cover at ' + deviceScaleFactor + 'x', selected]);
+          }
+          if (slug === 'taiwan-brawl') {
+            if (!await cover.evaluate(checkTaiwanArt)) failures.push([path, 'cover pixels', selected]);
+            if (path === '/' && !await cover.evaluate(img =>
+              getComputedStyle(img.closest('.work')).webkitTapHighlightColor === 'rgba(0, 0, 0, 0)')) {
+              failures.push([path, 'unexpected mobile tap overlay', selected]);
+            }
           }
         }
       } finally { await context.close(); }

@@ -59,9 +59,11 @@ function spriteNumber(f){
  }
  return Math.max(0,poses.indexOf(a.pose))
 }
+// Shared by the fighter and world-space props such as 8+9's motorcade.
+function standingHeight(id){return 1.035*BrawlSim.roster[id].height}
 function sprite(f,trail=0,reflect=false){
  let i=spriteNumber(f),id=f.id,idx=i%12,root=i<12?anchors[id][i]:altAnchors[idx];
- const name=(i<12?'f':'m')+id,box=ATLAS[name][idx],scale=1.035*f.stats.height/ATLAS[name][0][3];
+ const name=(i<12?'f':'m')+id,box=ATLAS[name][idx],scale=standingHeight(id)/ATLAS[name][0][3];
  let h=box[3]*scale,w=box[2]*scale,x=f.x,y=f.y,angle=0;
  let t=G.sim.frame+f.side*17;
  if(i===0&&f.state==='idle'&&!G.reduced){
