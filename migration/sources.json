@@ -597,5 +597,13 @@
     "revision": "72b6b7953912abd9a70c52f6d03778e342000c20",
     "mode": "static",
     "live": "https://jollychubbystudio.com/holiday-brawl/"
+  },
+  {
+    "id": "taiwan-brawl",
+    "slug": "taiwan-brawl",
+    "repo": "taiwan-brawl",
+    "revision": "1c37785f7875fa7525bac03d566942b08edadea0",
+    "mode": "static",
+    "live": "https://jollychubbystudio.com/taiwan-brawl/"
   }
 ]
