@@ -581,5 +581,13 @@
     "revision": "dc1f4998322035a9d8b67e492a5e510063e83d46",
     "mode": "single-html",
     "live": "https://jollychubbystudio.com/meeting-the-works-03/"
+  },
+  {
+    "id": "meeting-the-works-04",
+    "slug": "meeting-the-works-04",
+    "repo": "meeting-the-works-04",
+    "revision": "e014bb9f139edf1ae7baa1ce4aff08e597a212f4",
+    "mode": "single-html",
+    "live": "https://jollychubbystudio.com/meeting-the-works-04/"
   }
 ]
