@@ -66,7 +66,8 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
           await action('language').click(timed);
           if ((await page.locator('#interface h2').textContent()) !== '向日葵') failures.push([path, 'language']);
           await action('go2').click(timed);
-          await action('compare').click(timed);
+          // Both easels also compare the paintings. Select the toolbar button by its localized name.
+          await page.getByRole('button', {name: '並看', exact: true}).click(timed);
           await action('go3').waitFor({state: 'visible', ...timed});
         }
         if (path === '/meeting-the-works-02/') {
