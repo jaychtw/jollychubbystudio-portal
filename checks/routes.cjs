@@ -31,6 +31,45 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
         const r = await page.goto(base+path,{waitUntil:'domcontentloaded',timeout:45000});
         if (!r || r.status()!==200) failures.push([path,'entry',r?.status()]);
         await page.waitForTimeout(650);
+        if (path === '/meeting-the-works-03/') {
+          const timed = {timeout: 25000};
+          const action = name => page.locator('[data-do="' + name + '"]');
+          page.on('console', message => {
+            if (message.type() === 'error' && /shader|webgl/i.test(message.text()))
+              failures.push([path, 'renderer', message.text().slice(0, 260)]);
+          });
+          await action('train').click(timed);
+          if (await action('arrive').isVisible()) await page.keyboard.press('Space');
+          // Reeds bob on the water. Hit-test the visible target and click
+          // its centre while it is moving, as a player would.
+          const keepsake = action('find');
+          await keepsake.waitFor({state: 'visible', ...timed});
+          await page.waitForFunction(() => {
+            const item = document.querySelector('[data-do="find"]');
+            if (!item) return false;
+            const rect = item.getBoundingClientRect();
+            const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+            return item.contains(hit);
+          }, null, timed);
+          const item = await keepsake.boundingBox();
+          await page.mouse.click(item.x + item.width / 2, item.y + item.height / 2);
+          await page.locator('.rail-meter').filter({hasText:'1/10'}).waitFor(timed);
+          await action('home').click(timed);
+          await action('chair').click(timed);
+          await page.locator('#room').waitFor({state: 'visible', ...timed});
+          for (const task of ['task0', 'task1', 'task2', 'task3']) {
+            await page.locator('#interface [data-do="' + task + '"]').click(timed);
+          }
+          await action('go1').click(timed);
+          await action('bloom0').click(timed);
+          await action('compose').click(timed);
+          await action('language').click(timed);
+          if ((await page.locator('#interface h2').textContent()) !== '向日葵') failures.push([path, 'language']);
+          await action('go2').click(timed);
+          // Both easels also compare the paintings. Select the toolbar button by its localized name.
+          await page.getByRole('button', {name: '並看', exact: true}).click(timed);
+          await action('go3').waitFor({state: 'visible', ...timed});
+        }
         if (path === '/meeting-the-works-02/') {
           const inside = page.frameLocator('#player iframe');
           const timed = {timeout: 20000};
@@ -99,6 +138,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     await checkCover('window-playing-vol-8');
     await checkCover('meeting-the-works-01');
     await checkCover('meeting-the-works-02');
+    await checkCover('meeting-the-works-03');
     await Promise.all(Array.from({length:3},visit));
   } finally {await browser.close();}
   if (failures.length) {console.error(JSON.stringify(failures,null,2));process.exitCode=1;}
