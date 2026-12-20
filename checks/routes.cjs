@@ -40,7 +40,19 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
           });
           await action('train').click(timed);
           if (await action('arrive').isVisible()) await page.keyboard.press('Space');
-          await action('find').click(timed);
+          // Reeds bob on the water. Hit-test the visible target and click
+          // its centre while it is moving, as a player would.
+          const keepsake = action('find');
+          await keepsake.waitFor({state: 'visible', ...timed});
+          await page.waitForFunction(() => {
+            const item = document.querySelector('[data-do="find"]');
+            if (!item) return false;
+            const rect = item.getBoundingClientRect();
+            const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+            return item.contains(hit);
+          }, null, timed);
+          const item = await keepsake.boundingBox();
+          await page.mouse.click(item.x + item.width / 2, item.y + item.height / 2);
           await page.locator('.rail-meter').filter({hasText:'1/10'}).waitFor(timed);
           await action('home').click(timed);
           await action('chair').click(timed);
