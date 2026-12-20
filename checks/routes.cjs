@@ -31,6 +31,30 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
         const r = await page.goto(base+path,{waitUntil:'domcontentloaded',timeout:45000});
         if (!r || r.status()!==200) failures.push([path,'entry',r?.status()]);
         await page.waitForTimeout(650);
+        if (path === '/meeting-the-works-04/') {
+          const timed = {timeout: 30000};
+          const button = name => page.getByRole('button', { name, exact: true });
+          page.on('console', message => {
+            if (message.type() === 'error' && /shader|webgl/i.test(message.text()))
+              failures.push([path, 'renderer', message.text().slice(0, 260)]);
+          });
+          await page.locator('#covers .cover').first().click(timed);
+          await page.locator('#actions .primary').click(timed);
+          await button('Stop').waitFor({state:'visible', ...timed});
+          await page.locator('#leave').click(timed);
+          await page.locator('#language').click(timed);
+          if (await page.locator('#covers strong').last().textContent() !== '聆聽之屋')
+            failures.push([path, 'Traditional Chinese cover']);
+          await page.locator('#covers .cover').last().click(timed);
+          await button('敲門').click(timed);
+          await button('進入').click(timed);
+          await page.locator('#legend b').filter({hasText:'烏鴉'}).waitFor({state:'visible', ...timed});
+          await button('進入').click(timed);
+          await button('開窗').click(timed);
+          await button('問烏鴉').click(timed);
+          await button('我還能再見到麗諾嗎？').click(timed);
+          await button('下一扇門').waitFor({state:'visible', ...timed});
+        }
         if (path === '/meeting-the-works-03/') {
           const timed = {timeout: 25000};
           const action = name => page.locator('[data-do="' + name + '"]');
@@ -139,6 +163,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     await checkCover('meeting-the-works-01');
     await checkCover('meeting-the-works-02');
     await checkCover('meeting-the-works-03');
+    await checkCover('meeting-the-works-04');
     await Promise.all(Array.from({length:3},visit));
   } finally {await browser.close();}
   if (failures.length) {console.error(JSON.stringify(failures,null,2));process.exitCode=1;}
