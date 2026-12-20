@@ -31,6 +31,20 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
         const r = await page.goto(base+path,{waitUntil:'domcontentloaded',timeout:45000});
         if (!r || r.status()!==200) failures.push([path,'entry',r?.status()]);
         await page.waitForTimeout(650);
+        if (path === '/holiday-brawl/') {
+          const action = id => page.locator('#action-' + id);
+          await action('lang').click({timeout: 30000});
+          await page.getByRole('button',{name:'開戰！',exact:true}).waitFor({timeout: 10000});
+          await action('lang').click();
+          await action('card3').click();
+          await action('fight').click();
+          await action('pause').waitFor({timeout: 30000});
+          await page.keyboard.press('Enter');
+          await page.keyboard.press('l');
+          await action('pause').click();
+          await action('opt3').click();
+          await action('fight').waitFor({timeout: 10000});
+        }
         if (path === '/meeting-the-works-04/') {
           const timed = {timeout: 30000};
           const button = name => page.getByRole('button', { name, exact: true });
@@ -164,6 +178,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     await checkCover('meeting-the-works-02');
     await checkCover('meeting-the-works-03');
     await checkCover('meeting-the-works-04');
+    await checkCover('holiday-brawl');
     await Promise.all(Array.from({length:3},visit));
   } finally {await browser.close();}
   if (failures.length) {console.error(JSON.stringify(failures,null,2));process.exitCode=1;}
