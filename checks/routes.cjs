@@ -31,6 +31,24 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
         const r = await page.goto(base+path,{waitUntil:'domcontentloaded',timeout:45000});
         if (!r || r.status()!==200) failures.push([path,'entry',r?.status()]);
         await page.waitForTimeout(650);
+        if (path === '/saving-daemon/') {
+          const control = key => page.locator('button[data-key="' + key + '"]');
+          const timed = { timeout: 30000 };
+          await control('lang').click(timed);
+          await page.getByRole('button', {name: '開始遊戲', exact: true}).waitFor(timed);
+          await control('lang').click(timed);
+          await control('play').click(timed);
+          await control('skip').click(timed);
+          await control('pause').waitFor(timed);
+          const screen = page.locator('#screen');
+          const box = await screen.boundingBox();
+          // Sector 1 switch A, measured in logical tiles under the HUD.
+          await screen.click({ position: {x: box.width * 176 / 640, y: box.height * 240 / 420}, ...timed });
+          await page.locator('#status').filter({hasText:'Flip B'}).waitFor({state:'attached', ...timed});
+          await page.keyboard.press('p');
+          await control('resume').click(timed);
+          await control('pause').waitFor(timed);
+        }
         if (path === '/dude-wheres-my-bag/') {
           const action = id => page.locator('#act-' + id);
           const timed = {timeout: 45000};
@@ -233,6 +251,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     await checkCover('holiday-brawl');
     await checkCover('taiwan-brawl');
     await checkCover('dude-wheres-my-bag');
+    await checkCover('saving-daemon');
     await Promise.all(Array.from({length:3},visit));
   } finally {await browser.close();}
   if (failures.length) {console.error(JSON.stringify(failures,null,2));process.exitCode=1;}

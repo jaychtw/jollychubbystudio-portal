@@ -1,0 +1,7 @@
+@media (any-pointer: coarse) {
+  .work[data-project="saving-daemon"] { -webkit-tap-highlight-color: transparent; }
+  .work[data-project="saving-daemon"]:active .work-media {
+    outline: 3px solid var(--focus);
+    outline-offset: -3px;
+  }
+}
