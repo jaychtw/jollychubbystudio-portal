@@ -24,7 +24,7 @@
       state:'idle',frame:0,pose:'idle',age:0,duration:0,phase:'',move:'',super:false,
       low:false,guarding:false,knock:false,stun:0,chain:0,action:null,
       last:{},input:{},queue:[],jumpBuffer:0,dashBuffer:0,dashDir:0,tap:0,tapClock:0,
-      brain:{next:0,hold:{}}, calls:0,
+      brain:{next:0,hold:{},recovering:false}, calls:0,
       armor:0,trance:0,stunned:0,sealed:0,full:0,blind:0,blessed:0,glitched:0,
       greenX:null,turret:null,tenacity:0
     };
@@ -144,6 +144,17 @@
     pose(f,grounded(f)?'idle':'jump');
     f.low=f.knock=false;
   }
+
+  // Timing is in simulation ticks (60 per second). These affect decisions only.
+  // A zero delay keeps Hard's immediate responses and original attack rhythm.
+  const cpuPace=[
+    {opening:36,rest:13,jitter:12,notice:15,think:22,thinkJitter:16,
+      confirm:.04,flurry:.04,defend:.22,guardBreak:.12,farSuper:.18,farSpecial:.16,nearSuper:.14,nearSpecial:.12},
+    {opening:26,rest:9,jitter:13,notice:9,think:16,thinkJitter:11,
+      confirm:.22,flurry:.12,defend:.42,guardBreak:.32,farSuper:.34,farSpecial:.23,nearSuper:.28,nearSpecial:.17},
+    {opening:0,rest:0,jitter:0,notice:0,think:7,thinkJitter:5,
+      confirm:.74,flurry:.24,defend:.72,guardBreak:.8,farSuper:.74,farSpecial:.33,nearSuper:.66,nearSpecial:.21}
+  ];
 
   class BrawlSim {
     constructor(id0=0,id1=1,opts={}) {
@@ -666,7 +677,7 @@
       const dist=Math.abs(foe.x-f.x),dir=foe.x>=f.x?1:-1;
       const move=(sense,extras={})=>({...extras,[sense*dir===1?'right':'left']:true});
       const difficulty=clamp(level|0,1,3);
-      const hard=difficulty===3,easy=difficulty===1;
+      const hard=difficulty===3,easy=difficulty===1,pace=cpuPace[difficulty-1];
       const plan=(ticks,hold={},press={})=>{
         brain.next=this.frame+ticks;brain.hold=hold;return {...hold,...press};
       };
@@ -674,6 +685,17 @@
         const extra=slot===1?move(1):slot===4?move(-1):slot===2?{down:true}:{};
         return plan(19,{}, {...extra,special:true});
       };
+      // Give players time to orient themselves and to punish a finished attack.
+      // Count the pause from recovery, not from the start of the attack animation.
+      if(!hard){
+        if(!this.frame)return plan(pace.opening+Math.floor(rnd()*9));
+        if(f.state==='attack')brain.recovering=true;
+        else if(f.state==='hurt'||f.state==='down')brain.recovering=false;
+        if(brain.recovering && canAct(f) && grounded(f)){
+          brain.recovering=false;
+          return plan(pace.rest+Math.floor(rnd()*pace.jitter));
+        }
+      }
       const ready=(!f.glitched || rnd()<0.31) && !this.shots.some(p=>p.side===f.side && p.move!=='laser');
       const charged=f.meter>=3;
       const maxRange=[855,722,496,861,961,803,877,984][f.id];
@@ -682,7 +704,7 @@
       // A strobe briefly disrupts reactions, without reading the player's buttons.
       if(f.blind && this.frame>=brain.next && rnd()<0.76) return plan(16,rnd()<0.3?move(-1):{});
       if(f.state==='attack' && f.action.connected && !f.action.special) {
-        if(f.frame===f.action.start+(hard?2:5) && rnd()<(easy?0.1:hard?0.74:0.42)) {
+        if(f.frame===f.action.start+(hard?2:5) && rnd()<pace.confirm) {
           if(f.move==='light'||f.move==='low') {
             if(f.action.link===1 && rnd()<0.53) return plan(6,{}, {light:true});
             return plan(9,{}, {heavy:true});
@@ -693,17 +715,17 @@
           }
         }
       }
-      if(f.move==='flurry' && f.action.connected && f.frame===f.action.start+11 && rnd()<0.24)return special(2);
+      if(f.move==='flurry' && f.action.connected && f.frame===f.action.start+11 && rnd()<pace.flurry)return special(2);
       if(this.frame<brain.next) return brain.hold;
-      const react=easy?19:hard?7:11;
-      const delay=react+Math.floor(rnd()*(easy?16:hard?5:11));
-      if(!canAct(f) && f.state!=='block') return plan(Math.min(5,delay));
-      const incoming=this.shots.find(p=>p.side!==f.side &&
-        (f.x-p.x)*p.dir>0 && Math.abs(f.x-p.x)<p.r+f.stats.body+Math.abs(p.vx)*(react+15));
+      const delay=pace.think+Math.floor(rnd()*pace.thinkJitter);
+      if(!canAct(f) && !(hard && f.state==='block')) return plan(5);
+      // Slower thinking must not give the CPU earlier warning of a projectile.
+      const {notice,defend}=pace;
+      const incoming=this.shots.find(p=>p.side!==f.side && p.age>=notice &&
+        (f.x-p.x)*p.dir>0 && Math.abs(f.x-p.x)<p.r+f.stats.body+Math.abs(p.vx)*22);
       const threat=foe.action;
-      const danger=threat && !threat.projectile && !threat.buff && !threat.counter && foe.frame<threat.end &&
+      const danger=threat && foe.frame>=notice && !threat.projectile && !threat.buff && !threat.counter && foe.frame<threat.end &&
         dist<threat.reach+f.stats.body+Math.min(240,threat.drive);
-      const defend=easy?0.36:hard?0.72:0.55;
       if(grounded(f) && (incoming || danger) && rnd()<defend) {
         if(ready && (f.id===4||f.id===6) && !threat?.super && threat?.kind!=='grab' &&
             rnd()<(hard?0.5:0.28))return special(2);
@@ -718,6 +740,8 @@
         if(f.vy>-8 && dist<reach+92) return plan(11,dist>300?move(1):{},rnd()<0.62?{heavy:true}:{light:true});
         return plan(4,move(1));
       }
+      // Let a knocked-down player get back up without another immediate rush.
+      if(!hard && (foe.knock || foe.state==='down'))return plan(easy?28:17);
       if(ready && (dist>697 || foe.knock || foe.state==='down') && rnd()<(hard?0.46:0.26)) {
         if(f.id===2 && !f.armor && !charged)return special(2);
         if(f.id===3 && !charged && f.hp>145 && !f.trance && f.meter<2.5 && (foe.knock || foe.state==='down' || dist>820))return special(2);
@@ -731,8 +755,8 @@
       if(!grounded(foe) && f.id===5 && ready && dist<537 && foe.vy>-18)return special(1);
       if(rnd()<(easy?0.36:hard?0.12:0.21)) return plan(delay+8,rnd()<0.36?move(-1):{});
       if(dist>reach+72) {
-        if(ready && charged && dist<maxRange && rnd()<0.74)return special();
-        if(ready && !charged && dist<farRange && rnd()<0.33) {
+        if(ready && charged && dist<maxRange && rnd()<pace.farSuper)return special();
+        if(ready && !charged && dist<farRange && rnd()<pace.farSpecial) {
           if(f.id===7 && !foe.glitched && rnd()<0.25)return special(4);
           if(f.id===4 && dist<690)return special();
           if(dist<652 && (f.id===6||f.id===0) && rnd()<0.46)return special(f.id===6?1:2);
@@ -743,7 +767,7 @@
         return plan(delay,move(1));
       }
       if(foe.state==='guard'||foe.state==='block'||foe.state==='crouch') {
-        if(rnd()<(easy?0.25:hard?0.8:0.55)) {
+        if(rnd()<pace.guardBreak) {
           if(ready && f.id===2 && dist<(charged?465:337))return special(charged?0:1);
           if(foe.low){
             if(ready && (f.id===1||f.id===3))return special(f.id===1?2:1);
@@ -753,7 +777,7 @@
         }
       }
       if(rnd()<(easy?0.16:hard?0.25:0.21)) return plan(delay+3,rnd()<0.64?{guard:true}:move(-1));
-      if(ready && rnd()<(charged?0.66:0.21)){
+      if(ready && rnd()<(charged?pace.nearSuper:pace.nearSpecial)){
         if(charged)return special();
         if(f.id===2 && dist>335)return special();
         if(f.id===0 && rnd()<0.35)return special(2);
