@@ -621,5 +621,13 @@
     "revision": "190166b53b31c9ccf1a48647602aafa41b5da9df",
     "mode": "static",
     "live": "https://jollychubbystudio.com/saving-daemon/"
+  },
+  {
+    "id": "dude-thats-my-sushi",
+    "slug": "dude-thats-my-sushi",
+    "repo": "dude-thats-my-sushi",
+    "revision": "83ab251af8b8000e7107f34db914b4a46adf4e78",
+    "mode": "static",
+    "live": "https://jollychubbystudio.com/dude-thats-my-sushi/"
   }
 ]
