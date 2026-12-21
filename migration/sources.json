@@ -613,5 +613,13 @@
     "revision": "7b51a1f15970c6e3e5b9e4afbe2421d8542d5b8e",
     "mode": "static",
     "live": "https://jollychubbystudio.com/dude-wheres-my-bag/"
+  },
+  {
+    "id": "saving-daemon",
+    "slug": "saving-daemon",
+    "repo": "saving-daemon",
+    "revision": "190166b53b31c9ccf1a48647602aafa41b5da9df",
+    "mode": "static",
+    "live": "https://jollychubbystudio.com/saving-daemon/"
   }
 ]
