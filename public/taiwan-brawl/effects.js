@@ -215,10 +215,13 @@ function swing(c,e,t) {
 }
 
 // The collision object owns the path. Spin, vapour and reflections are visual.
-function scooter(c,x,y,size,t,flip=1) {
-  c.save();c.translate(x,y);c.scale(flip*size/290,size/290);
-  const r=typeof ATLAS!=='undefined'&&ATLAS.props?.[0];
-  const h=r?290*r[3]/Math.max(r[2],r[3]):248;
+function scooter(c,x,y,t,flip,atFrontWheel=false) {
+  // The prop is wider than it is tall. Measure helmet to tires, not its width.
+  const [,,w0,h0]=ATLAS.props[0],h=290*h0/Math.max(w0,h0);
+  const scale=.8*standingHeight(0)/h;
+  c.save();c.translate(x,y);c.scale(flip*scale,scale);
+  // Keep the leading wheel at the projectile contact edge in either direction.
+  if(atFrontWheel)c.translate(-103,0);
   oval(c,0,0,156,13,'#0b1223bb');
   for(let j=0;j<5;j++) {
     const q=(t*.08+j*.2)%1;
@@ -227,14 +230,20 @@ function scooter(c,x,y,size,t,flip=1) {
     line(c,rx,ry,rx-49*q,ry+5*q,2,j%2?paper:'#ff9923');
   }
   const lampY=-.43*h;
-  path(c,[84,lampY,310,lampY+56,310,lampY-20],'#fff59e55');
-  item(c,0,0,-h*.5+sin(t)*2,290);
+  const beam=c.createLinearGradient(92,0,290,0);
+  beam.addColorStop(0,'#fff8b46b');beam.addColorStop(1,'#fff59e00');
+  path(c,[84,lampY,290,lampY+56,290,lampY-20],beam);
+  item(c,0,0,-h*.5,290);
   fade(c,103,lampY,52,24,'#ffde6a');glint(c,103,lampY,56,22);
   c.restore();
 }
 function shot(c,p,t,yellow) {
   const k=p.move||p.data.key,dir=p.dir||1,h=hues[p.id],q=p.age||t;
-  if(k==='scooter'){scooter(c,p.x,floor,287,q,dir);return}
+  if(k==='scooter'){
+    const lane=(p.beat-2)*22;
+    scooter(c,p.x+dir*p.r,floor+lane,q,dir,true);
+    return;
+  }
   c.save();c.translate(p.x,p.y);c.scale(dir,1);
   if(k==='laser'){
     c.rotate(Math.atan2(p.vy,Math.abs(p.vx)));line(c,-107,0,12,0,13,'#00d8ff');line(c,-103,0,10,0,5,white);
@@ -386,8 +395,7 @@ function motorcade(c,t,front) {
     const q=t-(j*11.5+2),dir=j%4===1?-1:1;
     const x=q*(front?46:54)*dir;
     if(Math.abs(x)>1330)continue;
-    const size=front?(j===10?475:355):257;
-    scooter(c,x,front?11:-100,size,t+j,dir);
+    scooter(c,x,front?11:-100,t+j,dir);
   }
 }
 function breakfast(c,t,front) {
