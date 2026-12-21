@@ -31,6 +31,25 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
         const r = await page.goto(base+path,{waitUntil:'domcontentloaded',timeout:45000});
         if (!r || r.status()!==200) failures.push([path,'entry',r?.status()]);
         await page.waitForTimeout(650);
+        if (path === '/dude-wheres-my-bag/') {
+          const action = id => page.locator('#act-' + id);
+          const timed = {timeout: 45000};
+          page.on('console', message => {
+            if (message.type() === 'error' && /shader|webgl/i.test(message.text()))
+              failures.push([path, 'renderer', message.text().slice(0, 260)]);
+          });
+          await action('lang').click(timed);
+          await page.getByRole('button', {name: '開始比賽', exact: true}).waitFor(timed);
+          await action('lang').click(timed);
+          await action('choose').click(timed);
+          await action('bag2').click(timed);
+          await action('race').click(timed);
+          await action('pause').waitFor(timed);
+          await page.keyboard.press('p');
+          await action('resume').waitFor(timed);
+          await action('home').click(timed);
+          await action('choose').waitFor(timed);
+        }
         if (path === '/holiday-brawl/' || path === '/taiwan-brawl/') {
           const action = id => page.locator('#action-' + id);
           await action('lang').click({timeout: 30000});
@@ -213,6 +232,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     await checkCover('meeting-the-works-04');
     await checkCover('holiday-brawl');
     await checkCover('taiwan-brawl');
+    await checkCover('dude-wheres-my-bag');
     await Promise.all(Array.from({length:3},visit));
   } finally {await browser.close();}
   if (failures.length) {console.error(JSON.stringify(failures,null,2));process.exitCode=1;}

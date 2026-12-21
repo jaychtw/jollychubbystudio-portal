@@ -605,5 +605,13 @@
     "revision": "e6c94b5dad851317b0106908146f2b44fb445b0b",
     "mode": "static",
     "live": "https://jollychubbystudio.com/taiwan-brawl/"
+  },
+  {
+    "id": "dude-wheres-my-bag",
+    "slug": "dude-wheres-my-bag",
+    "repo": "dude-wheres-my-bag",
+    "revision": "7b51a1f15970c6e3e5b9e4afbe2421d8542d5b8e",
+    "mode": "static",
+    "live": "https://jollychubbystudio.com/dude-wheres-my-bag/"
   }
 ]
