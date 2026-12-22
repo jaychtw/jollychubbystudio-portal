@@ -637,5 +637,13 @@
     "revision": "25d5b74651c2b21910ffbe5320e00969e4bc5993",
     "mode": "static",
     "live": "https://jollychubbystudio.com/dude-im-not-your-sushi/"
+  },
+  {
+    "id": "dude-make-waves",
+    "slug": "dude-make-waves",
+    "repo": "dude-make-waves",
+    "revision": "f1566adbb9392e44294d328765fe0566a29cb035",
+    "mode": "static",
+    "live": "https://jollychubbystudio.com/dude-make-waves/"
   }
 ]
