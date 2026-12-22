@@ -49,6 +49,25 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
           await control('resume').click(timed);
           await control('pause').waitFor(timed);
         }
+        if (path === '/dude-im-not-your-sushi/') {
+          const action = id => page.locator('#act-' + id);
+          const timed = {timeout: 60000};
+          page.on('console', message => {
+            if (message.type() === 'error' && /shader|webgl/i.test(message.text()))
+              failures.push([path, 'renderer', message.text().slice(0, 260)]);
+          });
+          await action('lang').click(timed);
+          await page.getByRole('button', {name: '逆流出發！', exact: true}).waitFor(timed);
+          await action('lang').click(timed);
+          await action('fish4').click(timed);
+          await page.locator('#status').filter({hasText: 'WHITE STURGEON'}).waitFor({state:'attached', ...timed});
+          await action('race').click(timed);
+          await action('pause').waitFor(timed);
+          await page.keyboard.press('p');
+          await action('resume').waitFor(timed);
+          await action('home').click(timed);
+          await action('race').waitFor(timed);
+        }
         if (path === '/dude-thats-my-sushi/') {
           const action = id => page.locator('#act-' + id);
           const timed = {timeout: 60000};
@@ -272,6 +291,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     await checkCover('dude-wheres-my-bag');
     await checkCover('saving-daemon');
     await checkCover('dude-thats-my-sushi');
+    await checkCover('dude-im-not-your-sushi');
     await Promise.all(Array.from({length:3},visit));
   } finally {await browser.close();}
   if (failures.length) {console.error(JSON.stringify(failures,null,2));process.exitCode=1;}
