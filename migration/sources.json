@@ -629,5 +629,13 @@
     "revision": "83ab251af8b8000e7107f34db914b4a46adf4e78",
     "mode": "static",
     "live": "https://jollychubbystudio.com/dude-thats-my-sushi/"
+  },
+  {
+    "id": "dude-im-not-your-sushi",
+    "slug": "dude-im-not-your-sushi",
+    "repo": "dude-Im-not-your-sushi",
+    "revision": "25d5b74651c2b21910ffbe5320e00969e4bc5993",
+    "mode": "static",
+    "live": "https://jollychubbystudio.com/dude-im-not-your-sushi/"
   }
 ]
