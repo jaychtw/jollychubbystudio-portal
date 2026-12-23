@@ -653,5 +653,13 @@
     "revision": "ede2c4e7985e98d4a1fbb0837f7c112e800b199c",
     "mode": "static",
     "live": "https://jollychubbystudio.com/hero-on-demand-01/"
+  },
+  {
+    "id": "hero-on-demand-02",
+    "slug": "hero-on-demand-02",
+    "repo": "hero-on-demand-02",
+    "revision": "ba6317af51239f5b0719e5fc843c81b2beed9b15",
+    "mode": "static",
+    "live": "https://jollychubbystudio.com/hero-on-demand-02/"
   }
 ]

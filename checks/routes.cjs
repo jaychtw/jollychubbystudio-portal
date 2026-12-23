@@ -49,7 +49,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
           await control('resume').click(timed);
           await control('pause').waitFor(timed);
         }
-        if (path === '/hero-on-demand-01/') {
+        if (path === '/hero-on-demand-01/' || path === '/hero-on-demand-02/') {
           const action = id => page.locator('button[data-action="' + id + '"]');
           const timed = {timeout: 30000};
           await action('lang').click(timed);
@@ -326,6 +326,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     await checkCover('dude-im-not-your-sushi');
     await checkCover('dude-make-waves');
     await checkCover('hero-on-demand-01');
+    await checkCover('hero-on-demand-02');
     await Promise.all(Array.from({length:3},visit));
   } finally {await browser.close();}
   if (failures.length) {console.error(JSON.stringify(failures,null,2));process.exitCode=1;}
