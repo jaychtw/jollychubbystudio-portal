@@ -645,5 +645,13 @@
     "revision": "f1566adbb9392e44294d328765fe0566a29cb035",
     "mode": "static",
     "live": "https://jollychubbystudio.com/dude-make-waves/"
+  },
+  {
+    "id": "hero-on-demand-01",
+    "slug": "hero-on-demand-01",
+    "repo": "hero-on-demand-01",
+    "revision": "ede2c4e7985e98d4a1fbb0837f7c112e800b199c",
+    "mode": "static",
+    "live": "https://jollychubbystudio.com/hero-on-demand-01/"
   }
 ]
