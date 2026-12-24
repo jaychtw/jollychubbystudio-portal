@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fff0d2">
+<meta name="description" content="Play fetch with Biscuit, sing along with Pip, and watch five little friends grow up. Raise one to adulthood to meet a secret visitor.">
+<link rel="canonical" href="https://jollychubbystudio.com/pet-keeping-international/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Jolly Chubby Studio"><meta property="og:title" content="Petal Cottage · Jolly Chubby Studio"><meta property="og:description" content="Play fetch with Biscuit, sing along with Pip, and watch five little friends grow up. Raise one to adulthood to meet a secret visitor."><meta property="og:url" content="https://jollychubbystudio.com/pet-keeping-international/">
+<meta property="og:image" content="https://jollychubbystudio.com/assets/covers/games/pet-keeping-international.960.3dd86181b93c.webp"><meta property="og:image:alt" content="A blue budgie perches on a Golden Retriever puppy beside a silver tabby kitten and the Petal Cottage title."><meta property="og:image:width" content="960"><meta property="og:image:height" content="540"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://jollychubbystudio.com/assets/covers/games/pet-keeping-international.960.3dd86181b93c.webp"><meta name="twitter:image:alt" content="A blue budgie perches on a Golden Retriever puppy beside a silver tabby kitten and the Petal Cottage title.">
+<title>Petal Cottage · Jolly Chubby Studio</title>
+<link rel="preload" href="assets/fredoka.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="assets/room.webp" as="image" media="(aspect-ratio > 4/5)">
+<link rel="preload" href="assets/room-portrait.webp" as="image" media="(max-aspect-ratio: 4/5)">
+<link rel="preload" href="assets/dog0.webp" as="image">
+<link rel="icon" type="image/webp" href="assets/dog0.webp">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="play.css">
+</head>
+<body>
+<main id="home" aria-label="Petal Cottage">
+  <div class="setting" id="setting"></div>
+  <div class="light"></div>
+  <div class="motes" aria-hidden="true"></div>
+  <div id="companion" class="companion">
+    <span class="shade"></span>
+    <button id="stroke" aria-label="Cuddle your pet"></button>
+    <button id="wish" class="wish"></button>
+    <div id="effects" aria-hidden="true"></div>
+  </div>
+  <div class="hud">
+    <button class="identity shell" data-open="name" id="identity"></button>
+    <button id="clock" class="clock shell" data-open="day"></button>
+    <div class="tools">
+      <button id="purse" class="shell purse" data-open="shop"></button>
+      <button class="round shell" data-open="photo" data-icon="camera" aria-label="Take a photo" title="Take a photo"></button>
+      <button class="round shell" data-open="settings" data-icon="gear" aria-label="Settings" title="Settings"></button>
+    </div>
+    <button id="language" class="language shell" data-open="language" aria-keyshortcuts="L" lang="zh-TW">繁中</button>
+    <section class="needs shell" aria-label="How your pet feels" id="needs"></section>
+    <nav class="side" aria-label="Cottage">
+      <button data-open="pets" data-icon="pets"><span>My pets</span></button>
+      <button data-open="book" data-icon="book"><span>Journal</span></button>
+      <button data-open="shop" data-icon="shop"><span>Shop</span></button>
+    </nav>
+    <nav id="actions" class="actions" aria-label="Pet care"></nav>
+    <button class="guide shell round" data-open="help" aria-label="How to play" title="How to play" data-icon="help"></button>
+  </div>
+  <section id="activity" hidden aria-label="Care activity"></section>
+  <div id="toast" role="status" aria-live="polite"></div>
+</main>
+<dialog id="modal" aria-labelledby="heading">
+  <form class="dialog-dismiss" method="dialog">
+    <button type="submit" class="close" id="dismiss" aria-label="Close" title="Close">×</button>
+  </form>
+  <div class="page"></div>
+</dialog>
+<noscript>Please enable JavaScript to play Petal Cottage. 請開啟 JavaScript 來玩花瓣小屋。</noscript>
+<script src="icons.js"></script>
+<script src="hats.js"></script>
+<script src="audio.js"></script>
+<script src="play.js"></script>
+<script src="care.js"></script>
+<script>
+// Start with the studio language on a first visit. Keep game preferences independent.
+try {
+  const language = localStorage.getItem('jolly-chubby:language');
+  if ((language === 'en' || language === 'zh-TW') && !localStorage.getItem('petal-cottage.intl.lang')) {
+    localStorage.setItem('petal-cottage.intl.lang', language);
+  }
+} catch { /* Browser defaults also work without storage. */ }
+</script>
+<script src="game.js"></script>
+</body>
+</html>

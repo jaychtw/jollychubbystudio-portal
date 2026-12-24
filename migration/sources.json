@@ -661,5 +661,13 @@
     "revision": "ba6317af51239f5b0719e5fc843c81b2beed9b15",
     "mode": "static",
     "live": "https://jollychubbystudio.com/hero-on-demand-02/"
+  },
+  {
+    "id": "pet-keeping-international",
+    "slug": "pet-keeping-international",
+    "repo": "pet-keeping-international",
+    "revision": "f8738914339b7f65ad485f9f22a18b3b64ab874c",
+    "mode": "static",
+    "live": "https://jollychubbystudio.com/pet-keeping-international/"
   }
 ]
