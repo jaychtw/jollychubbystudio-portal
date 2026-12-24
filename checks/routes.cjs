@@ -31,6 +31,39 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
         const r = await page.goto(base+path,{waitUntil:'domcontentloaded',timeout:45000});
         if (!r || r.status()!==200) failures.push([path,'entry',r?.status()]);
         await page.waitForTimeout(650);
+        if (path === '/cafe-barrage/') {
+          const timed = {timeout: 15000};
+          // The canvas mirrors each current control in a keyboard-accessible button.
+          const action = key => page.locator('#actions [data-key="' + key + '"]');
+          const wait = key => action(key).waitFor({state: 'attached', ...timed});
+          await wait('play');
+          for (const [index, lang, start] of [
+            [1, 'zh-TW', '開始遊戲'], [2, 'ja', 'ゲーム開始'],
+            [3, 'zh-CN', '开始游戏'], [0, 'en', 'START GAME']
+          ]) {
+            await action('lang' + index).press('Enter', timed);
+            if (await page.locator('html').getAttribute('lang') !== lang ||
+                await action('play').textContent() !== start)
+              failures.push([path, 'language and start label', lang]);
+          }
+          await page.keyboard.press('2');
+          await page.locator('#actions [data-key="maid1"][aria-pressed="true"]').waitFor({state: 'attached', ...timed});
+          await action('play').press('Enter', timed);
+          await wait('pause');
+          await page.keyboard.press('Escape');
+          await wait('resume');
+          await page.keyboard.press('Escape');
+          await wait('pause');
+          await page.setViewportSize({width: 390, height: 844});
+          await wait('bomb');
+          await wait('focus');
+          // Exercise the painted pause target in portrait playfield coordinates.
+          const rect = await page.locator('#game').boundingBox();
+          await page.mouse.click(rect.x + rect.width * 505 / 540, rect.y + rect.height * 30 / 880);
+          await wait('pause-right');
+          await page.keyboard.press('Enter');
+          await wait('bomb');
+        }
         if (path === '/pet-keeping-international/') {
           await page.emulateMedia({reducedMotion: 'reduce'});
           await page.setViewportSize({width: 390, height: 844});
@@ -363,6 +396,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     await checkCover('hero-on-demand-01');
     await checkCover('hero-on-demand-02');
     await checkCover('pet-keeping-international');
+    await checkCover('cafe-barrage');
     await Promise.all(Array.from({length:3},visit));
   } finally {await browser.close();}
   if (failures.length) {console.error(JSON.stringify(failures,null,2));process.exitCode=1;}

@@ -669,5 +669,13 @@
     "revision": "f8738914339b7f65ad485f9f22a18b3b64ab874c",
     "mode": "static",
     "live": "https://jollychubbystudio.com/pet-keeping-international/"
+  },
+  {
+    "id": "cafe-barrage",
+    "slug": "cafe-barrage",
+    "repo": "cafe-barrage",
+    "revision": "dbad4bd2625fa6489996bb119791a5c06f8d90bb",
+    "mode": "static",
+    "live": "https://jollychubbystudio.com/cafe-barrage/"
   }
 ]
