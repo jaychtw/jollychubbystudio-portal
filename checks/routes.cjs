@@ -31,6 +31,41 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
         const r = await page.goto(base+path,{waitUntil:'domcontentloaded',timeout:45000});
         if (!r || r.status()!==200) failures.push([path,'entry',r?.status()]);
         await page.waitForTimeout(650);
+        if (path === '/pet-keeping-international/') {
+          await page.emulateMedia({reducedMotion: 'reduce'});
+          await page.setViewportSize({width: 390, height: 844});
+          const press = selector => page.locator(selector).first().click({timeout: 15000});
+          const care = key => press('#actions [data-care="' + key + '"]');
+          const wait = selector => page.locator(selector).first().waitFor({timeout: 15000});
+          await press('#language');
+          await wait('html[lang="zh-TW"] #identity');
+          await press('.side [data-open="pets"]');
+          await wait('.secret');
+          if (await page.locator('[data-pet="panda"]').count()) failures.push([path,'early reveal']);
+          await press('#dismiss');
+          await page.keyboard.press('l');
+          await wait('html[lang="en"] #identity');
+          // Advance with ordinary care actions and check both growth dialogs.
+          for (let day = 2; day <= 5; day++) {
+            await care('feed');
+            for (let i=0; i<3; i++) await press('#portion');
+            await care('clean');
+            for (let i=0; i<5; i++) await press('.clean-spot');
+            await care('cuddle');
+            await care('sleep');
+            for (let i=0; i<3; i++) await press('.sleep-star');
+            await page.locator('#clock').filter({hasText:'Day '+day}).waitFor({timeout:15000});
+            if (day === 3) await press('#dismiss');
+          }
+          await press('.unlock[data-pet="panda"]');
+          await page.reload({waitUntil:'domcontentloaded'});
+          await wait('#setting.bamboo');
+          await care('play');
+          await wait('.pp-panda .pp-bundle');
+          await press('#dismiss');
+          await care('cuddle');
+          await wait('#actions [data-care="cuddle"] .icon-check');
+        }
         if (path === '/saving-daemon/') {
           const control = key => page.locator('button[data-key="' + key + '"]');
           const timed = { timeout: 30000 };
@@ -327,6 +362,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     await checkCover('dude-make-waves');
     await checkCover('hero-on-demand-01');
     await checkCover('hero-on-demand-02');
+    await checkCover('pet-keeping-international');
     await Promise.all(Array.from({length:3},visit));
   } finally {await browser.close();}
   if (failures.length) {console.error(JSON.stringify(failures,null,2));process.exitCode=1;}
