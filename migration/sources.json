@@ -677,5 +677,13 @@
     "revision": "dbad4bd2625fa6489996bb119791a5c06f8d90bb",
     "mode": "static",
     "live": "https://jollychubbystudio.com/cafe-barrage/"
+  },
+  {
+    "id": "motor-defense",
+    "slug": "motor-defense",
+    "repo": "motor-defense",
+    "revision": "3e8c050fe2f1b07c78c6f58f75b0fc7f51f5290d",
+    "mode": "static",
+    "live": "https://jollychubbystudio.com/motor-defense/"
   }
 ]

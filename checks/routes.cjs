@@ -31,6 +31,39 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
         const r = await page.goto(base+path,{waitUntil:'domcontentloaded',timeout:45000});
         if (!r || r.status()!==200) failures.push([path,'entry',r?.status()]);
         await page.waitForTimeout(650);
+        if (path === '/motor-defense/') {
+          const timed = {timeout: 15000};
+          const control = id => page.locator('#control-' + id);
+          const use = id => control(id).press('Enter', timed);
+          const label = id => control(id).getAttribute('aria-label', timed);
+          await use('language');
+          if (await label('start') !== '開始防守') failures.push([path, 'Traditional Chinese']);
+          await use('language');
+          await use('garage');
+          if (await label('line4') !== 'Builders') failures.push([path, 'Builders garage']);
+          await use('line4');
+          await use('close');
+          await use('start');
+          await use('deploy');
+          await use('deploy');
+          await use('b3');
+          await use('b6');
+          if (!(await label('b6')).includes('Mid Motorcycle tier 2')) failures.push([path, 'merge']);
+          await use('deploy');
+          if (!(await label('deploy')).includes('Mini Excavator')) failures.push([path, 'Builders preview']);
+          await use('wave');
+          await use('speed');
+          if (await label('speed') !== '2×') failures.push([path, 'speed']);
+          await use('pause');
+          await page.setViewportSize({width:390, height:844});
+          await page.waitForFunction(() => {
+            const box = document.querySelector('#view').getBoundingClientRect();
+            return box.width < box.height;
+          }, null, timed);
+          await use('resume');
+          await page.keyboard.press('p');
+          await control('resume').waitFor({state:'attached', ...timed});
+        }
         if (path === '/cafe-barrage/') {
           const timed = {timeout: 15000};
           // The canvas mirrors each current control in a keyboard-accessible button.
@@ -397,6 +430,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     await checkCover('hero-on-demand-02');
     await checkCover('pet-keeping-international');
     await checkCover('cafe-barrage');
+    await checkCover('motor-defense');
     await Promise.all(Array.from({length:3},visit));
   } finally {await browser.close();}
   if (failures.length) {console.error(JSON.stringify(failures,null,2));process.exitCode=1;}
