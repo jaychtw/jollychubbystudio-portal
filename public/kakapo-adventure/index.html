@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kakapo Adventure · Build 03 · Jolly Chubby Studio</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#061419">
+<meta name="description" content="Break out of a poacher’s van and race the dawn through the forests of Aotearoa in this third-person kākāpō adventure.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+<symbol id="i-feather" viewBox="0 0 64 64"><path fill="currentColor" stroke="none" d="M6 57C26 34 33 30 49 13Q33 24 14 44C17 23 36 6 60 5Q59 21 46 32L36 34L42 36Q36 42 25 43L32 45L14 49L8 59Z"/><path d="M22 36L47 14" stroke-width="1.2"/></symbol>
+<symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6l-6 6"/></symbol>
+<symbol id="i-full" viewBox="0 0 24 24"><path d="M3 9V4h6m6 0h6v5m0 6v5h-6m-6 0H3v-5"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8 0V5" stroke-width="3"/></symbol>
+<symbol id="i-go" viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+<symbol id="i-time" viewBox="0 0 24 24"><circle cx="12" cy="14" r="8.25"/><path d="M10 2h4m-2 0v3m6 3 2-2m-8 8 3-5"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><circle cx="16.5" cy="7.5" r="4.5"/><path d="M13 11 3 21m1-1 2 2m1-5 2 2" stroke-width="3"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8" stroke-width="2.2"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="M9 4l8 8-8 8" stroke-width="2.2"/></symbol>
+<symbol id="i-jump" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7" stroke-width="2.3"/></symbol>
+<symbol id="i-peck" viewBox="0 0 24 24"><path d="M12 3 2 20h20z" stroke-width="2"/></symbol>
+</defs>
+</svg>
+<main id="stage">
+<canvas id="view" aria-label="Kakapo Adventure"></canvas>
+<section id="title">
+<div class="picture"></div><div class="motes" aria-hidden="true"></div>
+<div class="lockup">
+  <div class="crest"><i></i><svg><use href="#i-feather"/></svg><i></i></div>
+  <h1>Kakapo<span>Adventure</span></h1>
+  <div class="menu">
+    <button id="begin" class="primary" disabled><span data-l="start">Begin journey</span><svg><use href="#i-go"/></svg></button>
+    <button id="quick" class="secondary" data-l="quick" hidden></button>
+    <button id="guide" class="link" data-l="guide">How to play</button>
+  </div>
+</div>
+<div class="studio">JOLLY CHUBBY STUDIO</div>
+<button id="fieldOpen" hidden><svg><use href="#i-feather"/></svg><span data-l="field">Field Guide</span></button>
+<span id="version">BUILD 03</span>
+<div id="status" role="status">Preparing the trail…</div>
+</section>
+<section id="field" aria-labelledby="fieldTitle" hidden>
+ <div id="turntable" aria-hidden="true"></div>
+ <header><div><svg><use href="#i-feather"/></svg><span id="fieldTitle" data-l="field"></span></div>
+ <button id="fieldClose" class="glyph" data-a="back"><svg><use href="#i-close"/></svg></button></header>
+ <div id="plates">
+   <button id="plate0" data-l="young"></button>
+   <button id="plate1" data-l="mother"></button>
+   <button id="plate2" data-l="brook"></button>
+ </div>
+ <div id="angles">
+   <button id="pose0" data-l="hero"></button>
+   <button id="pose1" data-l="front"></button>
+   <button id="pose2" data-l="side"></button>
+   <button id="pose3" data-l="rear"></button>
+   <button id="pose4" data-l="spread"></button>
+ </div>
+ <p id="turnHint" data-l="turn"></p>
+</section>
+<div id="comic" hidden><div id="panel"></div><button id="skip" class="link" data-l="skip">Skip</button></div>
+<div id="veil" hidden></div><div id="flare" hidden></div>
+<section id="hud" hidden>
+ <div id="chapter"><svg><use href="#i-key"/></svg><span id="level"></span><b id="act"></b></div>
+ <div id="timing"><svg><use href="#i-time"/></svg><span id="watch">00:00.0</span><button id="pause" class="glyph" data-a="pause"><svg><use href="#i-pause"/></svg></button></div>
+ <div id="notice" role="status"></div>
+ <div id="hint" aria-live="polite"></div>
+ <div id="meter" hidden><div id="bonus"></div><i></i><i></i><i></i></div>
+ <div id="controls" hidden>
+  <div><button data-button="left" data-a="left"><svg><use href="#i-left"/></svg></button><button data-button="right" data-a="right"><svg><use href="#i-right"/></svg></button></div>
+  <div><button id="press" data-button="peck" data-a="peck"><svg><use href="#i-peck"/></svg></button><button id="jump" data-button="hop" data-a="hop"><svg><use href="#i-jump"/></svg></button></div>
+ </div>
+</section>
+<div id="caught" hidden><div data-l="caught"></div><small data-l="again"></small></div>
+<div id="result" hidden>
+ <div class="score">
+ <div id="medal"><svg><use href="#i-feather"/></svg><span id="award"></span></div>
+ <h2 data-l="home"></h2>
+ <div id="finalTime"></div><div id="record"></div>
+ <div id="splits"></div>
+ <button class="primary" id="replay" data-l="replay"></button>
+ <button class="link" id="endHome" data-l="menu"></button>
+ </div>
+</div>
+<section id="settings" role="dialog" aria-modal="true" aria-labelledby="caption" hidden>
+ <article><h2 id="caption"></h2><button id="close" class="glyph" data-a="back"><svg><use href="#i-close"/></svg></button>
+ <div id="instructions"></div>
+ <div id="preferences">
+   <label><span data-l="sound"></span><input id="volume" type="range" min="0" max="100" value="75"></label>
+   <label><input type="checkbox" id="reduced"><span data-l="motion"></span></label>
+ </div>
+ <div id="dialogMenu"><button id="resume" class="primary"></button><button id="restart" class="link" data-l="restart"></button><button id="quit" class="link" data-l="menu"></button></div>
+ </article>
+</section>
+<nav id="tools">
+ <button id="language" data-a="lang">繁中</button><button class="glyph" id="audio" data-a="mute"><svg><use href="#i-sound"/></svg></button>
+ <button class="glyph" id="full" data-a="full"><svg><use href="#i-full"/></svg></button>
+</nav>
+<div id="rotate" data-l="rotate"></div>
+</main>
+<!-- asset-map -->
+<script src="vendor/three.min.js"></script>
+<script src="src/journey.js"></script>
+<script src="src/van.js"></script>
+<script src="src/bird.js"></script>
+<script src="src/animals.js"></script>
+<script src="src/creek.js"></script>
+<script src="src/wilds.js"></script>
+<script src="src/trail.js"></script>
+<script src="src/world.js"></script>
+<script src="src/foley.js"></script>
+<script src="src/field.js"></script>
+<script src="src/game.js"></script>
+</body></html>

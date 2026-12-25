@@ -31,6 +31,25 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
         const r = await page.goto(base+path,{waitUntil:'domcontentloaded',timeout:45000});
         if (!r || r.status()!==200) failures.push([path,'entry',r?.status()]);
         await page.waitForTimeout(650);
+        if (path === '/kakapo-adventure/') {
+          const timed = {timeout: 60000};
+          const press = id => page.locator('#' + id).press('Enter', timed);
+          await page.locator('#fieldOpen').waitFor(timed);
+          if (await page.locator('#version').textContent() !== 'BUILD 03') failures.push([path,'build number']);
+          await press('language');
+          await press('fieldOpen');
+          await page.locator('#fieldTitle').filter({hasText:'野外圖鑑'}).waitFor(timed);
+          await press('plate1');
+          await press('pose4');
+          await page.locator('#pose4[aria-pressed="true"]').waitFor(timed);
+          await press('plate2');
+          await page.locator('#angles').waitFor({...timed,state:'hidden'});
+          await press('fieldClose');
+          await press('begin');
+          await page.locator('#comic').waitFor(timed);
+          await press('skip');
+          await page.locator('#act').filter({hasText:'逃出貨車'}).waitFor(timed);
+        }
         if (path === '/that-cake-is-a-bomb/') {
           const timed = {timeout: 25000};
           await page.locator('#loading').waitFor({...timed,state:'hidden'});
@@ -471,6 +490,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     await checkCover('motor-defense');
     await checkCover('hugger');
     await checkCover('that-cake-is-a-bomb');
+    await checkCover('kakapo-adventure');
     await Promise.all(Array.from({length:3},visit));
   } finally {await browser.close();}
   if (failures.length) {console.error(JSON.stringify(failures,null,2));process.exitCode=1;}
