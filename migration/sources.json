@@ -701,5 +701,13 @@
     "revision": "aa968962f1f5402be47b72cb693464f0ecfd1952",
     "mode": "static",
     "live": "https://jollychubbystudio.com/that-cake-is-a-bomb/"
+  },
+  {
+    "id": "kakapo-adventure",
+    "slug": "kakapo-adventure",
+    "repo": "kakapo-adventure",
+    "revision": "cd212192dac5403496126527fc0c89e6b73fe364",
+    "mode": "static",
+    "live": "https://jollychubbystudio.com/kakapo-adventure/"
   }
 ]
