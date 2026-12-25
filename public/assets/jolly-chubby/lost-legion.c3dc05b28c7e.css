@@ -1,0 +1,10 @@
+/* On touch screens, keep the cover in full color while giving press feedback. */
+@media (any-pointer: coarse) {
+  .work[data-project="lost-legion"] {
+    -webkit-tap-highlight-color: transparent;
+  }
+  .work[data-project="lost-legion"]:active .work-media {
+    outline: 3px solid var(--focus);
+    outline-offset: -3px;
+  }
+}

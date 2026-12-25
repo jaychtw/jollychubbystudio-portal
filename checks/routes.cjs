@@ -31,6 +31,28 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
         const r = await page.goto(base+path,{waitUntil:'domcontentloaded',timeout:45000});
         if (!r || r.status()!==200) failures.push([path,'entry',r?.status()]);
         await page.waitForTimeout(650);
+        if (path === '/lost-legion/') {
+          // Keep the real WebGL battlefield small under SwiftShader. In portrait
+          // the labelled orders move below the canvas, into the two-column pad.
+          const timed = {timeout: 90000};
+          await page.setViewportSize({width: 390, height: 844});
+          const pad = page.locator('#pad');
+          const order = pad.locator('[data-action="stance2"]');
+          await page.locator('#pad [data-action="start"]:enabled, #reload:visible').first().waitFor(timed);
+          if (await page.locator('#reload').isVisible()) throw Error(await page.locator('#message').innerText());
+          await pad.locator('[data-action="start"]').press('Enter', timed);
+          // The first volley unlocks Testudo. A fixed delay is unreliable because
+          // the simulation caps the time it advances per frame on slower GPUs.
+          await pad.locator('[data-action="stance2"]:enabled').waitFor(timed);
+          await order.press('Enter', timed);
+          await pad.locator('[data-action="stance2"][aria-pressed="true"]').waitFor(timed);
+          await page.keyboard.press('Escape');
+          await pad.locator('[data-action="resume"]').waitFor(timed);
+          await page.setViewportSize({width: 640, height: 360});
+          await page.locator('#buttons [data-action="resume"]').press('Enter', timed);
+          await page.locator('#buttons [data-action="stance2"][aria-pressed="true"]').waitFor(timed);
+          if (await page.locator('#reload').isVisible()) throw Error(await page.locator('#message').innerText());
+        }
         if (path === '/kakapo-adventure/') {
           const timed = {timeout: 60000};
           const press = id => page.locator('#' + id).press('Enter', timed);
@@ -491,6 +513,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     await checkCover('hugger');
     await checkCover('that-cake-is-a-bomb');
     await checkCover('kakapo-adventure');
+    await checkCover('lost-legion');
     await Promise.all(Array.from({length:3},visit));
   } finally {await browser.close();}
   if (failures.length) {console.error(JSON.stringify(failures,null,2));process.exitCode=1;}
