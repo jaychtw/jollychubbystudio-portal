@@ -685,5 +685,13 @@
     "revision": "3e8c050fe2f1b07c78c6f58f75b0fc7f51f5290d",
     "mode": "static",
     "live": "https://jollychubbystudio.com/motor-defense/"
+  },
+  {
+    "id": "hugger",
+    "slug": "hugger",
+    "repo": "hugger",
+    "revision": "62af26a61c24971a31644470d4e874a61840e7c1",
+    "mode": "static",
+    "live": "https://jollychubbystudio.com/hugger/"
   }
 ]

@@ -31,6 +31,31 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
         const r = await page.goto(base+path,{waitUntil:'domcontentloaded',timeout:45000});
         if (!r || r.status()!==200) failures.push([path,'entry',r?.status()]);
         await page.waitForTimeout(650);
+        if (path === '/hugger/') {
+          const timed = {timeout: 15000};
+          const control = id => page.locator('[data-do="' + id + '"]');
+          const use = id => control(id).press('Enter', timed);
+          await use('lang');
+          if (await control('play').innerText(timed) !== '開始') failures.push([path,'Traditional Chinese']);
+          await use('play');
+          await use('pick.friend.starship');
+          if (await control('pick.friend.starship').getAttribute('aria-pressed', timed) !== 'true') {
+            failures.push([path,'Starship selection']);
+          }
+          await use('lang');
+          await use('start');
+          await page.keyboard.press('Escape');
+          await control('resume').waitFor(timed);
+          await page.setViewportSize({width:390, height:844});
+          await use('resume');
+          await use('assist');
+          if (await control('assist').getAttribute('aria-pressed', timed) !== 'false') failures.push([path,'side view']);
+          await page.keyboard.press('Space');
+          await control('again').waitFor(timed);
+          await use('home');
+          await use('album');
+          await page.locator('[data-shot="bear.starship.tumble"]').waitFor(timed);
+        }
         if (path === '/motor-defense/') {
           const timed = {timeout: 15000};
           const control = id => page.locator('#control-' + id);
@@ -431,6 +456,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     await checkCover('pet-keeping-international');
     await checkCover('cafe-barrage');
     await checkCover('motor-defense');
+    await checkCover('hugger');
     await Promise.all(Array.from({length:3},visit));
   } finally {await browser.close();}
   if (failures.length) {console.error(JSON.stringify(failures,null,2));process.exitCode=1;}
