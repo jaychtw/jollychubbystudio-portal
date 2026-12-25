@@ -709,5 +709,13 @@
     "revision": "cd212192dac5403496126527fc0c89e6b73fe364",
     "mode": "static",
     "live": "https://jollychubbystudio.com/kakapo-adventure/"
+  },
+  {
+    "id": "lost-legion",
+    "slug": "lost-legion",
+    "repo": "lost-legion",
+    "revision": "a89d269f8467703b1e3a232b1265523f3bf08e34",
+    "mode": "static",
+    "live": "https://jollychubbystudio.com/lost-legion/"
   }
 ]
