@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>That Cake is a Bomb! · 蛋糕有詐</title>
+<meta name="theme-color" content="#6d381e">
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="game.css">
+</head>
+<body>
+<main id="game">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div id="hud">
+    <h1><img src="assets/logo.png" alt="That Cake is a Bomb!"><span>蛋糕有詐</span></h1>
+    <section id="stats">
+      <button id="levels"><b></b><span></span><i data-icon="down"></i></button>
+      <div id="progress">
+        <div id="count"><span></span><b></b></div>
+        <div id="track"><div id="meter"></div></div>
+        <div id="power"><i data-icon="star"></i><b></b><em></em><span></span></div>
+      </div>
+    </section>
+    <button id="player"><div><img alt=""></div><strong></strong><i data-icon="down"></i></button>
+    <aside id="quick">
+      <button id="help">?</button><button id="lang"></button><button id="options"><i data-icon="gear"></i></button>
+    </aside>
+    <button id="notes"><div class="paper"><b id="clip"></b><h2></h2><div id="list"></div><strong><i data-icon="map"></i><span></span><i data-icon="next"></i></strong></div></button>
+    <div id="toast" role="status"></div>
+    <div id="aim" aria-hidden="true"></div>
+    <nav>
+      <div id="turn"><button id="prev"><i data-icon="prev"></i></button>
+        <button id="selection"><small></small><strong></strong></button>
+        <button id="next"><i data-icon="next"></i></button></div>
+      <div id="commands">
+        <button id="eat"><i data-icon="fork"></i><span></span></button>
+        <button id="flag"><i data-icon="flag"></i><span></span></button>
+        <button id="scan"><i data-icon="scan"></i><span></span><small>1<i data-icon="star"></i></small></button>
+      </div>
+    </nav>
+    <button id="feast" hidden></button>
+  </div>
+  <div id="loading"><img src="assets/logo.png" alt=""><span>Whipping the cream… · 鮮奶油打發中…</span></div>
+  <div id="live" class="sr" aria-live="polite"></div>
+  <dialog aria-labelledby="heading"><div id="dialogBody"></div></dialog>
+</main>
+<script src="vendor/three.min.js"></script>
+<script src="src/puzzle.js"></script>
+<script src="src/cake.js"></script>
+<script src="src/groundhog.js"></script>
+<script src="src/stage.js"></script>
+<script src="src/game.js"></script>
+</body>
+</html>

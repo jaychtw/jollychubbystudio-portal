@@ -31,6 +31,19 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
         const r = await page.goto(base+path,{waitUntil:'domcontentloaded',timeout:45000});
         if (!r || r.status()!==200) failures.push([path,'entry',r?.status()]);
         await page.waitForTimeout(650);
+        if (path === '/that-cake-is-a-bomb/') {
+          const timed = {timeout: 25000};
+          await page.locator('#loading').waitFor({...timed,state:'hidden'});
+          await page.locator('#lang').press('Enter',timed);
+          if (await page.locator('#eat span').innerText(timed) !== '吃掉') failures.push([path,'Traditional Chinese']);
+          await page.locator('#notes').press('Enter',timed);
+          await page.locator('[data-do="slice-0-0"]').press('Enter',timed);
+          await page.locator('#flag').press('Enter',timed);
+          if (!(await page.locator('#eat').isDisabled())) failures.push([path,'flag protection']);
+          await page.locator('#flag').press('Enter',timed);
+          await page.locator('#eat').press('Enter',timed);
+          await page.waitForFunction(() => document.querySelector('#count b').textContent === '1 / 15', undefined, timed);
+        }
         if (path === '/hugger/') {
           const timed = {timeout: 15000};
           const control = id => page.locator('[data-do="' + id + '"]');
@@ -457,6 +470,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     await checkCover('cafe-barrage');
     await checkCover('motor-defense');
     await checkCover('hugger');
+    await checkCover('that-cake-is-a-bomb');
     await Promise.all(Array.from({length:3},visit));
   } finally {await browser.close();}
   if (failures.length) {console.error(JSON.stringify(failures,null,2));process.exitCode=1;}

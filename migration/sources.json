@@ -693,5 +693,13 @@
     "revision": "62af26a61c24971a31644470d4e874a61840e7c1",
     "mode": "static",
     "live": "https://jollychubbystudio.com/hugger/"
+  },
+  {
+    "id": "that-cake-is-a-bomb",
+    "slug": "that-cake-is-a-bomb",
+    "repo": "that-cake-is-a-bomb",
+    "revision": "aa968962f1f5402be47b72cb693464f0ecfd1952",
+    "mode": "static",
+    "live": "https://jollychubbystudio.com/that-cake-is-a-bomb/"
   }
 ]
