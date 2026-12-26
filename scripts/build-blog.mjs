@@ -56,7 +56,24 @@ for (const entry of files(join(root, "posts"))) {
   }
 }
 
-const template = insertNav(read(join(output, "apps/index.html")));
+// Apply the same static links to the portal, legal pages and blog template.
+// Firebase may run the build twice, so also refresh previously rendered links.
+const footerLinks = read(join(root, "scripts/portal/footer-links.html")).trim();
+const footerStyle = '<link rel="stylesheet" href="/assets/jolly-chubby/footer-links.css">';
+copyFileSync(join(root, "scripts/portal/footer-links.css"), join(output, "assets/jolly-chubby/footer-links.css"));
+function updateFooter(html) {
+  const legacy = ' · <a href="mailto:support@jollychubbystudio.com">support@jollychubbystudio.com</a>';
+  const result = html.replace(/<footer\b[^>]*>[\s\S]*?<\/footer>/, footer => {
+    if (footer.includes(legacy)) return footer.replace(legacy, ' ' + footerLinks);
+    return footer.replace(/<span class="footer-links">[\s\S]*<\/span>/, footerLinks);
+  });
+  if (!result.includes(footerLinks)) throw Error("Expected studio footer missing");
+  if (result.includes(footerStyle)) return result;
+  // Privacy and Terms have an implicit head.
+  return result.replace(/<\/head>|<main\b/, marker => footerStyle + marker);
+}
+
+const template = updateFooter(insertNav(read(join(output, "apps/index.html"))));
 function extract(regex) {
   const result = template.match(regex);
   if (!result) throw Error(`Expected portal markup missing: ${regex}`);
@@ -143,7 +160,7 @@ for (const file of portalPages) {
   const path = join(output,file);
   if (!existsSync(path)) continue;
   const source = read(path);
-  let result = insertNav(source);
+  let result = updateFooter(insertNav(source));
   if (["privacy.html","terms.html"].includes(file) && !result.includes('href="/blog/"')) result=result.replace("<footer>",`<footer>${blogLink} · `);
   if (source !== result) writeFileSync(path,result);
 }
