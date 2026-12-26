@@ -16,10 +16,18 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     }
   }
   for (const m of modules) collect('public/'+m.slug);
-  const queue = [...new Set(paths)];
-  async function visit() {
+  // These WebGL games share SwiftShader on CI. Running them together stalls
+  // animation-driven controls, especially when testing another 3D release.
+  const isolated = new Set(['/that-cake-is-a-bomb/', '/kakapo-adventure/', '/lost-legion/', '/fluffy-gosling/']);
+  const parallel = [], serial = [];
+  for (const path of new Set(paths)) (isolated.has(path) ? serial : parallel).push(path);
+  async function visit(queue) {
     for (let path; (path = queue.shift());) {
-      const context = await browser.newContext({viewport:{width:900,height:760}});
+      // Lost Legion selects its mobile graphics preset at startup from the
+      // primary pointer type. A resized desktop page still uses desktop MSAA.
+      const context = await browser.newContext(path === '/lost-legion/'
+        ? {viewport:{width:390,height:844}, hasTouch:true}
+        : {viewport:{width:900,height:760}});
       const page = await context.newPage();
       page.on('response', r=>{
         const url = new URL(r.url());
@@ -31,6 +39,23 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
         const r = await page.goto(base+path,{waitUntil:'domcontentloaded',timeout:45000});
         if (!r || r.status()!==200) failures.push([path,'entry',r?.status()]);
         await page.waitForTimeout(650);
+        if (path === '/fluffy-gosling/') {
+          const timed = {timeout: 90000};
+          await page.setViewportSize({width: 390, height: 844});
+          const phone = page.locator('#phoneButtons');
+          await phone.locator('[data-action="play"]').click(timed);
+          await phone.locator('[data-action="next"]').click(timed);
+          await phone.locator('[data-action="prev"]').waitFor(timed);
+          await phone.locator('[data-action="skip"]').click(timed);
+          await page.locator('#pad').waitFor(timed);
+          await page.keyboard.press('Escape');
+          await phone.locator('[data-action="resume"]').waitFor(timed);
+          await page.setViewportSize({width: 640, height: 360});
+          await page.locator('#controls [data-action="resume"]').press('Enter', timed);
+          await page.locator('#world').waitFor(timed);
+          await page.locator('#controls [data-action="pause"]').waitFor(timed);
+          if (await page.locator('#status').isVisible()) throw Error(await page.locator('#status').innerText());
+        }
         if (path === '/lost-legion/') {
           // Keep the real WebGL battlefield small under SwiftShader. In portrait
           // the labelled orders move below the canvas, into the two-column pad.
@@ -515,7 +540,9 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     await checkCover('that-cake-is-a-bomb');
     await checkCover('kakapo-adventure');
     await checkCover('lost-legion');
-    await Promise.all(Array.from({length:3},visit));
+    await checkCover('fluffy-gosling');
+    await Promise.all(Array.from({length:3}, () => visit(parallel)));
+    await visit(serial);
   } finally {await browser.close();}
   if (failures.length) {console.error(JSON.stringify(failures,null,2));process.exitCode=1;}
   else console.log('Browser checked',new Set(paths).size,'routes');

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fluffy Gosling · Jolly Chubby Studio</title>
+<meta name="theme-color" content="#10233a">
+<meta name="description" content="Surf a sea of clouds in the Swiss Alps. Help Seb catch the flock and find his way home.">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none}
+body{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 42%,#234468,#071629);color:#fffcf2;font:600 16px/1.45 'Trebuchet MS',Arial,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#stage{position:relative;width:min(calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right)),177.77778vh);width:min(calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right)),177.77778dvh);aspect-ratio:16/9;isolation:isolate;overflow:hidden}
+canvas,#controls,#status{position:absolute;inset:0;width:100%;height:100%;display:block}
+#controls{pointer-events:none}
+button{cursor:pointer;color:inherit;font:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#controls button{position:absolute;background:none;border:none;padding:0;pointer-events:auto;border-radius:999px}
+button:focus-visible{outline:3px solid white;box-shadow:0 0 0 6px #1a447c}
+#status{display:grid;place-items:center;text-align:center;padding:5%;background:#162e4b}
+[hidden],#status[hidden]{display:none!important}
+#live{position:fixed;left:-9999px;width:1px;height:1px;overflow:hidden}
+#portrait{display:none}
+@media (max-aspect-ratio: 1/1) {
+body{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#portrait{display:grid;gap:12px;max-height:52dvh;overflow-y:auto;width:min(94vw,530px);padding:9px 7px 20px;text-align:center;touch-action:pan-y}
+#phoneButtons{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#phoneButtons button{border:1px solid #8aa9c8;background:#213f60;border-radius:30px;padding:9px 16px;min-height:44px}
+#phoneButtons button:first-child{background:#ffcf62;color:#241c18;border-color:#fff7ae}
+#pad{border:1px solid #7891af;border-radius:23px;display:grid;place-content:center;height:125px;background:linear-gradient(#264968,#173455);touch-action:none}
+#pad:active{border-color:#ffce64;background:#1c375a;color:#ffe1a1}
+#note{font-size:15px;color:#e2edf8}
+}
+</style>
+</head>
+<body>
+<main id="stage" aria-label="Fluffy Gosling">
+<canvas id="world" aria-hidden="true"></canvas>
+<canvas id="hud" aria-label="A cloud-surfing adventure in the Swiss Alps. Follow the flock and collect the glowing trail."></canvas>
+<div id="controls" role="group" aria-label="Game controls"></div>
+<div id="status" role="status">Preparing the cloud sea…</div>
+</main>
+<div id="portrait"><div id="note">Turn your screen sideways for a wider view.</div><div id="pad" hidden>Hold and drag to steer<br>Release on gold to puff</div><div id="phoneButtons"></div></div>
+<div id="live" role="status" aria-live="polite"></div>
+<noscript>Turn on JavaScript to play Fluffy Gosling.</noscript>
+<!-- scripts -->
+<script src="vendor/three.min.js"></script>
+<script src="src/flight.js"></script>
+<script src="src/seb.js"></script>
+<script src="src/birds.js"></script>
+<script src="src/fence.js"></script>
+<script src="src/sky.js"></script>
+<script src="src/objects.js"></script>
+<script src="src/world.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/ui.js"></script>
+<script src="src/main.js"></script>
+<!-- end -->
+</body></html>

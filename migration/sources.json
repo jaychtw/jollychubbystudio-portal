@@ -717,5 +717,13 @@
     "revision": "a89d269f8467703b1e3a232b1265523f3bf08e34",
     "mode": "static",
     "live": "https://jollychubbystudio.com/lost-legion/"
+  },
+  {
+    "id": "fluffy-gosling",
+    "slug": "fluffy-gosling",
+    "repo": "fluffy-gosling",
+    "revision": "04f39a8155317e50f81e7e6baed79771cd550c36",
+    "mode": "static",
+    "live": "https://jollychubbystudio.com/fluffy-gosling/"
   }
 ]
