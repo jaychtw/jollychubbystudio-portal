@@ -16,8 +16,12 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     }
   }
   for (const m of modules) collect('public/'+m.slug);
-  const queue = [...new Set(paths)];
-  async function visit() {
+  // These WebGL games share SwiftShader on CI. Running them together stalls
+  // animation-driven controls, especially when testing another 3D release.
+  const isolated = new Set(['/that-cake-is-a-bomb/', '/kakapo-adventure/', '/lost-legion/', '/fluffy-gosling/']);
+  const parallel = [], serial = [];
+  for (const path of new Set(paths)) (isolated.has(path) ? serial : parallel).push(path);
+  async function visit(queue) {
     for (let path; (path = queue.shift());) {
       const context = await browser.newContext({viewport:{width:900,height:760}});
       const page = await context.newPage();
@@ -533,7 +537,8 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     await checkCover('kakapo-adventure');
     await checkCover('lost-legion');
     await checkCover('fluffy-gosling');
-    await Promise.all(Array.from({length:3},visit));
+    await Promise.all(Array.from({length:3}, () => visit(parallel)));
+    await visit(serial);
   } finally {await browser.close();}
   if (failures.length) {console.error(JSON.stringify(failures,null,2));process.exitCode=1;}
   else console.log('Browser checked',new Set(paths).size,'routes');
