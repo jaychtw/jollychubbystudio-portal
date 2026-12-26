@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1226">
+<title>暴走垃圾車 | Music Playing Yellow Trucks</title>
+<meta id="description" name="description" content="開著垃圾車穿梭在傍晚的臺灣街頭，靠邊接住垃圾袋、補充氮氣，搶先跑完三圈！">
+<style>
+@font-face{font-family:ConvoyTC;font-style:normal;font-weight:700;font-display:swap;src:url('vendor/ConvoyTC-Bold.ttf') format('truetype')}
+@font-face{font-family:Barlow;font-style:normal;font-weight:800;font-display:swap;src:url('vendor/barlow-condensed-latin-800-normal-BKzMuPgK.woff2') format('woff2')}
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:none}
+html,body{background:#0a1123;color:#fffcf7;overflow:hidden;overscroll-behavior:none;height:100%;margin:0;font-family:Helvetica,Arial,ConvoyTC,"PingFang TC","Microsoft JhengHei",sans-serif}
+canvas,#controls,#splash{position:fixed;inset:0;width:100%;height:100%}
+#controls{pointer-events:none}
+#controls button{background:transparent;color:transparent;position:absolute;border:0;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus{outline:none}
+button:focus-visible{outline:3px solid #fff;outline-offset:4px;box-shadow:0 0 0 6px #0461c1;border-radius:8px}
+#splash{background:radial-gradient(ellipse at top,#324665,#0b1426 75%);text-align:center;display:flex;align-items:center;justify-content:center;flex-direction:column;z-index:10;padding:24px}
+#splash[hidden]{display:none}
+h1{font:italic 800 clamp(30px,7vw,100px)/.91 Barlow,Impact,Helvetica,sans-serif;letter-spacing:-.02em;color:#ffce43;text-shadow:0 .055em #973310;margin:.3em 0;text-transform:uppercase}
+html:lang(zh-TW) h1{font:700 clamp(28px,8vw,90px)/1.2 Barlow,ConvoyTC,"PingFang TC","Microsoft JhengHei",sans-serif}
+html:lang(zh-TW) h1 span{font:italic 800 .4em Barlow,Helvetica,sans-serif}
+h1 span{color:white;font-size:.74em;text-shadow:none}
+#splash button{font-size:18px;background:#ffd54a;border:none;padding:16px 36px;color:#131527;border-radius:7px;cursor:pointer}
+#splash p{max-width:40em;color:#d4e0ee;line-height:1.5}
+.sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+</style>
+</head>
+<body>
+<main id="game" aria-label="暴走垃圾車">
+<canvas id="road" aria-hidden="true"></canvas>
+<canvas id="hud" aria-label="賽道畫面與儀表板" aria-describedby="instructions"></canvas>
+<div class="sr" id="instructions"></div>
+<div class="sr" id="status" aria-live="polite"></div>
+<div id="controls" aria-label="遊戲操作"></div>
+<div id="splash"><h1 id="loading-title"><span>Music Playing Yellow Trucks</span><br>暴走垃圾車</h1><p id="loading-note">車隊準備中…</p><noscript>請啟用 JavaScript 後再開始遊戲。 Enable JavaScript to start.</noscript></div>
+</main>
+<script src="src/locale.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="src/road.js"></script>
+<script src="src/race.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/trucks.js"></script>
+<script src="src/residents.js"></script>
+<script src="src/props.js"></script>
+<script src="src/city.js"></script>
+<script src="src/street.js"></script>
+<script src="src/director.js"></script>
+<script src="src/hud.js"></script>
+<script src="src/menu.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
