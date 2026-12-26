@@ -18,7 +18,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
   for (const m of modules) collect('public/'+m.slug);
   // These WebGL games share SwiftShader on CI. Running them together stalls
   // animation-driven controls, especially when testing another 3D release.
-  const isolated = new Set(['/that-cake-is-a-bomb/', '/kakapo-adventure/', '/lost-legion/', '/fluffy-gosling/']);
+  const isolated = new Set(['/that-cake-is-a-bomb/', '/kakapo-adventure/', '/lost-legion/', '/fluffy-gosling/', '/magnificent-mangalica/']);
   const parallel = [], serial = [];
   for (const path of new Set(paths)) (isolated.has(path) ? serial : parallel).push(path);
   async function visit(queue) {
@@ -39,6 +39,26 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
         const r = await page.goto(base+path,{waitUntil:'domcontentloaded',timeout:45000});
         if (!r || r.status()!==200) failures.push([path,'entry',r?.status()]);
         await page.waitForTimeout(650);
+        if (path === '/magnificent-mangalica/') {
+          const timed = {timeout: 90000};
+          await page.setViewportSize({width: 640, height: 360});
+          await page.locator('#load').waitFor({...timed, state: 'hidden'});
+          const button = name => page.getByRole('button', {name});
+          await button(/^Start in Tokaj$/).waitFor(timed);
+          await button(/^繁中$/).press('Enter', timed);
+          await button(/^前往托考伊$/).waitFor(timed);
+          await button(/^English$/).press('Enter', timed);
+          await button(/^Start in Tokaj$/).press('Enter', timed);
+          await button(/^Start run/).waitFor(timed);
+          await page.keyboard.press('Enter');
+          await page.locator('#live', {hasText: /^run$/}).waitFor({...timed, state:'attached'});
+          await page.keyboard.press('Space');
+          await page.keyboard.press('Escape');
+          await button(/^Resume$/).waitFor(timed);
+          await page.keyboard.press('Escape');
+          await page.locator('#live', {hasText: /^run$/}).waitFor({...timed, state:'attached'});
+          if (await page.locator('#load').isVisible()) throw Error(await page.locator('#status').innerText());
+        }
         if (path === '/fluffy-gosling/') {
           const timed = {timeout: 90000};
           await page.setViewportSize({width: 390, height: 844});
@@ -541,6 +561,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     await checkCover('kakapo-adventure');
     await checkCover('lost-legion');
     await checkCover('fluffy-gosling');
+    await checkCover('magnificent-mangalica');
     await Promise.all(Array.from({length:3}, () => visit(parallel)));
     await visit(serial);
   } finally {await browser.close();}

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#182f44">
+<title>Magnificent Mangalica · Jolly Chubby Studio</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#122b40;color:#fff5cb;margin:0;overflow:hidden;font-family:system-ui,sans-serif;overscroll-behavior:none}
+main,canvas,#controls,#load{position:absolute;inset:0;width:100%;height:100%;user-select:none;-webkit-user-select:none;touch-action:none}
+main{inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);width:auto;height:auto;overflow:hidden}
+#controls,#field{pointer-events:none}
+button,#name{position:absolute;border:0;opacity:.001;pointer-events:none;font-size:18px;touch-action:none;margin:0;padding:0}
+#name:not(:focus){opacity:0}#name:focus{opacity:1;pointer-events:auto;text-align:center;text-transform:uppercase;border-radius:10px;font:bold 22px system-ui;color:#4d2c14;background:#fff7da;outline:3px solid #3486b6}
+#live{position:absolute;left:-9000px;width:1px;overflow:hidden}
+#load{display:grid;place-content:center;text-align:center;gap:1em;background:radial-gradient(ellipse at 50% 80%,#345b63,#112639);padding:5vw}
+#load strong{font-size:clamp(24px,5vw,64px);font-weight:950;transform:skew(-7deg);text-shadow:0 4px #5a280f;color:#ffdb7f}
+#load[hidden],#name[hidden]{display:none}
+progress{width:min(76vw,410px);margin:auto;accent-color:#ffcb53}
+</style>
+</head>
+<body>
+<main id="game" aria-label="Magnificent Mangalica">
+<canvas id="field" aria-hidden="true"></canvas>
+<canvas id="hud" aria-label="Magnificent Mangalica"></canvas>
+<div id="controls"></div>
+<input id="name" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="MAG" aria-label="Initials" maxlength="3" inputmode="text" hidden>
+<div id="live" role="status" aria-live="polite"></div>
+<div id="load"><strong>MAGNIFICENT MANGALICA</strong><progress max="1" value="0"></progress><span id="status">Tokaj · Hungary</span><noscript>Please enable JavaScript to play.</noscript></div>
+</main>
+<script src="vendor/three.min.js"></script>
+<script src="src/game.js"></script>
+<script src="src/mag.js"></script>
+<script src="src/tokaj.js"></script>
+<script src="src/track.js"></script>
+<script src="src/world.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/icons.js"></script>
+<script src="src/ui.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
