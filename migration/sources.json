@@ -725,5 +725,13 @@
     "revision": "04f39a8155317e50f81e7e6baed79771cd550c36",
     "mode": "static",
     "live": "https://jollychubbystudio.com/fluffy-gosling/"
+  },
+  {
+    "id": "magnificent-mangalica",
+    "slug": "magnificent-mangalica",
+    "repo": "magnificent-mangalica",
+    "revision": "8546570d0193a20c1c2a77cd4edb7629e85f2150",
+    "mode": "static",
+    "live": "https://jollychubbystudio.com/magnificent-mangalica/"
   }
 ]
