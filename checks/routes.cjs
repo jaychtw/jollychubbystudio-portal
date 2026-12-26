@@ -23,7 +23,11 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
   for (const path of new Set(paths)) (isolated.has(path) ? serial : parallel).push(path);
   async function visit(queue) {
     for (let path; (path = queue.shift());) {
-      const context = await browser.newContext({viewport:{width:900,height:760}});
+      // Lost Legion selects its mobile graphics preset at startup from the
+      // primary pointer type. A resized desktop page still uses desktop MSAA.
+      const context = await browser.newContext(path === '/lost-legion/'
+        ? {viewport:{width:390,height:844}, hasTouch:true}
+        : {viewport:{width:900,height:760}});
       const page = await context.newPage();
       page.on('response', r=>{
         const url = new URL(r.url());
