@@ -493,6 +493,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     }
   }
   try {
+    await require('./footer.cjs')(browser, base);
     await checkCover('window-playing-vol-8');
     await checkCover('meeting-the-works-01');
     await checkCover('meeting-the-works-02');
