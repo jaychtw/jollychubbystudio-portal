@@ -1,5 +1,5 @@
-// Five groundhogs share a skeleton. Vertex-painted markings, short fur and
-// custom profiles keep their silhouettes soft at portrait and tabletop sizes.
+// Five groundhogs share an articulated rig. Hand-shaped cheeks, fur and
+// broad haunches keep a compact outline in the portrait and on the table.
 function makeHog(T, id = 0) {
   const coats = [
     ['#C78042','#F9D69B','#844321','#FFB0A0','#D53336','#7C181D'],
@@ -28,14 +28,14 @@ function makeHog(T, id = 0) {
   for(let x=0;x<256;x++) {
     let v=0;
     for(let y=0;y<256;y++) {
-      v=.76*v+(rand()-.5)*.45;
-      const q=Math.round(255*clamp(.923+v*.34));
+      v=.81*v+(rand()-.5)*.53;
+      const q=Math.round(255*clamp(.831+v*.708));
       grain.set([q,q,q,255],(y*256+x)*4);
     }
   }
   const fur = new T.DataTexture(grain,256,256);
   fur.wrapS = fur.wrapT = T.RepeatWrapping;
-  fur.repeat.set(2.2,1.2);
+  fur.repeat.set(1.56,.84);
   fur.generateMipmaps = true;
   fur.magFilter=T.LinearFilter;
   fur.minFilter=T.LinearMipmapLinearFilter;
@@ -103,6 +103,7 @@ function makeHog(T, id = 0) {
         }
       }
     }
+    if(profile)geo.computeVertexNormals();
     return mesh(parent,geo,material,col,0,0,0);
   }
   function ring(parent, x,y,z, a,b,c, width, col, material=skin) {
@@ -112,70 +113,119 @@ function makeHog(T, id = 0) {
     return m;
   }
   const taper=t=>.035+pow(sin(t*PI),.5);
-  const point=t=>.02+pow(1-t,.68);
+  const point=t=>.025+pow(1-t,.62);
   const box=(x,y,z)=>[round(x,.44),round(y,.43),round(z,.45)];
 
-  const group=joint(), rig=joint(group), body=joint(rig), head=joint(body,0,1.914,0);
+
+  // The hips carry the silhouette. The head sinks into the shoulders, while
+  // the wrists, feet and short brush move independently of the breathing rig.
+  const group=joint(),rig=joint(group),body=joint(rig),head=joint(body,0,1.865,.023);
   group.name=['Bella','Pippa','Momo','Theo','Bruno'][id];
-  const tail=joint(body,0,.325,-.36);
-  tail.scale.set(.88,1,.83);
   const eyes=[], lids=[], brows=[], arms=[], feet=[];
-
-  // A soft pear-shaped torso, with a continuous light bib on its front.
-  oval(body,0,.814,0,.569,.763,.509,(x,y,z)=>{
-    const mask=(x/.751)**2+((y+.13)/.90)**2;
-    return base.clone().lerp(cream,step(1.09,.94,mask)*step(.2,.5,z))
-      .multiplyScalar(1.09-.34*step(.32,.83,y)-.32*step(-.48,-1,y)-.16*step(-.18,-1,z));
-  },velvet,(x,y,z)=>[x*(1-.21*y),y,z*(1-.23*y)+.04],64);
-
-  // Short, dark-tipped tail curls away behind the right haunch.
-  sweep(tail,[[0,0,0],[.35,-.091,-.24],[.61,.004,-.344],[.8,.25,-.35],[.78,.39,-.29]],
-    .177,(x,y)=>base.clone().lerp(dark,.13+.74*step(.09,.35,y)).multiplyScalar(.93),
-    velvet,t=>.03+pow(sin(PI*(.08+.92*t)),.63),24,16);
+  const paw=dark.clone().lerp(base,id===1?.62:.11);
+  const claw=color(id===1?'#9F6845':'#48261D');
+  const bellyTone=cream.clone().lerp(base,[.10,.02,.57,.20,.29][id]);
+  // Feathered changes of coat colour and a low-frequency mottled undercoat
+  // keep the belly and cheek markings continuous across the moving surfaces.
+  function tips(x,y,z) {
+    const v=13*x+2*y+7*z;
+    return .043*sin(v*3.1+.7*cos(y*19))+.031*sin(7.8*v+.8*sin(y*30))+.019*cos(89*z+31*y);
+  }
+  function tuft(parent,x,y,z,w,h,d,yaw,lean,c,n=9){
+    const lock=oval(parent,x,y,z,w,h,d,c,velvet,
+      (u,v,k)=>[u*(1-.7*v),v,k*(1-.66*v)+v*v*.25],n);
+    lock.rotation.set(0,yaw,lean,'YZX');
+    return lock;
+  }
+  oval(body,0,.793,0,.739,.766,.635,(x,y,z)=>{
+    const k=tips(x,y,z),front=step(.24,.53,z);
+    const edge=(x/.736)**2+((y+.145)/.94)**2;
+    const coatColor=base.clone().lerp(dark, .12+.19*step(.04,-.84,z)+.07*sin(7*y+2*x));
+    coatColor.lerp(bellyTone,front*step(1.05,.82,edge+1.35*k));
+    return coatColor.multiplyScalar(1.12+.44*k-.4*step(.24,.84,y)
+      -.32*step(-.42,-1,y)-.18*step(-.18,-1,z));
+  },velvet,(x,y,z)=>{
+    const wide=1-.226*y+.03*exp(-((y+.58)**2)/.09);
+    const lump=.0045*(sin(24*x+8*z)+sin(13*y-11*z));
+    return [x*(wide+lump),round(y,.91),z*(1-.18*y+lump)+.034];
+  },76);
+  // Curved but blunt-tipped brush. Most of its length sits behind the haunch.
+  const tail=joint(body,.349,.307,-.25);
+  oval(tail,.291,.057,-.206,.345,.226,.209,
+    (x,y,z)=>base.clone().lerp(dark,.33+.5*step(-.14,.87,x)).multiplyScalar(.93+.17*y),
+    velvet,(x,y,z)=>[round(x,.91),y+.37*x+.26*x*x,z-.72*x],26);
+  for(let j=0;j<11;j++){
+    const f=j/10;
+    tuft(tail,.46+.052*sin(PI*f),.172+.074*rand(),-.46+.227*f,.057+.018*rand(),
+      .086+.083*rand(),.064,-.24,-.5-.37*rand(),dark.clone().lerp(base,.12+.19*rand()));
+  }
   for(const s of [-1,1]){
-    const foot=joint(rig,s*.33,.087,.135);
-    foot.rotation.y=s*.21;
+    // Weight rests on the whole foot, with short, separated digging toes.
+    const foot=joint(rig,s*.465,.084,.152);
+    foot.rotation.y=s*.33;
     feet.push(foot);
-    oval(foot,0,0,.025,.164,.09,.265,shade,velvet,null,20);
-    for(let j=-1;j<=1;j++){
-      const len=.257-.023*abs(j);
-      oval(foot,j*.087,-.011,len,.058,.059,.098,dark.clone().lerp(base,.17),velvet);
-      oval(foot,j*.09,-.021,len+.078,.025,.026,.054,'#502719',skin,
-        (x,y,z)=>[x*(1-.43*z),y-.19*z*z,z],10);
+    oval(foot,0,.008,.029,.197,.096,.292,paw,velvet,null,20);
+    for(let j=0;j<4;j++){
+      const u=j-1.5,len=.295-.032*u*u;
+      oval(foot,u*.088,-.009,len,.059,.064,.117,paw,velvet,null,12);
+      oval(foot,u*.096,-.031,len+.105,.033,.027,.062,claw,skin,
+        (x,y,z)=>[x*(1-.42*z),y-.36*z*z,z],10).rotation.y=.14*u;
     }
-    oval(body,s*.403,.419,-.054,.226,.305,.318,(x,y,z)=>
-      base.clone().lerp(dark,.22*step(.5,-1,y)+.23*step(.2,-.8,z)),velvet,null,24)
-      .rotation.z=-s*.27;
+    oval(body,s*.494,.44,-.008,.314,.365,.445,(x,y,z)=>
+      base.clone().lerp(dark,.09+.33*step(.5,-1,y)+.23*step(.2,-.8,z)),
+      velvet,(x,y,z)=>[x*(1-.13*y),y,z],30).rotation.z=-s*.21;
+    for(let j=0;j<8;j++){
+      const f=j/7,y=.866-f*.36;
+      const x=.665+.074*sin(f*PI)+rand()*.017;
+      tuft(body,s*x,y,-.04+.047*rand(),.065,.078+.026*rand(),.073,
+        s*.34,s*(-2.3-.48*f),base.clone().lerp(dark,.07+rand()*.2));
+    }
   }
 
-  // Full cheeks, cream chin, soft warm cheek colour and shaded eye sockets.
-  oval(head,0,0,0,.616,.559,.552,(x,y,z)=>{
-    const ax=abs(x), front=step(.16,.63,z);
-    const c=base.clone().multiplyScalar(1.07+.1*y);
-    const mask=(x/.889)**2+((y+.634)/.57)**2;
-    c.lerp(cream,step(1.13,.83,mask)*front);
-    const blush=exp(-((ax-.643)**2/.037+(y+.213)**2/.029));
-    c.lerp(rose,blush*.69*front);
-    c.lerp(dark,.28*front*exp(-((ax-.455)**2/.077+(y-.118)**2/.115)));
-    return c.multiplyScalar(1-.14*step(-.4,-1,y));
+  // A deep ruff bridges the shoulders and jaw, even with the head tilted.
+  oval(body,0,1.304,.012,.544,.31,.533,(x,y,z)=>
+    base.clone().lerp(bellyTone,step(.38,.89,z)).multiplyScalar(.85-.23*step(.18,.63,y)),
+    velvet,(x,y,z)=>[x*(1-.146*y),y,z*(1-.14*y)],34);
+  // A squared, low jaw flares under the eyes. An additional forward bulge
+  // along the cheek line gives the jowls volume in the three-quarter view.
+  const cheek=cream.clone().lerp(base,[.14,.035,.36,.18,.13][id]);
+  oval(head,0,0,0,.643,.551,.568,(x,y,z)=>{
+    const ax=abs(x), front=step(-.19,.52,z);
+    const k=tips(x,y,z);
+    const c=base.clone().multiplyScalar(1.07+.12*y+.52*k);
+    const edge=y+.036+.19*step(.83,1.19,ax)+.051*step(.2,.4,ax);
+    c.lerp(cheek,step(.08,-.061,edge+k*.74)*front);
+    const blush=exp(-((ax-.718)**2/.043+(y+.221)**2/.021));
+    c.lerp(rose,blush*(id===3?.17:.51)*front);
+    c.lerp(dark,.32*front*exp(-((ax-.467)**2/.052+(y-.094)**2/.051)));
+    return c.multiplyScalar(1-.21*step(-.51,-1,y)-.19*step(.12,-.68,z));
   },velvet,(x,y,z)=>{
-    const puff=exp(-(((y+.285)/.38)**2));
-    return [x*(1+.098*puff-.035*y),y,z*(1+.048*puff)];
-  },72);
-
+    const puff=exp(-(((y+.284)/.444)**2));
+    const cheeks=exp(-(((abs(x)-.58)/.45)**2));
+    return [x*(1+.196*puff-.026*y),round(y,.89),
+      z*(1+.186*puff*cheeks)+.024*puff];
+  },80);
   for(const s of [-1,1]){
-    const ear=joint(head,s*.467,.360,-.018);
-    ear.rotation.y=s*.63;
-    ear.rotation.z=-s*.52;
-    oval(ear,0,.033,0,.158,.167,.084,dark,velvet,null,24);
-    oval(ear,0,.033,.014,.146,.162,.083,base,velvet,null,24);
-    oval(ear,0,.037,.071,.112,.124,.036,(x,y,z)=>
-      rose.clone().lerp(dark,.22+.52*step(.4,-.85,y)),skin,null,24);
-    ring(ear,0,.032,.07,.115,.128,.108,.17,base.clone().lerp(cream,.28),velvet);
+    // Groundhog ears are small, rounded and close to the crown.
+    const ear=joint(head,s*.486,.298,-.046);
+    ear.rotation.y=s*.57;
+    ear.rotation.z=-s*.59;
+    oval(ear,0,.026,0,.135,.151,.09,dark,velvet,null,24);
+    oval(ear,0,.026,.014,.126,.142,.086,base,velvet,null,22);
+    oval(ear,0,.036,.069,.094,.112,.04,(x,y,z)=>
+      rose.clone().lerp(dark,.30+.54*step(.52,-.85,y)),skin,null,20);
+    ring(ear,0,.034,.077,.095,.109,.093,.18,base.clone().lerp(cream,.15),velvet);
+    for(let k=0;k<6;k++){
+      const f=k/5, yy=.056-f*.339,xx=.579+.088*sin(f*2.60+.18);
+      const tone=base.clone().lerp(cheek,.29*step(.18,.87,f));
+      tuft(head,s*xx,yy,.112+.033*rand(),.052+.012*rand(),.08+.028*rand(),
+        .101,s*.06,-s*(2.08+.29*f),tone,11);
+    }
 
-    const eye=joint(head,s*.275,.038,.497);
+
+    const eye=joint(head,s*.276,.053,.554);
     eyes.push(eye);
-    eye.rotation.y=s*.38;
+    eye.rotation.y=s*.34;
     eye.rotation.z=-s*.071;
     oval(eye,0,0,0,.119,.147,.055,'#351D18',skin,null,24);
     oval(eye,0,-.007,.008,.113,.136,.054,'#FFF0D9',skin,null,24);
@@ -188,90 +238,134 @@ function makeHog(T, id = 0) {
       sweep(eye,[[s*.072,.095,.02],[s*.111,.094,.015],[s*.142,.126,.008]],.014,
         '#321A14',skin,point,8,5);
     }
-    const lid=joint(head,s*.275,.03,.504);
+    const lid=joint(head,s*.276,.044,.562);
     lids.push(lid);
     lid.rotation.y=s*.38;
     sweep(lid,[[-s*.104,-.021,.01],[0,.027,.026],[s*.115,-.019,.01]],.016,
       "#331713",skin,taper,16,7);
-    const arch=joint(head,s*.27,.24,.417);
+    const arch=joint(head,s*.27,.24,.43);
     brows.push(arch);
-    arch.rotation.y=s*.41;
+    arch.rotation.y=s*.39;
     sweep(arch,[[-s*.087,-.009,.014],[0,.026,.019],[s*.099,-.021,.017]],
       .022,brow,skin,taper);
-    // Sweep the edge of each cheek into two short tufts.
-    for(let j=0;j<2;j++){
-      const tuft=oval(head,s*(.559-j*.021),-.11-.099*j,.016,.112,.111,.135,
-        base.clone().lerp(cream,j*.25),velvet,(x,y,z)=>[x,y*(1-.57*s*x),z*(1-.6*s*x)],12);
-      tuft.rotation.z=s*(-.18-.35*j);
+
+    // Short guard hairs on the sides of the jaw, well behind the muzzle.
+    if(id===3)for(let j=0;j<3;j++) {
+      const y=-.167-j*.056;
+      sweep(head,[[s*.39,y,.533-j*.006],[s*.548,y+.044,.505-j*.012],
+        [s*(.731-j*.037),y+.055-.034*j,.383]],.005,
+        dark.clone().lerp(cream,.127),skin,point,8,4);
     }
   }
-  for(let i=-1;i<=1;i++){
-    const tuft=oval(head,.098*i,.525-.017*abs(i),.079,.071,.107-.024*abs(i),.085,
-      base.clone().lerp(cream,.106),velvet,(x,y,z)=>[x*(1-.64*y),y,z*(1-.56*y)],14);
-    tuft.rotation.z=.67+i*.28;
-    tuft.rotation.x=.11;
+  if(id<2)for(let j=-1;j<=1;j++) {
+    tuft(head,.089*j,.518-.009*abs(j),.076,.062,.114-.026*abs(j),.082,
+      .10,.86+j*.20,base.clone().lerp(cream,.085),14);
   }
 
-  const mouth=joint(head,0,-.252,.529);
-  mouth.rotation.x=.47;
-  oval(mouth,0,0,0,.153,.124,.045,'#45191C',skin,
-    (x,y,z)=>[x*(1+.16*y),y+.39*x*x,z],24);
-  oval(mouth,0,-.062,.025,.091,.04,.020,'#EF7276',skin,null,18);
-  const teeth=joint(head,0,-.221,.615);
+  // The split incisors stay visible under the muzzle even when nibbling.
+  const mouth=joint(head,0,-.258,.543);
+  mouth.rotation.x=.50;
+  oval(mouth,0,0,0,.215,.163,.044,'#461A1A',skin,
+    (x,y,z)=>[x*(1+.22*y),y+.48*x*x,z],32);
+  oval(mouth,0,-.082,.023,.107,.043,.022,'#F78080',skin,null,22);
+  const teeth=joint(head,0,-.237,.625);
+  oval(teeth,0,.004,-.022,.108,.069,.043,'#643829',skin,box);
   for(const s of [-1,1]){
-    const tooth=oval(teeth,s*.039,0,0,.037,.056,.024,'#FFF6DB',skin,box,16);
-    tooth.rotation.x=.31;
-    tooth.rotation.z=-s*.055;
-    oval(head,s*.119,-.116,.551,.17,.11,.114,(x,y,z)=>
-      milk.clone().lerp(cream,.21+.46*step(.45,-1,y)),velvet,null,28);
-    for(const [x,y,z] of [[.162,-.094,.663],[.208,-.129,.646],[.145,-.151,.66]]){
-      oval(head,s*x,y,z,.009,.009,.005,shade,skin,null,8);
+    const tooth=oval(teeth,s*.052,0,0,.049,.08,.033,
+      (x,y)=>color('#FFFDF1').lerp(color('#EACB95'),step(.18,1,y)*.65),
+      skin,box,18);
+    tooth.rotation.x=.18;
+    tooth.rotation.z=-s*.047;
+    oval(head,s*.14,-.115,.571,.189,.126,.129,(x,y,z)=>
+      milk.clone().lerp(cheek,.17+.55*step(.47,-1,y)),velvet,
+      (x,y,z)=>[x,y+.14*s*x,z-.23*s*x],32);
+    for(const [x,y,z] of [[.182,-.089,.691],[.23,-.132,.67],[.149,-.146,.699]]){
+      oval(head,s*x,y,z,.009,.009,.006,shade,skin,null,8);
     }
   }
-  // A broad, chocolate-coloured button nose.
-  oval(head,0,-.038,.653,.115,.081,.081,'#41211C',glass,
-    (x,y,z)=>[x*(1+.3*y),round(y,.77),z],24);
-  oval(head,-.027,-.006,.728,.032,.012,.006,'#C6866C',skin,null,12);
-  for(const s of [-1,1]) oval(head,s*.054,-.065,.714,.018,.011,.007,'#281914',skin,null,10);
+  // Round-edged triangular nose above two ivory whisker pads.
+  const noseColor=id===1?'#8B493F':'#3D211E';
+  oval(head,0,-.036,.696,.109,.074,.07,noseColor,glass,
+    (x,y,z)=>[x*(1+.35*y),round(y,.81),z],28);
+  oval(head,-.027,-.007,.762,.031,.01,.006,'#C6866C',skin,null,12);
+  for(const s of [-1,1])oval(head,s*.052,-.058,.751,.016,.011,.007,'#281914',skin,null,10);
 
+  // Stout digging arms. Each pose brings the wrists to a different spot on
+  // the bib. Wrist space is local to the shoulder so the claws rise together.
   for(const s of [-1,1]){
-    const arm=joint(body,s*.353,1.217,.118);
+    const low=[0,.035,.16,.295,.125][id], spread=[0,.012,.093,.22,.158][id];
+    const arm=joint(body,s*.459,1.166,.143);
     arms.push(arm);
-    // The inside bend places both paws together in front of the bib.
-    sweep(arm,[[0,-.005,0],[s*.064,-.145,.132],[s*.021,-.218,.285],
-      [-s*.131,-.185,.398],[-s*.226,-.137,.451]],.144,
-      (x,y,z)=>base.clone().lerp(dark,.08+.5*step(.225,.485,z)).multiplyScalar(.85+.22*step(-.33,-.1,y)),
-      velvet,t=>.021+pow(sin(t*PI),.28)*(1.20-.39*t),22,16);
-    oval(arm,-s*.232,-.137,.428,.126,.114,.104,dark.clone().lerp(base,.37),velvet,null,18);
-    for(let j=-1;j<=1;j++){
-      const x=-s*(.269-.017*abs(j)),y=-.122+j*.048;
-      oval(arm,x,y,.487,.086,.036,.044,dark.clone().lerp(base,.29),velvet,null,12)
-        .rotation.z=s*.33;
-      oval(arm,x-s*.066,y-.023,.508,.029,.02,.016,'#623426',skin,null,10)
-        .rotation.z=s*.38;
+    const wx=-s*(.302-spread), wy=-.168-low, wz=.55-.48*spread;
+    sweep(arm,[[0,0,0],[s*.089,-.121-.44*low,.107],
+      [s*(.084+.17*spread),-.235-.47*low,.28],
+      [s*(-.065+.6*spread),-.241-.78*low,.438],[wx,wy,wz]],.162,
+      (x,y,z)=>base.clone().lerp(dark,.06+.54*step(.30,.54,z))
+        .multiplyScalar(.83+.23*step(-.51,-.09,y)),
+      velvet,t=>.025+pow(sin(t*PI),.30)*(1.41-.52*t),24,20);
+    const wrist=joint(arm,wx,wy,wz);
+    wrist.rotation.z=s*[.14,.24,.55,1.22,.45][id];
+    wrist.rotation.y=-s*.18;
+    oval(wrist,0,0,0,.151,.117,.105,paw,velvet,null,20);
+    for(let j=0;j<4;j++){
+      const f=j-1.5,u=.104-.013*f*f;
+      oval(wrist,-s*u,.049*f,.039,.071,.034,.05,
+        paw.clone().lerp(base,.12),velvet,null,12).rotation.z=s*.074*f;
+      oval(wrist,-s*(u+.062),.052*f-.011,.057,.047,.017,.025,claw,skin,
+        (x,y,z)=>[x,y*(1+.38*s*x)-.57*x*x,z*(1+.34*s*x)],10).rotation.z=s*.16;
+    }
+  }
+  // The knitted scarf wraps round both shoulders and hangs over the bib.
+  function scarf(){
+    const wool=color(accent);
+    // Knit ribs are part of each rolled edge, so they follow the bend.
+    for(let j=0;j<2;j++){
+      const geo=new T.TorusGeometry(1,.236,14,144);
+      const p=geo.attributes.position;
+      for(let i=0;i<p.count;i++){
+        const a=Math.atan2(p.getY(i),p.getX(i));
+        const k=1+.011*cos(36*a+6*p.getZ(i));
+        p.setXYZ(i,p.getX(i)*k,p.getY(i)*k,p.getZ(i));
+      }
+      geo.computeVertexNormals();
+      const hem=color(trim);
+      const band=mesh(body,geo,velvet,(x,y,z)=>wool.clone().lerp(hem,
+        .14*(1-j)+.27*step(-.4,-.99,cos(36*Math.atan2(y,x)+6*z))),
+        0,1.296+j*.104,.014);
+      band.scale.set(.533,.527,.413);
+      band.rotation.x=PI/2-.091;
+      band.rotation.y=.051-j*.068;
+    }
+    const ends=joint(body,.304,1.371,.536);
+    ends.rotation.z=.14;
+    const fold=(u,v,k)=>[.105*round(u,.5)+.021*sin(PI*v),-.348+.35*round(v,.45),
+      .136*(1-v)*.5+.066*round(k,.7)+.05*(1-v*v)];
+    oval(ends,0,0,0,1,1,1,(x,y)=>wool.clone().lerp(color(trim),.33*(cos(57*x)**10+cos(34*y)**12)),
+      velvet,fold,42);
+    for(let i=-3;i<=3;i++)
+      sweep(ends,[[i*.028,-.673,.13],[i*.028,-.715,.139],[i*.032,-.793+.018*rand(),.131]],
+        .016,i%2?wool:color(trim).lerp(wool,.62),velvet,t=>1-.23*t,6,6);
+    oval(body,.482,1.354,-.235,.155,.128,.136,accent,velvet);
+    for(const i of [-1,1]){
+      const end=oval(body,.678,1.356+i*.053,-.268,.185,.068,.067,accent,velvet,
+        (x,y,z)=>[x,y*(1-.6*x*x),z-.52*x*x],18);
+      end.rotation.z=i*.4;
+    }
+  }
+  function kerchief() {
+    const band=ring(body,0,1.34,.014,.513,.504,.347,.219,accent);
+    band.rotation.x=PI/2-.131;
+    oval(body,0,1.144,.581,.54,.238,.051,
+      (x,y)=>color(accent).lerp(color(trim),.12+.27*pow(cos(y*16-abs(x)*5),8)),
+      velvet,(x,y,z)=>[round(x,.77)*(.69+.745*y),round(y,.69),z-1.93*y-5.1*x*x*(1+.87*y)],34);
+    oval(body,.49,1.325,-.232,.163,.15,.13,accent);
+    for(const i of [-1,1]){
+      const end=oval(body,.696,1.326+i*.077,-.23,.206,.086,.057,accent,skin,
+        (x,y,z)=>[x,y*(1-x*x*.66),z-.58*x*x],20);
+      end.rotation.z=i*.51;
     }
   }
 
-  function neckBand() {
-    ring(body,0,1.415,.006,.439,.432,.408,.246,trim).rotation.x=PI/2;
-    const cloth=ring(body,0,1.416,.017,.449,.444,.332,.241,accent);
-    cloth.rotation.x=PI/2-.122;
-    cloth.rotation.y=.055;
-    const fold=ring(body,0,1.468,.012,.462,.449,.307,.201,accent);
-    fold.rotation.x=PI/2-.112;
-    fold.rotation.y=-.077;
-    const flap=oval(body,0,1.287,.429,.26,.173,.061,accent,skin,
-      (x,y,z)=>[x*(.74+.63*y),round(y,.65),z],22);
-    flap.rotation.x=-.407;
-    const knot=oval(body,.457,1.434,-.116,.117,.106,.13,accent);
-    knot.rotation.z=-.52;
-    for(let i=0;i<2;i++) {
-      const bow=oval(body,.602,1.408+i*.108,-.18,.219,.083,.056,accent,skin,
-        (x,y,z)=>[x,y*(1-x*x*.63),z-.58*x*x],20);
-      bow.rotation.z=i?.524:-.579;
-      bow.rotation.y=.316;
-    }
-  }
   function bowTie(parent,x,y,z,yaw,roll,scale=1) {
     const knot=joint(parent,x,y,z);
     knot.rotation.y=yaw;
@@ -285,29 +379,32 @@ function makeHog(T, id = 0) {
     }
     oval(knot,0,0,.038,.073,.075,.074,accent,skin,box);
   }
-  if(id===0 || id===3) neckBand();
-  if(id===1) {
-    bowTie(head,.376,.391,.26,.412,-.45,.902);
-    ring(body,0,1.415,0,.437,.442,.291,.182,accent).rotation.x=PI/2-.075;
-    oval(body,0,1.353,.51,.062,.063,.026,'#F5B445',glass);
+  if(id===0)scarf();
+  if(id===1){
+    bowTie(head,.394,.403,.255,.47,-.413,1);
+    ring(body,0,1.336,.009,.506,.495,.302,.163,accent).rotation.x=PI/2-.094;
+    ring(body,0,1.209,.57,.083,.084,.102,.17,'#C7862D',glass);
+    oval(body,0,1.209,.572,.082,.083,.032,'#FFBE47',glass);
   }
-  if(id===2) {
-    const hat=joint(head,-.082,.465,-.006);
-    hat.rotation.z=.19;
-    oval(hat,0,0,0,.454,.104,.446,trim);
-    oval(hat,-.035,.093,0,.545,.173,.489,accent,velvet,
-      (x,y,z)=>[x-.29*y,y,z],36);
-    oval(hat,-.076,.285,0,.036,.059,.041,trim);
-    // Little pearl clasp.
-    ring(body,0,1.423,0,.454,.447,.292,.164,trim).rotation.x=PI/2-.117;
-    for(let j=-2;j<=2;j++) oval(body,j*.082,1.346+.007*j*j,.492-.008*j*j,
-      .043,.043,.043,j?'#FFEACB':accent,glass);
+  if(id===2){
+    const hat=joint(head,-.072,.466,-.006);
+    hat.rotation.z=.20;
+    oval(hat,0,0,0,.484,.106,.468,trim);
+    oval(hat,-.032,.092,0,.59,.171,.507,accent,velvet,
+      (x,y,z)=>[x-.34*y,y,z],36);
+    oval(hat,-.076,.279,0,.036,.064,.041,trim);
+    for(let j=-9;j<=9;j++){
+      const a=j*.182;
+      oval(body,(.535+.029*cos(a))*sin(a),1.377-.136*cos(a),.571*cos(a),.057,.057,.058,
+        color(accent).lerp(milk,j%2?.17:.035),glass,null,12);
+    }
   }
   if(id===3){
-    const strap=ring(head,0,.253,0,.554,.501,.433,.129,'#623421');
+    kerchief();
+    const strap=ring(head,0,.253,0,.573,.514,.433,.129,'#623421');
     strap.rotation.x=PI/2+.132;
     for(const s of [-1,1]){
-      const lens=joint(head,s*.194,.356,.36);
+      const lens=joint(head,s*.203,.399,.366);
       lens.rotation.x=-.572;
       lens.rotation.y=s*.25;
       oval(lens,0,0,0,.186,.154,.089,'#4A2B22');
@@ -315,10 +412,10 @@ function makeHog(T, id = 0) {
       oval(lens,0,0,.057,.14,.11,.039,(x,y)=>color('#13303D').lerp(color('#7ECCCE'),step(.74,-1,y)),glass);
       oval(lens,-.045,.04,.092,.047,.013,.009,'#BAE3EC',gleam).rotation.z=.36;
     }
-    oval(head,0,.341,.401,.066,.039,.051,'#AF7334',skin,box);
+    oval(head,0,.366,.411,.066,.039,.051,'#AF7334',skin,box);
   }
   if(id===4){
-    bowTie(body,0,1.371,.453,0,0,1.11);
+    bowTie(body,0,1.241,.546,0,0,1.14);
     const hat=joint(head,.013,.468,-.013);
     hat.rotation.z=-.14;
     oval(hat,0,.038,0,.398,.152,.377,'#FFEDCE',skin,box,28);
@@ -388,17 +485,17 @@ function makeHog(T, id = 0) {
     body.position.y=.012*breath*calm-.028*nibble+.032*wiggle+.023*surprise;
     body.scale.y=1+.006*breath*calm+.022*surprise;
     body.rotation.z=.015*sway*calm+.033*wiggle;
-    tail.rotation.z=.118*sin(t*3.5)+.227*joy+.382*surprise;
-    tail.rotation.y=.151*sin(t*2.2);
+    tail.rotation.z=.083*sin(t*3.5)+.146*joy+.21*surprise;
+    tail.rotation.y=.083*sin(t*2.2);
 
-    head.rotation.x=-.173-.028*sin(t*2.22)*calm+.093*nibble-.082*surprise-.068*joy+.095*dive;
+    head.rotation.x=-.185-.028*sin(t*2.22)*calm+.093*nibble-.082*surprise-.068*joy+.095*dive;
     head.rotation.y=.062*sin(t*1.213)*calm+.08*wiggle;
     head.rotation.z=.043*sin(t*1.76)*calm+.08*wiggle+.066*surprise;
     head.position.z=.034*calm+.041*chew-.058*surprise;
     mouth.scale.set(1-.38*surprise+.095*joy,
       1-.795*nibble+.256*surprise+.116*joy+.122*dive,1);
-    teeth.position.y=-.22+.043*nibble+.027*surprise;
-    teeth.scale.y=1-.55*nibble-.51*surprise;
+    teeth.position.y=-.237+.038*nibble+.006*surprise;
+    teeth.scale.y=1-.35*nibble-.16*surprise;
     for(let i=0;i<2;i++){
       const s=i?1:-1;
       lids[i].visible=squint>.54;
@@ -406,9 +503,9 @@ function makeHog(T, id = 0) {
       eyes[i].scale.set(1+.091*surprise,1-1.29*squint+.101*surprise,.99-.31*squint);
       eyes[i].rotation.z=-s*(.071-.224*joy);
       brows[i].position.y=.239+.011*breath+.052*surprise-.022*nibble+.019*joy;
-      brows[i].position.z=.427-.041*surprise+.014*nibble;
+      brows[i].position.z=.44-.041*surprise+.014*nibble;
       brows[i].rotation.z=s*(.192*joy-.215*surprise)+.065*calm*sway;
-      const lift=.085*breath*calm+.53*chew+.81*dive+1.34*surprise+joy*(1.19+.16*sin(t*12+s*.8));
+      const lift=.085*breath*calm+.31*chew+.88*dive+1.11*surprise+joy*(1.19+.16*sin(t*12+s*.8));
       arms[i].rotation.set(-lift,s*(1.27*dive+.48*surprise+1.18*joy),
         s*(.029*calm+.099*chew+.103*surprise+1.179*joy),'YXZ');
       feet[i].rotation.x=.692*dive+.099*joy*(.5+.5*s*sin(t*12));
