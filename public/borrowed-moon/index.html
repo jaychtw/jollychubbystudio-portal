@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04152d">
+<title>Borrowed Moon · 借月 — Jolly Chubby Studio</title>
+<style>
+* {box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body {background:#030e21;margin:0;overflow:hidden;display:grid;place-items:center;width:100%;height:100vh;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overscroll-behavior:none;color:#fff1cf}
+main {position:relative;touch-action:none;outline:0;user-select:none;-webkit-user-select:none;overflow:hidden}
+canvas {display:block;width:100%;height:100%}
+#controls button,#controls input {position:absolute;opacity:0;pointer-events:none;margin:0;padding:0;border:0}
+#live {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#wait {position:absolute;top:45%;font:italic 1.6rem Georgia,serif;text-align:center;width:100%;pointer-events:none}
+</style>
+<body>
+<main aria-label="Borrowed Moon" tabindex="-1">
+<canvas aria-hidden="true"></canvas><div id="controls"></div>
+<div id="live" role="status" aria-live="polite" aria-atomic="true"></div>
+</main>
+<div id="wait">Borrowed Moon　借月</div>
+<script src="src/crossings.js"></script>
+<script src="src/cat.js"></script>
+<script src="src/roofs.js"></script>
+<script src="src/foley.js"></script>
+<script src="src/art.js"></script>
+<script src="src/play.js"></script>
+<script src="src/interface.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>

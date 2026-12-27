@@ -749,5 +749,13 @@
     "revision": "6592e761192c59b428e36df6985e6352936cc049",
     "mode": "static",
     "live": "https://jollychubbystudio.com/the-knocker-up/"
+  },
+  {
+    "id": "borrowed-moon",
+    "slug": "borrowed-moon",
+    "repo": "experiment-20261227",
+    "revision": "e6689cad4cf9769fc4f9a98b80c6de7a6b903ad2",
+    "mode": "static",
+    "live": "https://jollychubbystudio.com/borrowed-moon/"
   }
 ]
