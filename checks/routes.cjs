@@ -40,6 +40,27 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
         const r = await page.goto(base+path,{waitUntil:'domcontentloaded',timeout:45000});
         if (!r || r.status()!==200) failures.push([path,'entry',r?.status()]);
         await page.waitForTimeout(650);
+        if (path === '/borrowed-moon/') {
+          const timed = {timeout: 45000};
+          const button = name => page.getByRole('button', {name, exact: true});
+          await button('繁體中文').press('Enter', timed);
+          await button('出發').press('Enter', timed);
+          await page.getByRole('slider', {name: '移動月亮'}).waitFor(timed);
+          await button('English').press('Enter', timed);
+          // Canvas owns pointer events. Drag from the slider's rendered center.
+          const moon = await page.getByRole('slider', {name: 'Move the moon'}).boundingBox(timed);
+          const sky = await page.locator('canvas').boundingBox(timed);
+          const y = moon.y + moon.height / 2;
+          await page.mouse.move(moon.x + moon.width / 2, y);
+          await page.mouse.down();
+          await page.mouse.move(sky.x + sky.width * .88, y, {steps: 6});
+          await page.mouse.up();
+          await button('Fish 1 · jump').press('Enter', timed);
+          await page.locator('#live').filter({hasText: 'Drag the moon left to ride the fish.'}).waitFor(timed);
+          await page.keyboard.press('p');
+          await button('Resume').press('Enter', timed);
+          await button('Undo jump').waitFor(timed);
+        }
         if (path === '/the-knocker-up/') {
           const timed = {timeout: 90000};
           // The diamonds flanking title actions also appear in Chromium's
@@ -599,6 +620,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     await checkCover('magnificent-mangalica');
     await checkCover('music-playing-yellow-truck');
     await checkCover('the-knocker-up');
+    await checkCover('borrowed-moon');
     await Promise.all(Array.from({length:3}, () => visit(parallel)));
     await visit(serial);
   } finally {await browser.close();}
