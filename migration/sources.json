@@ -741,5 +741,13 @@
     "revision": "a4a891b9376abcb0c5c01156079a9fa897262fa0",
     "mode": "static",
     "live": "https://jollychubbystudio.com/music-playing-yellow-truck/"
+  },
+  {
+    "id": "the-knocker-up",
+    "slug": "the-knocker-up",
+    "repo": "the-knocker-up",
+    "revision": "6592e761192c59b428e36df6985e6352936cc049",
+    "mode": "static",
+    "live": "https://jollychubbystudio.com/the-knocker-up/"
   }
 ]
