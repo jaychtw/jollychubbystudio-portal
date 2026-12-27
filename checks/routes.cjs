@@ -18,7 +18,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
   for (const m of modules) collect('public/'+m.slug);
   // These WebGL games share SwiftShader on CI. Running them together stalls
   // animation-driven controls, especially when testing another 3D release.
-  const isolated = new Set(['/that-cake-is-a-bomb/', '/kakapo-adventure/', '/lost-legion/', '/fluffy-gosling/', '/magnificent-mangalica/', '/music-playing-yellow-truck/']);
+  const isolated = new Set(['/that-cake-is-a-bomb/', '/kakapo-adventure/', '/lost-legion/', '/fluffy-gosling/', '/magnificent-mangalica/', '/music-playing-yellow-truck/', '/the-knocker-up/']);
   const parallel = [], serial = [];
   for (const path of new Set(paths)) (isolated.has(path) ? serial : parallel).push(path);
   async function visit(queue) {
@@ -36,10 +36,28 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
       page.on('pageerror', e=>failures.push([path,'JavaScript',e.message.slice(0,220)]));
       try {
         const auth = path === '/travelcanvas/' ? page.waitForResponse(r=>new URL(r.url()).hostname === 'identitytoolkit.googleapis.com' && r.url().includes('accounts:signUp'),{timeout:18000}).then(r=>r.status()).catch(()=>0) : undefined;
-        if (path === '/music-playing-yellow-truck/') await page.setViewportSize({width: 640, height: 360});
+        if (path === '/music-playing-yellow-truck/' || path === '/the-knocker-up/') await page.setViewportSize({width: 640, height: 360});
         const r = await page.goto(base+path,{waitUntil:'domcontentloaded',timeout:45000});
         if (!r || r.status()!==200) failures.push([path,'entry',r?.status()]);
         await page.waitForTimeout(650);
+        if (path === '/the-knocker-up/') {
+          const timed = {timeout: 90000};
+          const button = name => page.getByRole('button', {name, exact:true});
+          await button('繁中').press('Enter', timed);
+          await button('上工').press('Enter', timed);
+          await button('開始值班').waitFor(timed);
+          await button('主畫面').press('Enter', timed);
+          await button('EN').press('Enter', timed);
+          await button('Clock in').press('Enter', timed);
+          await button('Begin shift').press('Enter', timed);
+          await page.locator('#menu').waitFor({...timed, state:'hidden'});
+          await page.mouse.move(290, 175);
+          await page.keyboard.press('q');
+          await button('Return').press('Enter', timed);
+          await page.keyboard.press('p');
+          await button('Resume').waitFor(timed);
+          if (await page.locator('#warning').isVisible()) throw Error('Bell Yard failed to initialize');
+        }
         if (path === '/music-playing-yellow-truck/') {
           const timed = {timeout: 90000};
           const button = name => page.getByRole('button', {name, exact:true});
@@ -578,6 +596,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     await checkCover('fluffy-gosling');
     await checkCover('magnificent-mangalica');
     await checkCover('music-playing-yellow-truck');
+    await checkCover('the-knocker-up');
     await Promise.all(Array.from({length:3}, () => visit(parallel)));
     await visit(serial);
   } finally {await browser.close();}
