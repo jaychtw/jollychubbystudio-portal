@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090c10">
+<title>The Turret</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="sight" viewBox="0 0 40 40"><circle cx="20" cy="20" r="14"/><path d="M20 0v12m0 16v12M0 20h12m16 0h12"/><circle cx="20" cy="20" r="3" fill="currentColor"/></symbol>
+ <symbol id="gear" viewBox="0 0 24 24"><path d="m9.5 2-.6 2.5-2.1 1.2-2.5-.6L2 9l1.9 1.9v2.2L2 15l2.3 3.9 2.5-.6 2.1 1.2.6 2.5h5l.6-2.5 2.1-1.2 2.5.6L22 15l-1.9-1.9v-2.2L22 9l-2.3-3.9-2.5.6-2.1-1.2L14.5 2Z"/><circle cx="12" cy="12" r="3.5"/></symbol>
+ <symbol id="closeMark" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+ <symbol id="homeMark" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></symbol>
+</svg>
+<main id="stage">
+ <div id="play" hidden>
+  <canvas id="surface" width="1280" height="720" tabindex="0" aria-describedby="hint"></canvas>
+  <output id="count" class="sr" aria-live="off"></output>
+  <button class="icon" id="options" data-label="settings"><svg><use href="#gear"/></svg></button>
+ </div>
+ <div id="hub">
+  <header>
+   <div class="logo"><svg aria-hidden="true"><use href="#sight"/></svg><h1>THE <em>TURRET</em></h1></div>
+   <div class="controls"><button id="lang"></button><button class="icon" id="prefs" data-label="settings"><svg><use href="#gear"/></svg></button></div>
+  </header>
+  <div class="line"><b data-i="select"></b><i></i><span id="total"></span></div>
+  <nav id="cards" data-label="select"></nav>
+  <footer><span id="hint"></span><span id="keys"></span></footer>
+ </div>
+ <div id="fault" role="alert" hidden></div>
+</main>
+<dialog id="menu" aria-labelledby="heading">
+ <div class="top"><h2 id="heading" data-i="settings"></h2><button id="close" class="icon" data-label="resume" autofocus><svg><use href="#closeMark"/></svg></button></div>
+ <div id="switcher"><div class="subtitle" data-i="switch"></div><div id="quick"></div></div>
+ <div class="row"><label for="sound" data-i="sound"></label><div class="cluster"><input type="range" id="volume" min="0" max="100" step="5" data-label="volume"><button id="sound" class="toggle"></button></div></div>
+ <div class="row"><span data-i="effects"></span><div id="effects" class="cluster" role="group" data-label="effects"><button data-i="full"></button><button data-i="reduced"></button><button data-i="off"></button></div></div>
+ <div class="row" id="tactile"><label for="vibe" data-i="haptics"></label><button class="toggle" id="vibe"></button></div>
+ <div class="row"><span data-i="language"></span><div class="cluster" id="languages" role="group" data-label="language"><button lang="en">English</button><button lang="zh-TW">繁體中文</button></div></div>
+ <div class="row"><span id="tally"></span><button id="reset" data-i="reset"></button></div>
+ <div class="bottom"><button id="home"><svg><use href="#homeMark"/></svg><span data-i="posts"></span></button><button class="bright" id="resume" data-i="resume"></button></div>
+</dialog>
+<div id="rotate" role="status" hidden>
+ <svg viewBox="0 0 80 80"><rect x="12" y="22" width="56" height="36" rx="5" transform="rotate(-28 40 40)"/><path d="M30 7Q7 9 5 33M1 26l4 9 8-6M50 73q22-2 25-26m4 7-4-9-8 6"/></svg>
+ <strong data-i="rotate"></strong>
+</div>
+<!-- ASSETS -->
+<script src="vendor/three.min.js"></script>
+<script src="src/simulation.js"></script>
+<script src="src/land.js"></script>
+<script src="src/air.js"></script>
+<script src="src/vessels.js"></script>
+<script src="src/world.js"></script>
+<script src="src/effects.js"></script>
+<script src="src/display.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>

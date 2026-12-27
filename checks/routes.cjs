@@ -18,7 +18,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
   for (const m of modules) collect('public/'+m.slug);
   // These WebGL games share SwiftShader on CI. Running them together stalls
   // animation-driven controls, especially when testing another 3D release.
-  const isolated = new Set(['/that-cake-is-a-bomb/', '/kakapo-adventure/', '/lost-legion/', '/fluffy-gosling/', '/magnificent-mangalica/', '/music-playing-yellow-truck/', '/the-knocker-up/']);
+  const isolated = new Set(['/that-cake-is-a-bomb/', '/kakapo-adventure/', '/lost-legion/', '/fluffy-gosling/', '/magnificent-mangalica/', '/music-playing-yellow-truck/', '/the-knocker-up/', '/the-turret/']);
   const parallel = [], serial = [];
   for (const path of new Set(paths)) (isolated.has(path) ? serial : parallel).push(path);
   async function visit(queue) {
@@ -27,6 +27,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
       // primary pointer type. A resized desktop page still uses desktop MSAA.
       const context = await browser.newContext(path === '/lost-legion/'
         ? {viewport:{width:390,height:844}, hasTouch:true}
+        : path === '/the-turret/' ? {viewport:{width:640,height:360}, hasTouch:true}
         : {viewport:{width:900,height:760}});
       const page = await context.newPage();
       page.on('response', r=>{
@@ -40,6 +41,39 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
         const r = await page.goto(base+path,{waitUntil:'domcontentloaded',timeout:45000});
         if (!r || r.status()!==200) failures.push([path,'entry',r?.status()]);
         await page.waitForTimeout(650);
+        if (path === '/the-turret/') {
+          const timed = {timeout: 60000};
+          const canvas = page.locator('#surface');
+          const gear = page.locator('#options');
+          await page.locator('#lang').click(timed);
+          await page.getByRole('button', {name: /城堡垛口/}).click(timed);
+          await canvas.waitFor(timed);
+          // The left siege tower is visible throughout the first shot.
+          const field = await canvas.boundingBox(timed);
+          await page.mouse.click(field.x + field.width * .305, field.y + field.height * .417);
+          await page.waitForFunction(() => /[1-9]/.test(document.querySelector('#count').textContent), undefined, timed);
+          for (const [i, title] of ['城堡垛口', 'B-17 機腹砲塔', '方陣快砲', '太空前哨站'].entries()) {
+            const view = await canvas.boundingBox(timed);
+            const rect = await gear.boundingBox(timed);
+            if (!(await canvas.getAttribute('aria-label')).includes(title) ||
+                rect.width < 44 || rect.height < 44 || rect.x < view.x + .75 * view.width ||
+                rect.y > view.y + .2 * view.height || rect.x + rect.width > view.x + view.width + 1) {
+              throw Error('Unexpected post or settings placement for ' + title);
+            }
+            if (i === 1) await page.keyboard.press('Space');
+            if (i === 2) {
+              await page.touchscreen.tap(view.x + view.width * .5, view.y + view.height * .68);
+            }
+            await gear.click(timed);
+            if (i < 3) await page.locator('#quick button').nth(i + 1).click(timed);
+          }
+          await page.locator('#languages button[lang=en]').click(timed);
+          await page.locator('#resume').press('Enter', timed);
+          await canvas.press('Escape', timed);
+          await page.locator('#home').click(timed);
+          await page.getByRole('button', {name: /Castle Battlement/}).waitFor(timed);
+          if (await page.locator('#fault').isVisible()) throw Error('The Turret display failed');
+        }
         if (path === '/borrowed-moon/') {
           const timed = {timeout: 45000};
           const button = name => page.getByRole('button', {name, exact: true});
@@ -621,6 +655,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     await checkCover('music-playing-yellow-truck');
     await checkCover('the-knocker-up');
     await checkCover('borrowed-moon');
+    await checkCover('the-turret');
     await Promise.all(Array.from({length:3}, () => visit(parallel)));
     await visit(serial);
   } finally {await browser.close();}
