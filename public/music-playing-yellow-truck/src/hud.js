@@ -76,8 +76,7 @@
    const p=pt(o,0,H,-L*.24);if(!p)continue;
    let q=pt(o,1,H,-L*.24);if(!q)continue;
    const size=clamp(Math.abs(q[0]-p[0]),.1,225);
-   if(car.crank>0&&car.idx)text(tr('target'),p[0],p[1]-size*.55,clamp(size*.52,18,42),'#ffb044','center',240,.14,5);
-   if(car.pit>=0){
+   if(car.pit>=0&&!car.waiting){
     for(let i=0;i<3;i++){
      let f=(i/3+t*(car.crank?1.36:.79))%1;
      c.save();c.globalAlpha=(1-f)*.91;c.strokeStyle='#ffe889';shade('#ffae00',10);c.lineWidth=4*k;
@@ -150,6 +149,7 @@
  window.raceUI=function(g,d,w,h,kit,port){
   const {c,grad,shade,rect,box,text,body,note,arrow,check,canister,action}=kit;
   let r=g.race,a=r.me,t=r.now,ready=a.pit>=0,place=r.order.indexOf(a)+1,road=r.road;
+  const waiting=ready&&a.waiting>0,canCrank=ready&&!waiting&&a.nitro+.0001<a.max;
   let v=c.createRadialGradient(w/2,h*.48,h*.19,w/2,h*.48,Math.hypot(w,h)*.57);v.addColorStop(0,'#100c2300');v.addColorStop(1,'#0b11285b');rect(0,0,w,h,v);
   if(g.finishTime>0){
    if(g.finishTime>=2&&g.arrival){
@@ -181,13 +181,19 @@
    const Y=port?166:29;
    c.save();shade('#ffad22',21);box(cx-191,Y,382,99,grad(0,0,0,92,'#422d29fa','#171422f9'),'#ffdc72',15,9,3);shade('transparent');
    for(let s of [-1,1])for(let j=0;j<3;j++){c.globalAlpha=.99-j*.24;arrow(cx+s*(161+j*17),Y+45,22,'#ffce44',-s)}
-   c.globalAlpha=1;text(tr('pit'),cx,Y+29,48,gold,'center',255,.18,4);text(tr(a.nitro+.0001>=a.max?'full':a.jam?'jam':'filling'),cx,Y+66,23,'white','center',260,.15);
-   box(cx-125,Y+82,250,10,'#775934',null,3);box(cx-125,Y+82,Math.max(4,250*a.nitro/a.max),10,'#ffdf5f',null,3);c.restore();
-   if(a.crank)text(tr('loud'),cx,Y+122,22,'#ffe490','center',372,.16,5);
+   c.globalAlpha=1;text(tr('pit'),cx,Y+29,48,gold,'center',255,.18,4);
+   if(waiting){
+    text(tr('queue',a.waiting+1),cx,Y+72,28,'#fff','center',254,.12);
+   }else{
+    text(tr(a.nitro+.0001>=a.max?'full':a.jam?'jam':'filling'),cx,Y+66,23,'white','center',260,.15);
+    box(cx-125,Y+82,250,10,'#775934',null,3);box(cx-125,Y+82,Math.max(4,250*a.nitro/a.max),10,'#ffdf5f',null,3);
+   }
+   c.restore();
+   if(waiting||canCrank&&a.crank)text(tr(waiting?'exitQueue':'loud'),cx,Y+122,22,'#ffe490','center',372,.16,5);
    high=Y+157;
   }else if(!g.count){
-   let near=road.pits.map(p=>road.delta(p,a.s)).find(v=>v>=-19&&v<=94),fork=road.delta(r.fork.start,a.s);
-   let info=near!=null?(near<24?tr('brakeHere'):tr('ahead',Math.round(near))):fork>0&&fork<60?tr('alley'):a.slip?tr('draft'):a.stinky?tr('armed'):'';
+   let near=road.pits.map(p=>road.delta(p,a.s)-road.pitHalf).find(v=>v>=-2*road.pitHalf&&v<=94),fork=road.delta(r.fork.start,a.s);
+   let info=near!=null?(near<5?tr('brakeHere'):tr('ahead',Math.round(near))):fork>0&&fork<60?tr('alley'):a.slip?tr('draft'):a.stinky?tr('armed'):'';
    if(info&&!g.toast){box(cx-145,high-14,290,39,'#12182be3',gold,11);text(info,cx,high+5,23,gold,'center',254,.16,2)}
   }
   if(g.toast&&g.count<=0){let str=L10n.notice(g.toast).toUpperCase();text(str,cx,high+7,29,'#fff4c5','center',Math.min(w*.78,480),.15,6)}
@@ -211,8 +217,8 @@
    text(a.boost?a.tempo+'x':'1x',-347,-43,32,'#ffdb61','center',74,.14);text(tr('tempo'),-352,-18,18,'#ffeda7','center',74,.14);c.restore()
   }
   c.restore();
-  if(ready&&!touch){text(tr('speaker'),w-26,h-189,23,'#fff6bb','right',347,.16,5)}
-  else if(t<10&&!port&&!touch&&g.count<=0)text(tr('hints'),26,h-35,20,'#fff','left',w*.538,.08,4);
+  if(canCrank&&!touch){text(tr('speaker'),w-26,h-189,23,'#fff6bb','right',347,.16,5)}
+  else if(!ready&&t<10&&!port&&!touch&&g.count<=0)text(tr('hints'),26,h-35,20,'#fff','left',w*.538,.08,4);
   if(g.count>0||t<.69){
    let num=g.count>0?Math.ceil(g.count):tr('go'),big=g.count<=0&&L10n.tw?91:131;
    text(num,cx,h*.36+6,big,'#a84c21','center',500,.19,12);text(num,cx,h*.36,big,grad(0,-62,0,57,'#fff8bc','#ffac24'),'center',500,.19,6)
@@ -221,6 +227,7 @@
    const sz=Math.min(w/6.6,91),Y=h-sz-15;
    let buttons=[['left',14],['right',sz+21],[ready?'horn':'drift',sz*2+28],['brake',w-3*sz-27],['gas',w-2*sz-20],['boost',w-sz-13]];
    for(let [id,x] of buttons){
+    if(id==='horn'&&!canCrank||id==='boost'&&waiting)continue;
     let cap=tr(id);
     let on=action(id,x,Y,sz,sz,cap);
     box(x,Y,sz,sz,on?'#e99616':id==='boost'||id==='horn'?'#9a4a10de':'#0e192ae0',on?'#fff':'#ebc775',4,16,2);

@@ -25,6 +25,9 @@ window.makeRoad=function(){
  const bend=(s,d=6)=>{let a=at(s-d).yaw-at(s+d).yaw;return Math.atan2(Math.sin(a),Math.cos(a))/(2*d)};
  const pits=[ix(11)+26,ix(19)+22,ix(31)+31];
  f.factor=(f.end-f.start)/173;
- return {length:L,at,wrap,delta,bend,pits,forks:[f],ix}
+ // One marked space per entrant, plus a four-metre apron at each end.
+ const pitGap=10,pitHalf=3*pitGap+4,pitX=5.65;
+ const pitAt=(s,margin=0)=>pits.findIndex(p=>Math.abs(delta(s,p))<=pitHalf+margin);
+ return {length:L,at,wrap,delta,bend,pits,pitAt,pitHalf,pitGap,pitX,forks:[f],ix}
 };
 })();

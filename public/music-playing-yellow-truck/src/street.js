@@ -130,10 +130,11 @@ window.streets=function(scene,r){
    }
  }
  curb(0,r.length,8.59);curb(f.start,f.end,2.35,true);
- for(let s of [42,318,472,657,891,1039,1262,1409]){
+ const lastCrossing=r.pits[2]+r.pitHalf+6;
+ for(let s of [42,318,472,657,891,1039,lastCrossing,1409]){
   for(let i=0;i<18;i++)paint(s,i*.92-8.22,.48,3.32,'#c1b7a9');
   paint(s-1,-8.45,16.9,.3,'#bab5b2');
-  if(s===42||s===657||s===1262)for(let k=-8;k<9;k++){
+  if(s===42||s===657||s===lastCrossing)for(let k=-8;k<9;k++){
     const spacing=2.6;
     for(let sign of [-1,1]){
      let x=k*spacing;
@@ -148,19 +149,24 @@ window.streets=function(scene,r){
  // Redraw the small sign canvases only when the language changes.
  const signs=[];let signLocale='';
  for(let p of r.pits){
-   for(let s=p-19;s<p+19;s++)for(let x of [3.12,8.16])paint(s,x,.18,1.02,'#ffcf30');
-   for(let s of [p-19,p+19])paint(s,3.1,5.2,.23,'#ffe57b');
-   for(let s=p-22;s<p+19;s+=3)for(let sign of [-1,1]){
+   const entry=p-r.pitHalf,exit=p+r.pitHalf;
+   for(let s=entry;s<exit;s++)for(let x of [3.12,8.16])paint(s,x,.18,1.02,'#ffcf30');
+   for(let s of [entry,exit])paint(s,3.1,5.2,.23,'#ffe57b');
+   // Short end marks make the six spaces legible without painting across the lane.
+   for(let i=-3;i<=3;i++)for(let x of [3.3,7.44])paint(p+i*r.pitGap-.09,x,.72,.18,'#ffe57b');
+   function chevron(s){for(let sign of [-1,1]){
      let x=3.2,z=x+sign*.94;
      quad(point(s,x),point(s+.5,x),point(s-.96,z),point(s-.46,z),'#ffdf48')
-   }
+   }}
+   chevron(entry-4);chevron(entry-2);
+   for(let i=0;i<6;i++){let center=p+(i-2.5)*r.pitGap;chevron(center-1);chevron(center+1)}
    const g=canvas(512,256),map=texture(g);
    signs.push(()=>{
     g.clearRect(0,0,512,256);g.textAlign='center';g.fillStyle='#ffdb58';
     g.font=L10n.tw?'700 145px '+L10n.font:'italic 800 112px Barlow, Helvetica, sans-serif';
     g.fillText(L10n.tr('pitGate'),256,L10n.tw?178:151,505);map.needsUpdate=true
    });
-   let panel=new T.Mesh(new T.PlaneGeometry(4.6,2.8),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}));let m=r.at(p-16,5.87);panel.position.set(m.x,.045,m.z);panel.rotation.order='YXZ';panel.rotation.y=m.yaw;panel.rotation.x=-PI/2;layer.add(panel)
+   let panel=new T.Mesh(new T.PlaneGeometry(4.6,2.8),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}));let m=r.at(entry+2,r.pitX);panel.position.set(m.x,.045,m.z);panel.rotation.order='YXZ';panel.rotation.y=m.yaw;panel.rotation.x=-PI/2;layer.add(panel)
  }
  const geo=new T.BufferGeometry;geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(col,3));base.add(new T.Mesh(geo,marking));
  function gantry(s,x,w,h,txt,type){
@@ -175,6 +181,15 @@ window.streets=function(scene,r){
   });
   let board=new T.Mesh(new T.BoxGeometry(w,w*.177,.22),new T.MeshBasicMaterial({map}));board.position.y=h;gr.add(board);
   const post=new T.MeshStandardMaterial({color:0x514957,metalness:.46,roughness:.45});
+  if(type===2){
+    // Cantilever from the sidewalk so the entrance stays open to merging trucks.
+    const reach=9.06-x;
+    const upright=new T.Mesh(new T.CylinderGeometry(.13,.18,h,10),post);
+    upright.position.set(reach,h/2,-.22);gr.add(upright);
+    const arm=new T.Mesh(new T.BoxGeometry(reach+.23,.23,.23),post);
+    arm.position.set(reach/2,h,-.22);gr.add(arm);
+    return
+  }
   for(let dir of [-1,1]){
     let x=dir*(w/2-.13);
     let o=new T.Mesh(new T.CylinderGeometry(.084,.134,h,8),post);o.position.set(x,h/2,0);gr.add(o);
@@ -185,7 +200,7 @@ window.streets=function(scene,r){
  }
  gantry(32,0,17.5,6.88,'finishGate',0);
  gantry(f.start+26,0,5.22,5.36,'shortcutGate',1);
- for(let p of r.pits)gantry(p-18,5.75,5.44,5.45,'leftGate',2);
+ for(let p of r.pits)gantry(p-r.pitHalf-1,5.65,5.44,5.45,'leftGate',2);
  const look=new T.Vector3;
  function update(t,s,camera,renderer,doReflect=true){
   if(signLocale!==L10n.lang){for(const draw of signs)draw();signLocale=L10n.lang}

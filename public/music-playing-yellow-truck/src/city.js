@@ -471,7 +471,8 @@
         }
       }
       let y0=4.35,w=width;
-      const inPit=side===1&&!alley&&road.pits.some(t=>Math.abs(s-t)<20);
+      // Residents start up to eight metres along the pavement from a truck.
+      const inPit=side===1&&!alley&&road.pits.some(t=>s0<t+road.pitHalf+8&&s1>t-road.pitHalf-8);
       const mart=inPit&&road.pits.some(t=>s0<=t&&t<s1);
       let shop=mart?4:pick([0,1,2,3,5,6,7,8,9,10,11]);
       if(shop===latest)shop=(shop+6)%12===4?8:(shop+6)%12;
@@ -631,7 +632,7 @@
         const s=(i+(side===1?.69:.21))*gap,ss=s+gap;
         const valid=m=>!(side===1&&m>enter-3&&m<exit+3&&(m<by0||m>by1));
         if(!valid(s))continue;
-        if(!road.pits.some(t=>Math.abs(t-s)<9))lamp(s,side);
+        if(side<0||!road.pits.some(t=>Math.abs(t-s)<road.pitHalf+8))lamp(s,side);
         if(valid(ss)) {
           for(let j=0;j<3;j++){
             const h=6.48+j*.37,x=9.1+j*.21;

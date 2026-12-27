@@ -192,9 +192,13 @@ function play(dt){
   accum+=dt;
   const frame=1/60;
   while(accum>=frame){
-   input.fire=fire;input.horn=horn;fire=horn=false;
+   const a=g.race.me,waiting=a.waiting;
+   input.fire=fire&&!waiting;input.horn=horn&&!waiting;fire=horn=false;
    g.race.step(frame,input);accum-=frame;
-   if(g.race.me.done){done();break}
+   if(a.waiting!==waiting&&a.pit>=0){
+    say(a.waiting?tr('queue',a.waiting+1)+'  '+tr('exitQueue'):tr(a.nitro+.0001>=a.max?'full':'filling'))
+   }
+   if(a.done){done();break}
   }
  }else if(g.mode==='finish'){
   let prev=g.finishTime;g.finishTime+=dt;
