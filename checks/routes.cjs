@@ -42,20 +42,22 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
         await page.waitForTimeout(650);
         if (path === '/the-knocker-up/') {
           const timed = {timeout: 90000};
-          const button = name => page.getByRole('button', {name, exact:true});
-          await button('繁中').press('Enter', timed);
-          await button('上工').press('Enter', timed);
-          await button('開始值班').waitFor(timed);
-          await button('主畫面').press('Enter', timed);
-          await button('EN').press('Enter', timed);
-          await button('Clock in').press('Enter', timed);
-          await button('Begin shift').press('Enter', timed);
+          // The diamonds flanking title actions also appear in Chromium's
+          // computed names. Match the action and its localized DOM text.
+          const button = (action, label) => page.locator('#menu button[data-do="' + action + '"]').filter({hasText: label});
+          await button('lang', /^繁中$/).press('Enter', timed);
+          await button('start', /^上工$/).press('Enter', timed);
+          await button('play', /^開始值班$/).waitFor(timed);
+          await button('title', /^主畫面$/).press('Enter', timed);
+          await button('lang', /^EN$/).press('Enter', timed);
+          await button('start', /^Clock in$/i).press('Enter', timed);
+          await button('play', /^Begin shift$/).press('Enter', timed);
           await page.locator('#menu').waitFor({...timed, state:'hidden'});
           await page.mouse.move(290, 175);
           await page.keyboard.press('q');
-          await button('Return').press('Enter', timed);
+          await button('play', /^Return$/).press('Enter', timed);
           await page.keyboard.press('p');
-          await button('Resume').waitFor(timed);
+          await button('play', /^Resume$/).waitFor(timed);
           if (await page.locator('#warning').isVisible()) throw Error('Bell Yard failed to initialize');
         }
         if (path === '/music-playing-yellow-truck/') {
