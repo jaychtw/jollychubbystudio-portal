@@ -41,6 +41,21 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
         const r = await page.goto(base+path,{waitUntil:'domcontentloaded',timeout:45000});
         if (!r || r.status()!==200) failures.push([path,'entry',r?.status()]);
         await page.waitForTimeout(650);
+        if (path === '/fur-street/') {
+          const timed = {timeout: 45000};
+          const language = page.locator('#stage [data-do="language"]');
+          await language.filter({hasText: /^繁$/}).press('Enter', timed);
+          await page.locator('html[lang="zh-TW"] body[data-colors="tw"] h1').filter({hasText: '毛爾街'}).waitFor(timed);
+          await page.locator('[data-do="start"]').press('Enter', timed);
+          await page.locator('#sheet').waitFor({...timed, state: 'hidden'});
+          // The opening salmon stall never produces potatoes, so this quantity is stable.
+          await page.locator('#symbol1').press('Enter', timed);
+          await page.locator('#buy1').filter({hasText: '進場 1'}).press('Enter', timed);
+          await page.locator('#qty1').filter({hasText: /^1$/}).waitFor(timed);
+          await language.filter({hasText: /^EN$/}).press('Enter', timed);
+          await page.locator('html[lang="en"] body[data-colors="us"] #sellall').press('Enter', timed);
+          await page.locator('#qty1').filter({hasText: /^0$/}).waitFor(timed);
+        }
         if (path === '/the-turret/') {
           const timed = {timeout: 60000};
           const canvas = page.locator('#surface');
@@ -656,6 +671,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     await checkCover('the-knocker-up');
     await checkCover('borrowed-moon');
     await checkCover('the-turret');
+    await checkCover('fur-street');
     await Promise.all(Array.from({length:3}, () => visit(parallel)));
     await visit(serial);
   } finally {await browser.close();}

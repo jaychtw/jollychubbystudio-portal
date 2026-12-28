@@ -765,5 +765,13 @@
     "revision": "b908a1cecdd520b8849de43bd83569f0f7ae0882",
     "mode": "static",
     "live": "https://jollychubbystudio.com/the-turret/"
+  },
+  {
+    "id": "fur-street",
+    "slug": "fur-street",
+    "repo": "fur-street",
+    "revision": "67fe2edbcbbcb2cf2cbb5d6440c326a0e9da5f84",
+    "mode": "static",
+    "live": "https://jollychubbystudio.com/fur-street/"
   }
 ]
