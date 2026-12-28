@@ -44,7 +44,10 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
         if (path === '/fur-street/') {
           const timed = {timeout: 45000};
           const language = page.locator('#stage [data-do="language"]');
+          const notice = page.locator('#marketNotice');
+          await notice.filter({hasText: 'Nothing in this game constitutes financial or investment advice.'}).waitFor(timed);
           await language.filter({hasText: /^繁$/}).press('Enter', timed);
+          await notice.filter({hasText: '亦不構成任何投資或理財建議。'}).waitFor(timed);
           await page.locator('html[lang="zh-TW"] body[data-colors="tw"] h1').filter({hasText: '毛爾街'}).waitFor(timed);
           await page.locator('[data-do="start"]').press('Enter', timed);
           await page.locator('#sheet').waitFor({...timed, state: 'hidden'});
