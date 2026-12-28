@@ -75,6 +75,10 @@ const tabs = (act,values,on,labels) => `<div class="seg">${values.map((v,j)=>`<b
 const soundButton = () => btn('sound',sound?txt('Mute sounds','關閉音效'):txt('Enable sounds','開啟音效'), sound?'sound':'quiet');
 const langButton = () => `<button class="tool lang" data-do="language" lang="${zh?'en':'zh-TW'}" title="${txt('繁體中文','English')}">${txt('繁','EN')}</button>`;
 const gameTitle = () => txt('Fur Street','毛爾街');
+const disclaimer = () => txt(
+  'Fur Street is a fictional trading game created for entertainment purposes only. All prices, K-line charts, and market patterns are dramatically simplified for gameplay and do not represent real-world markets. Nothing in this game constitutes financial or investment advice.',
+  '《毛爾街》為純娛樂性質的虛構交易遊戲。遊戲內的價格、K線走勢與市場變化皆經過大幅簡化以配合遊戲體驗，不代表真實金融市場，亦不構成任何投資或理財建議。'
+);
 function applyPrefs() {
   document.title=gameTitle()+' · Jolly Chubby Studio';
   document.documentElement.lang=zh?'zh-TW':'en';
@@ -134,8 +138,9 @@ function showStart() {
     <div id="startTip" role="status"></div>
     <div class="startActions">
      <div class="shifts">${modes.map((m,i)=>`<button data-do="shift" data-v="${m}" aria-pressed="${session===m}">${icon(['bolt','sun','infinity'][i])}<span>${shift(m)}<small>${txt(['3 minutes','5 minutes','Endless'][i],['3 分鐘','5 分鐘','無限時間'][i])}</small></span></button>`).join('')}</div>
-     <button class="primary" data-do="start">${icon('bell')}${txt('Open market','開市')}</button>
+     <button class="primary" data-do="start" aria-describedby="marketNotice">${icon('bell')}${txt('Open market','開市')}</button>
     </div>
+    <p class="disclaimer" id="marketNotice">${disclaimer()}</p>
    </div>
   </section>`;
   selection();
@@ -379,6 +384,7 @@ function highScores() {
 }
 function guide() {
   return `<div class="guide">
+  <p class="disclaimer">${disclaimer()}</p>
   <h3>${txt('Grow your net worth before the bell.','收盤前，把總資產拚高！')}</h3>
   <p>${txt('Pick a stall. You get $300 plus two free units of your own goods. Every few seconds you get another. You can trade all five goods.','開局時交割戶裡有 $300 現金，另送兩份自家商品。攤位每隔幾秒就會免費補貨。五種商品都能買賣。')}</p>
   <h3>${txt('Watch the pool','先看市場籌碼')}</h3>
@@ -401,8 +407,9 @@ function settings() {
     <label>${txt('Sound effects','音效')}<input type="checkbox" id="sfx" ${sound?'checked':''}></label>
     <label>${txt('Language','語言')}${langButton()}</label>
     </div>
-    <p class="smallprint">${gameTitle()} · Jolly Chubby Studio<br>${txt('A fictional exchange. No real money or market data.','純屬虛構的交易市場，不涉及真實金錢或行情。')}</p>
-    ${market?`<button class="outline" data-do="quit">${txt('Leave trading floor','離開交易市場')}</button>`:''}`;
+    ${market?`<button class="outline" data-do="quit">${txt('Leave trading floor','離開交易市場')}</button>`:''}
+    <p class="disclaimer">${disclaimer()}</p>
+    <p class="smallprint">${gameTitle()} · Jolly Chubby Studio</p>`;
 }
 function premarket() {
   return `<div class="bellring">${icon('bell')}<strong id="timer">${Math.ceil(countdown)}</strong></div>
