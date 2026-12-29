@@ -51,7 +51,8 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
             failures.push([path,'expected four travelers in practice']);
           await click('#practiceExit');
           await click('#title [data-act="lang"]');
-          await page.getByRole('button',{name:'開始新旅程',exact:true}).click(timed);
+          // The selected button is flanked by decorative star glyphs.
+          await page.locator('#opening [data-act="new"]').filter({hasText:'開始新旅程'}).click(timed);
           await click('.map-go');
           for (let i=0; i<3; i++) await click('.talk-panel');
           await wait('#field #objective');
