@@ -781,5 +781,13 @@
     "revision": "7a136d7c47130797b7015d0b6d489bde88221fa7",
     "mode": "static",
     "live": "https://jollychubbystudio.com/amei/"
+  },
+  {
+    "id": "al",
+    "slug": "al",
+    "repo": "AI-AL",
+    "revision": "75e40eb7f77cf75c565834acef7fdce892644c54",
+    "mode": "static",
+    "live": "https://jollychubbystudio.com/al/"
   }
 ]
