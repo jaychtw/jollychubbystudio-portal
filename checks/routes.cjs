@@ -18,7 +18,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
   for (const m of modules) collect('public/'+m.slug);
   // These WebGL games share SwiftShader on CI. Running them together stalls
   // animation-driven controls, especially when testing another 3D release.
-  const isolated = new Set(['/that-cake-is-a-bomb/', '/kakapo-adventure/', '/lost-legion/', '/fluffy-gosling/', '/magnificent-mangalica/', '/music-playing-yellow-truck/', '/the-knocker-up/', '/the-turret/']);
+  const isolated = new Set(['/that-cake-is-a-bomb/', '/kakapo-adventure/', '/lost-legion/', '/fluffy-gosling/', '/magnificent-mangalica/', '/music-playing-yellow-truck/', '/the-knocker-up/', '/the-turret/', '/al/']);
   const parallel = [], serial = [];
   for (const path of new Set(paths)) (isolated.has(path) ? serial : parallel).push(path);
   async function visit(queue) {
@@ -41,6 +41,29 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
         const r = await page.goto(base+path,{waitUntil:'domcontentloaded',timeout:45000});
         if (!r || r.status()!==200) failures.push([path,'entry',r?.status()]);
         await page.waitForTimeout(650);
+        if (path === '/al/') {
+          const timed = {timeout: 35000};
+          const click = selector => page.locator(selector).click(timed);
+          const wait = selector => page.locator(selector).waitFor({state:'visible',...timed});
+          await click('#title [data-act="practice"]');
+          await wait('#combat .cb-list button[data-command="1"]');
+          if (await page.locator('#combat .cb-party .cb-row').count() !== 4)
+            failures.push([path,'expected four travelers in practice']);
+          await click('#practiceExit');
+          await click('#title [data-act="lang"]');
+          // The selected button is flanked by decorative star glyphs.
+          await page.locator('#opening [data-act="new"]').filter({hasText:'開始新旅程'}).click(timed);
+          await click('.map-go');
+          for (let i=0; i<3; i++) await click('.talk-panel');
+          await wait('#field #objective');
+          if (!(await page.locator('#objective').innerText()).includes('去看看那個孩子'))
+            failures.push([path,'missing first objective']);
+          await click('#objective');
+          await wait('.talk-panel .speaker-name');
+          const art = await page.evaluate(() => performance.getEntriesByType('resource')
+            .filter(r => new URL(r.name).pathname.startsWith('/al/assets/') && r.name.endsWith('.webp')).length);
+          if (art < 49) failures.push([path,'incomplete artwork',art]);
+        }
         if (path === '/amei/') {
           const timed = {timeout: 35000};
           const ready = text => page.waitForFunction(value => document.querySelector('#live')?.textContent.includes(value), text, timed);
@@ -693,6 +716,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     await checkCover('the-turret');
     await checkCover('fur-street');
     await checkCover('amei');
+    await checkCover('al');
     await Promise.all(Array.from({length:3}, () => visit(parallel)));
     await visit(serial);
   } finally {await browser.close();}
