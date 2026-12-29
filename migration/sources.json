@@ -773,5 +773,13 @@
     "revision": "215ce07565bc24ad450d310c9ae5883cebbd67ef",
     "mode": "static",
     "live": "https://jollychubbystudio.com/fur-street/"
+  },
+  {
+    "id": "amei",
+    "slug": "amei",
+    "repo": "the-story-of-amei",
+    "revision": "7a136d7c47130797b7015d0b6d489bde88221fa7",
+    "mode": "static",
+    "live": "https://jollychubbystudio.com/amei/"
   }
 ]

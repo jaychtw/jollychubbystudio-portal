@@ -41,6 +41,23 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
         const r = await page.goto(base+path,{waitUntil:'domcontentloaded',timeout:45000});
         if (!r || r.status()!==200) failures.push([path,'entry',r?.status()]);
         await page.waitForTimeout(650);
+        if (path === '/amei/') {
+          const timed = {timeout: 35000};
+          const ready = text => page.waitForFunction(value => document.querySelector('#live')?.textContent.includes(value), text, timed);
+          await page.getByRole('button', {name:'繁體中文', exact:true}).click(timed);
+          await page.getByRole('button', {name:'開始遊戲', exact:true}).click(timed);
+          await ready('跟阿爸說話');
+          await page.keyboard.press('e');
+          await ready('今天換妳下去拿米');
+          await page.keyboard.press('l');
+          await ready('Amei, will you fetch the rice?');
+          await page.keyboard.press('Escape');
+          await page.getByRole('button', {name:'Resume', exact:true}).click(timed);
+          await ready('Amei, will you fetch the rice?');
+          const loaded = await page.evaluate(() => performance.getEntriesByType('resource')
+            .filter(entry => new URL(entry.name).pathname.startsWith('/amei/art/') && entry.name.endsWith('.webp')).length);
+          if (loaded !== 9) failures.push([path, 'expected nine paintings', loaded]);
+        }
         if (path === '/fur-street/') {
           const timed = {timeout: 45000};
           const language = page.locator('#stage [data-do="language"]');
@@ -675,6 +692,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     await checkCover('borrowed-moon');
     await checkCover('the-turret');
     await checkCover('fur-street');
+    await checkCover('amei');
     await Promise.all(Array.from({length:3}, () => visit(parallel)));
     await visit(serial);
   } finally {await browser.close();}
