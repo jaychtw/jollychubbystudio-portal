@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#231913">
+<title>Amei · 阿妹 | Jolly Chubby Studio</title>
+<meta name="description" content="An afternoon among the rafters of a Taiwanese farmhouse in 1976. Help Amei gather rice and mend a flowered hem. 一九七六年夏天，陪阿妹穿過老厝，帶幾粒米和一截紅線回家。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='7' fill='%23913222'/%3E%3Ctext x='4' y='30' font-size='31' fill='%23ffefc8'%3E妹%3C/text%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}html,body{background:#231913;color:#fff2d7;margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body{display:grid;place-items:center;font-family:Georgia,"Songti TC",serif}
+main{position:relative;max-width:100%;max-height:100%;overflow:hidden;isolation:isolate}
+canvas{display:block;width:100%;height:100%;outline:none}
+#loading{position:fixed;inset:0;display:grid;place-items:center;font:32px Georgia,"Songti TC",serif;letter-spacing:.25em;background:#261c16;z-index:2}
+button{position:absolute;border:0;padding:0;appearance:none;opacity:.001;background:none;color:transparent;touch-action:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sr{width:1px;height:1px;overflow:hidden;position:absolute;clip-path:inset(50%);white-space:nowrap}
+</style>
+</head>
+<body>
+<main id="frame" aria-label="Amei · 阿妹">
+<canvas id="stage" aria-hidden="true"></canvas>
+<div id="actions" role="group" aria-label="Controls"></div>
+<div id="live" class="sr" aria-live="polite" aria-atomic="true"></div>
+</main>
+<div id="loading" role="status">阿妹</div>
+<script src="src/story.js"></script>
+<script src="src/house.js"></script>
+<script src="src/amei.js"></script>
+<script src="src/things.js"></script>
+<script src="src/paint.js"></script>
+<script src="src/view.js"></script>
+<script src="src/sound.js"></script>
+<script src="src/app.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
