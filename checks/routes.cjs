@@ -18,7 +18,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
   for (const m of modules) collect('public/'+m.slug);
   // These WebGL games share SwiftShader on CI. Running them together stalls
   // animation-driven controls, especially when testing another 3D release.
-  const isolated = new Set(['/that-cake-is-a-bomb/', '/kakapo-adventure/', '/lost-legion/', '/fluffy-gosling/', '/magnificent-mangalica/', '/music-playing-yellow-truck/', '/the-knocker-up/', '/the-turret/', '/al/']);
+  const isolated = new Set(['/that-cake-is-a-bomb/', '/kakapo-adventure/', '/lost-legion/', '/fluffy-gosling/', '/magnificent-mangalica/', '/music-playing-yellow-truck/', '/the-knocker-up/', '/the-turret/', '/al/', '/the-shootout/']);
   const parallel = [], serial = [];
   for (const path of new Set(paths)) (isolated.has(path) ? serial : parallel).push(path);
   async function visit(queue) {
@@ -41,6 +41,31 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
         const r = await page.goto(base+path,{waitUntil:'domcontentloaded',timeout:45000});
         if (!r || r.status()!==200) failures.push([path,'entry',r?.status()]);
         await page.waitForTimeout(650);
+        if (path === '/the-shootout/') {
+          const timed = {timeout: 45000};
+          const waitForMode = mode => page.locator('body[data-mode="' + mode + '"]').waitFor(timed);
+          const portraits = page.getByRole('radio');
+          if (await portraits.count() !== 5) failures.push([path, 'missing animal portraits']);
+          await portraits.nth(1).click(timed);
+          await page.locator('#lang').click(timed);
+          if (await page.locator('#animalName').textContent() !== '小白兔')
+            failures.push([path, 'language switch lost the bunny']);
+          await page.locator('#time').fill('00:30');
+          await page.locator('#start').click(timed);
+          await waitForMode('play');
+          await page.keyboard.press('Digit4');
+          await page.keyboard.down('f');
+          await page.waitForTimeout(400);
+          await page.keyboard.up('f');
+          await page.keyboard.press('p');
+          await waitForMode('pause');
+          await page.locator('#finish').click(timed);
+          await waitForMode('tour');
+          await page.locator('#next').click(timed);
+          await waitForMode('home');
+          if (await portraits.nth(1).getAttribute('aria-checked') !== 'true')
+            failures.push([path, 'missing selected character on return']);
+        }
         if (path === '/al/') {
           const timed = {timeout: 35000};
           const click = selector => page.locator(selector).click(timed);
@@ -686,38 +711,6 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     }
   }
   try {
-    // Render this release's responsive cover proofs from the approved title in Chromium.
-    const proof = await browser.newPage();
-    await proof.goto(base + '/the-shootout/', {waitUntil:'domcontentloaded'});
-    const covers = await proof.evaluate(async () => {
-      const background = new Image(), logo = new Image();
-      background.src = 'assets/picnic.webp';
-      const svg = document.getElementById('logo').cloneNode(true);
-      svg.setAttribute('width','1440');
-      svg.setAttribute('height','536');
-      logo.src = 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg));
-      await Promise.all([background.decode(), logo.decode()]);
-      return [480,960].map(width => {
-        const c = document.createElement('canvas');
-        c.width = width;
-        c.height = width * 9 / 16;
-        const ctx = c.getContext('2d');
-        ctx.imageSmoothingQuality = 'high';
-        ctx.scale(width / 960, width / 960);
-        ctx.drawImage(background,0,0,960,540);
-        ctx.shadowColor = 'rgba(96,37,37,.29)';
-        ctx.shadowBlur = width / 160;
-        ctx.shadowOffsetY = width / 260;
-        ctx.drawImage(logo,20,24,388,388 * 268 / 720);
-        return {width, data:c.toDataURL('image/webp',0.88).split(',')[1]};
-      });
-    });
-    await proof.close();
-    for (const {width, data} of covers) {
-      const digest = require('node:crypto').createHash('sha256').update(Buffer.from(data,'base64')).digest('hex');
-      console.log('Cover hash',width,digest);
-      for (let i=0; i<data.length; i+=2048) console.log('Cover WebP',width,i,data.slice(i,i+2048));
-    }
     await require('./footer.cjs')(browser, base);
     await checkCover('window-playing-vol-8');
     await checkCover('meeting-the-works-01');
@@ -749,6 +742,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     await checkCover('fur-street');
     await checkCover('amei');
     await checkCover('al');
+    await checkCover('the-shootout');
     await Promise.all(Array.from({length:3}, () => visit(parallel)));
     await visit(serial);
   } finally {await browser.close();}
