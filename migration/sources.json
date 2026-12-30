@@ -797,5 +797,13 @@
     "revision": "d9e9f320f46e556211ab998ab5a52e6da884bc91",
     "mode": "static",
     "live": "https://jollychubbystudio.com/the-shootout/"
+  },
+  {
+    "id": "skyscraper-launcher",
+    "slug": "skyscraper-launcher",
+    "repo": "skyscraper-launcher",
+    "revision": "c1b5349be9bdeb674c6941e43125bc2cf7539dff",
+    "mode": "static",
+    "live": "https://jollychubbystudio.com/skyscraper-launcher/"
   }
 ]

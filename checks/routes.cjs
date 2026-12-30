@@ -18,7 +18,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
   for (const m of modules) collect('public/'+m.slug);
   // These WebGL games share SwiftShader on CI. Running them together stalls
   // animation-driven controls, especially when testing another 3D release.
-  const isolated = new Set(['/that-cake-is-a-bomb/', '/kakapo-adventure/', '/lost-legion/', '/fluffy-gosling/', '/magnificent-mangalica/', '/music-playing-yellow-truck/', '/the-knocker-up/', '/the-turret/', '/al/', '/the-shootout/']);
+  const isolated = new Set(['/that-cake-is-a-bomb/', '/kakapo-adventure/', '/lost-legion/', '/fluffy-gosling/', '/magnificent-mangalica/', '/music-playing-yellow-truck/', '/the-knocker-up/', '/the-turret/', '/al/', '/the-shootout/', '/skyscraper-launcher/']);
   const parallel = [], serial = [];
   for (const path of new Set(paths)) (isolated.has(path) ? serial : parallel).push(path);
   async function visit(queue) {
@@ -28,6 +28,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
       const context = await browser.newContext(path === '/lost-legion/'
         ? {viewport:{width:390,height:844}, hasTouch:true}
         : path === '/the-turret/' ? {viewport:{width:640,height:360}, hasTouch:true}
+        : path === '/skyscraper-launcher/' ? {viewport:{width:640,height:360}, locale:'en-US', reducedMotion:'reduce'}
         : {viewport:{width:900,height:760}});
       const page = await context.newPage();
       page.on('response', r=>{
@@ -41,6 +42,27 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
         const r = await page.goto(base+path,{waitUntil:'domcontentloaded',timeout:45000});
         if (!r || r.status()!==200) failures.push([path,'entry',r?.status()]);
         await page.waitForTimeout(650);
+        if (path === '/skyscraper-launcher/') {
+          const timed = {timeout: 45000};
+          const status = page.locator('#status');
+          const button = name => page.getByRole('button', {name, exact:true});
+          // The tap hint is positioned by the first rendered frame at a launchable building.
+          const hint = page.locator('#coach');
+          await hint.waitFor({state:'visible', ...timed});
+          const point = await hint.evaluate(el => [parseFloat(el.style.left), parseFloat(el.style.top)]);
+          await page.mouse.click(...point);
+          if ((await status.textContent()) !== 'LAUNCHED 1 / 28. HERO LANDMARKS 0 / 5.')
+            failures.push([path, 'first launch']);
+          await button('Switch to Traditional Chinese').click(timed);
+          if (await page.title() !== '摩天大樓發射器' || (await status.textContent()) !== '已發射 1 / 28. 地標建築 0 / 5.')
+            failures.push([path, 'language switch lost launch']);
+          await button('軌道視角').click(timed);
+          await button('回到島嶼').waitFor(timed);
+          await button('重建城市').click(timed);
+          await button('軌道視角').waitFor(timed);
+          if ((await status.textContent()) !== '已發射 0 / 28. 地標建築 0 / 5.' || await page.locator('#problem').isVisible())
+            failures.push([path, 'rebuild from orbit']);
+        }
         if (path === '/the-shootout/') {
           const timed = {timeout: 45000};
           const waitForMode = mode => page.locator('body[data-mode="' + mode + '"]').waitFor(timed);
@@ -743,6 +765,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     await checkCover('amei');
     await checkCover('al');
     await checkCover('the-shootout');
+    await checkCover('skyscraper-launcher');
     await Promise.all(Array.from({length:3}, () => visit(parallel)));
     await visit(serial);
   } finally {await browser.close();}
