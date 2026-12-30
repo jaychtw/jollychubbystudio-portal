@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#81d5ed">
+<title>The Shootout · Jolly Chubby Studio</title>
+<link rel="icon" href="assets/berry.svg" type="image/svg+xml">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body data-mode="home">
+<canvas id="game" tabindex="-1" aria-label="The Shootout"></canvas>
+<main id="home">
+  <div id="setup">
+    <h1 aria-label="The Shootout">
+      <svg id="logo" aria-hidden="true" viewBox="0 0 720 268" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <defs>
+          <linearGradient id="punch" x2="0" y2="1">
+            <stop stop-color="#fffb97"/><stop offset=".47" stop-color="#ffe44e"/><stop offset="1" stop-color="#ffb126"/>
+          </linearGradient>
+          <linearGradient id="pop" x2="0" y2="1">
+            <stop stop-color="#ff8676"/><stop offset=".55" stop-color="#ff5660"/><stop offset="1" stop-color="#f12b59"/>
+          </linearGradient>
+          <path id="word" d="M95 141 C38 112 22 157 65 171 C115 185 100 229 38 210 M129 124 L135 211 M187 118 L190 205 M138 166 L181 161 M299 159 A39 46 0 1 1 221 159 A39 46 0 1 1 299 159 M401 153 A39 46 0 1 1 323 153 A39 46 0 1 1 401 153 M423 112 L484 111 M454 116 L452 196 M582 157 A33 43 4 1 1 516 153 A33 43 4 1 1 582 157 M624 114 C620 161 612 205 645 207 C676 210 672 164 680 118 M718 124 L778 135 M749 133 L736 219"/>
+          <path id="the" d="M259 36 L296 35 M278 36 L279 75 M316 29 L318 74 M348 28 L350 73 M320 51 L345 50 M402 29 L373 28 L373 72 L404 73 M375 50 L398 50"/>
+          <path id="leaf" d="M0 0 Q-11 -42 -67 -38 Q-53 10 0 0Z"/>
+          <path id="glint" d="M0 -19 Q3 -3 14 0 Q3 3 0 19 Q-3 3 -14 0 Q-3 -3 0 -19Z"/>
+
+        </defs>
+        <g transform="translate(5 5) scale(.868 .949) rotate(-4,400,135)">
+          <use href="#word" stroke="#602b35" stroke-width="72" y="9"/>
+          <use href="#word" stroke="#fffbed" stroke-width="68"/>
+          <use href="#the" stroke="#602b35" stroke-width="48" y="5"/>
+          <use href="#the" stroke="#fffbed" stroke-width="44"/>
+          <use href="#the" stroke="#438e41" stroke-width="33"/>
+          <use href="#the" stroke="#fffde9" stroke-width="14"/>
+          <use href="#word" stroke="#632939" stroke-width="49" y="4"/>
+          <use href="#word" stroke="#632939" stroke-width="49"/>
+          <use href="#word" stroke="#ec5026" stroke-width="33" y="3"/>
+          <use href="#word" stroke="url(#punch)" stroke-width="32" y="-4"/>
+          <path d="M50 135 Q59 128 77 133 M123 119 L124 135 M181 113 L182 123 M415 105 L431 104 M522 135 Q532 113 552 106 M614 112 L612 126 M674 113 L671 128 M715 117 L735 120" stroke="#ffffd0" stroke-width="6"/>
+          <g transform="translate(260,157) rotate(-14)">
+            <ellipse rx="58" ry="65" fill="#6a2930"/>
+            <ellipse cy="-4" rx="51" ry="57" fill="url(#pop)"/>
+            <ellipse cy="-3" rx="24" ry="30" fill="#622437"/>
+            <ellipse cy="0" rx="16" ry="21" fill="#fff6d9"/>
+            <path d="M-38 -24 Q-32 -41 -16 -46" stroke="#ffecd6" stroke-width="8"/>
+            <g transform="translate(-6,-57) rotate(27)"><use href="#leaf" stroke="#fff9da" stroke-width="19"/><use href="#leaf" stroke="#573232" stroke-width="9" fill="#87d336"/><path d="M-41 -21 L-12 -7" stroke="#36843b" stroke-width="5"/></g>
+          </g>
+          <g transform="translate(364,151) rotate(8)">
+            <ellipse rx="56" ry="65" fill="#602b35"/>
+            <ellipse cy="-4" rx="49" ry="57" fill="#ff9823" stroke="#ffde45" stroke-width="5"/>
+            <ellipse cy="-4" rx="39" ry="48" fill="none" stroke="#fff8b9" stroke-width="4"/>
+            <path d="M0 -50 V43 M-38 -4 H38 M-27 -37 L28 29 M29 -36 L-28 30" stroke="#fff8b9" stroke-width="5"/>
+            <ellipse cy="-4" rx="23" ry="30" fill="#602b35"/><ellipse cy="-1" rx="15" ry="21" fill="#fff6d9"/>
+          </g>
+          <g stroke="#fff6df" stroke-width="12" paint-order="stroke" fill="#ffd031">
+            <use href="#glint" x="101" y="75"/><use href="#glint" x="536" y="59"/>
+          </g>
+          <g stroke="#fff6df" stroke-width="6" fill="#ff5571">
+            <path d="M457 71 Q455 33 483 40 Q506 53 457 71Z"/><circle cx="501" cy="28" r="9"/>
+            <path d="M56 86 Q15 76 31 55 Q50 43 56 86Z"/>
+          </g>
+        </g>
+      </svg>
+    </h1>
+    <div id="startControls">
+      <div id="picker" class="panel">
+        <div id="pickLabel"><span data-i="playAs">Play as</span> <strong id="animalName" aria-live="polite"></strong></div>
+        <div id="roster" role="radiogroup" data-label="character"></div>
+      </div>
+      <div id="duration" class="panel">
+        <button id="less" class="step" data-label="less"><i data-icon="minus"></i></button>
+        <label><span data-i="time">Round time</span><input type="text" id="time" autocomplete="off" spellcheck="false" maxlength="5" value="02:00" inputmode="numeric"></label>
+        <button id="more" class="step" data-label="more"><i data-icon="plus"></i></button>
+      </div>
+      <button id="start" class="primary"><i data-icon="play"></i><span data-i="play">Play</span></button>
+    </div>
+  </div>
+</main>
+<div id="hud" hidden>
+  <div id="clock" class="panel" role="timer"><i data-icon="time"></i><span id="readout">02:00</span></div>
+  <div id="target" aria-hidden="true"><svg viewBox="0 0 80 80" fill="none">
+    <path d="M25 18 A27 27 0 0 1 55 18 M62 25 A27 27 0 0 1 62 55 M55 62 A27 27 0 0 1 25 62 M18 55 A27 27 0 0 1 18 25 M40 5 V20 M40 60 V75 M5 40 H20 M60 40 H75" stroke-linecap="round" stroke="#523032" stroke-width="5.4"/>
+    <path d="M25 18 A27 27 0 0 1 55 18 M62 25 A27 27 0 0 1 62 55 M55 62 A27 27 0 0 1 25 62 M18 55 A27 27 0 0 1 18 25 M40 5 V20 M40 60 V75 M5 40 H20 M60 40 H75" stroke-linecap="round" stroke="currentColor" stroke-width="3"/>
+    <circle cx="40" cy="40" r="4.4" fill="currentColor" stroke="#573038" stroke-width="2"/>
+  </svg></div>
+  <div id="dock" role="group" aria-label="Fruit"></div>
+  <div id="touch">
+    <div id="stick"><div></div></div>
+    <button id="fire" class="circle" data-label="shoot"><i data-icon="fire"></i></button>
+    <button id="hop" class="circle" data-label="jump"><i data-icon="hop"></i></button>
+  </div>
+</div>
+<div id="cinema" hidden>
+  <div id="tourLabel" class="panel"><i data-icon="camera"></i><span id="label"></span></div>
+  <div id="bar"><div></div></div>
+  <div id="actions">
+    <button id="photo" class="circle" data-label="photo"><i data-icon="camera"></i></button>
+    <button id="freeze" class="circle" data-label="pause"><i data-icon="pause"></i></button>
+    <button id="again" class="pill" hidden><i data-icon="again"></i><span data-i="replay"></span></button>
+    <button id="next" class="pill"><i data-icon="home"></i><span data-i="new"></span></button>
+  </div>
+</div>
+<nav id="tools">
+  <button id="lang" class="pill"></button>
+  <button id="mute" class="circle"></button>
+  <button id="help" class="circle" data-label="help"><i data-icon="help"></i></button>
+  <button id="pause" class="circle" data-label="pause" hidden><i data-icon="pause"></i></button>
+</nav>
+<section id="veil" hidden>
+  <div id="dialog" class="panel" role="dialog" aria-modal="true" aria-labelledby="heading">
+    <h2 id="heading"></h2>
+    <button id="guideLang" class="pill"></button>
+    <div id="guide">
+      <p data-i="desc"></p>
+      <div id="desktopGuide" class="guide"></div>
+      <div id="mobileGuide" class="guide"></div>
+    </div>
+    <p id="error" hidden data-i="error"></p>
+    <label id="volumeRow"><span data-i="volume"></span><input id="volume" type="range" min="0" max="100" value="65"></label>
+    <div id="backrow"><button id="back" class="primary"></button><button id="finish" class="pill" data-i="finish"></button></div>
+  </div>
+</section>
+<script src="vendor/three.min.js"></script>
+<script src="src/fruit.js"></script>
+<script src="src/animals.js"></script>
+<script src="src/orchard.js"></script>
+<script src="src/paint.js"></script>
+<script src="src/effects.js"></script>
+<script src="src/game.js"></script>
+<script src="src/main.js"></script>
+</body></html>

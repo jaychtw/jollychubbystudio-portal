@@ -18,7 +18,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
   for (const m of modules) collect('public/'+m.slug);
   // These WebGL games share SwiftShader on CI. Running them together stalls
   // animation-driven controls, especially when testing another 3D release.
-  const isolated = new Set(['/that-cake-is-a-bomb/', '/kakapo-adventure/', '/lost-legion/', '/fluffy-gosling/', '/magnificent-mangalica/', '/music-playing-yellow-truck/', '/the-knocker-up/', '/the-turret/', '/al/']);
+  const isolated = new Set(['/that-cake-is-a-bomb/', '/kakapo-adventure/', '/lost-legion/', '/fluffy-gosling/', '/magnificent-mangalica/', '/music-playing-yellow-truck/', '/the-knocker-up/', '/the-turret/', '/al/', '/the-shootout/']);
   const parallel = [], serial = [];
   for (const path of new Set(paths)) (isolated.has(path) ? serial : parallel).push(path);
   async function visit(queue) {
@@ -41,6 +41,31 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
         const r = await page.goto(base+path,{waitUntil:'domcontentloaded',timeout:45000});
         if (!r || r.status()!==200) failures.push([path,'entry',r?.status()]);
         await page.waitForTimeout(650);
+        if (path === '/the-shootout/') {
+          const timed = {timeout: 45000};
+          const waitForMode = mode => page.locator('body[data-mode="' + mode + '"]').waitFor(timed);
+          const portraits = page.getByRole('radio');
+          if (await portraits.count() !== 5) failures.push([path, 'missing animal portraits']);
+          await portraits.nth(1).click(timed);
+          await page.locator('#lang').click(timed);
+          if (await page.locator('#animalName').textContent() !== '小白兔')
+            failures.push([path, 'language switch lost the bunny']);
+          await page.locator('#time').fill('00:30');
+          await page.locator('#start').click(timed);
+          await waitForMode('play');
+          await page.keyboard.press('Digit4');
+          await page.keyboard.down('f');
+          await page.waitForTimeout(400);
+          await page.keyboard.up('f');
+          await page.keyboard.press('p');
+          await waitForMode('pause');
+          await page.locator('#finish').click(timed);
+          await waitForMode('tour');
+          await page.locator('#next').click(timed);
+          await waitForMode('home');
+          if (await portraits.nth(1).getAttribute('aria-checked') !== 'true')
+            failures.push([path, 'missing selected character on return']);
+        }
         if (path === '/al/') {
           const timed = {timeout: 35000};
           const click = selector => page.locator(selector).click(timed);
@@ -717,6 +742,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     await checkCover('fur-street');
     await checkCover('amei');
     await checkCover('al');
+    await checkCover('the-shootout');
     await Promise.all(Array.from({length:3}, () => visit(parallel)));
     await visit(serial);
   } finally {await browser.close();}
