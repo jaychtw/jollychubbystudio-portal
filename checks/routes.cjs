@@ -686,6 +686,38 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     }
   }
   try {
+    // Render this release's responsive cover proofs from the approved title in Chromium.
+    const proof = await browser.newPage();
+    await proof.goto(base + '/the-shootout/', {waitUntil:'domcontentloaded'});
+    const covers = await proof.evaluate(async () => {
+      const background = new Image(), logo = new Image();
+      background.src = 'assets/picnic.webp';
+      const svg = document.getElementById('logo').cloneNode(true);
+      svg.setAttribute('width','1440');
+      svg.setAttribute('height','536');
+      logo.src = 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg));
+      await Promise.all([background.decode(), logo.decode()]);
+      return [480,960].map(width => {
+        const c = document.createElement('canvas');
+        c.width = width;
+        c.height = width * 9 / 16;
+        const ctx = c.getContext('2d');
+        ctx.imageSmoothingQuality = 'high';
+        ctx.scale(width / 960, width / 960);
+        ctx.drawImage(background,0,0,960,540);
+        ctx.shadowColor = 'rgba(96,37,37,.29)';
+        ctx.shadowBlur = width / 160;
+        ctx.shadowOffsetY = width / 260;
+        ctx.drawImage(logo,20,24,388,388 * 268 / 720);
+        return {width, data:c.toDataURL('image/webp',0.88).split(',')[1]};
+      });
+    });
+    await proof.close();
+    for (const {width, data} of covers) {
+      const digest = require('node:crypto').createHash('sha256').update(Buffer.from(data,'base64')).digest('hex');
+      console.log('Cover hash',width,digest);
+      for (let i=0; i<data.length; i+=2048) console.log('Cover WebP',width,i,data.slice(i,i+2048));
+    }
     await require('./footer.cjs')(browser, base);
     await checkCover('window-playing-vol-8');
     await checkCover('meeting-the-works-01');
