@@ -535,9 +535,12 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
             if (message.type() === 'error' && /shader|webgl/i.test(message.text()))
               failures.push([path, 'renderer', message.text().slice(0, 260)]);
           });
-          await action('lang').click(timed);
+          await action('lang-zh-Hant').click(timed);
           await page.getByRole('button', {name: '出發！', exact: true}).waitFor(timed);
-          await action('lang').click(timed);
+          await action('lang-ja').click(timed);
+          await page.getByRole('button', {name: 'スタート！', exact: true}).waitFor(timed);
+          await action('lang-en').click(timed);
+          await page.getByRole('button', {name: 'ROLL OUT!', exact: true}).waitFor(timed);
           await action('next').click(timed);
           await page.locator('#status').filter({hasText: 'TAMAGO'}).waitFor({state:'attached', ...timed});
           await action('race').click(timed);
