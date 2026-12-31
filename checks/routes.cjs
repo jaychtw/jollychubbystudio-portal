@@ -18,7 +18,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
   for (const m of modules) collect('public/'+m.slug);
   // These WebGL games share SwiftShader on CI. Running them together stalls
   // animation-driven controls, especially when testing another 3D release.
-  const isolated = new Set(['/that-cake-is-a-bomb/', '/kakapo-adventure/', '/lost-legion/', '/fluffy-gosling/', '/magnificent-mangalica/', '/music-playing-yellow-truck/', '/the-knocker-up/', '/the-turret/', '/al/', '/the-shootout/', '/skyscraper-launcher/', '/jollychubby-unit-01/', '/cloud-salon/']);
+  const isolated = new Set(['/that-cake-is-a-bomb/', '/kakapo-adventure/', '/lost-legion/', '/fluffy-gosling/', '/magnificent-mangalica/', '/music-playing-yellow-truck/', '/the-knocker-up/', '/the-turret/', '/al/', '/the-shootout/', '/skyscraper-launcher/', '/jollychubby-unit-01/', '/cloud-salon/', '/planet-caldera/']);
   const parallel = [], serial = [];
   for (const path of new Set(paths)) (isolated.has(path) ? serial : parallel).push(path);
   async function visit(queue) {
@@ -28,7 +28,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
       const context = await browser.newContext(path === '/lost-legion/'
         ? {viewport:{width:390,height:844}, hasTouch:true}
         : path === '/the-turret/' ? {viewport:{width:640,height:360}, hasTouch:true}
-        : (path === '/jollychubby-unit-01/' || path === '/cloud-salon/') ? {viewport:{width:640,height:360}, locale:'en-US', reducedMotion:'reduce'}
+        : (path === '/jollychubby-unit-01/' || path === '/cloud-salon/' || path === '/planet-caldera/') ? {viewport:{width:640,height:360}, locale:'en-US', reducedMotion:'reduce'}
         : path === '/skyscraper-launcher/' ? {viewport:{width:640,height:360}, locale:'en-US', reducedMotion:'reduce'}
         : {viewport:{width:900,height:760}});
       const page = await context.newPage();
@@ -36,7 +36,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
         const url = new URL(r.url());
         if (url.origin === base && r.status() >= 400 && url.pathname !== '/favicon.ico') failures.push([path,r.status(),url.pathname]);
       });
-      if (path === '/cloud-salon/') page.on('console', msg => {
+      if (path === '/cloud-salon/' || path === '/planet-caldera/') page.on('console', msg => {
         if (msg.type() === 'error' && /WebGLProgram|shader error|shader compilation/i.test(msg.text()))
           failures.push([path, 'WebGL', msg.text().slice(0,250)]);
       });
@@ -47,6 +47,24 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
         const r = await page.goto(base+path,{waitUntil:'domcontentloaded',timeout:45000});
         if (!r || r.status()!==200) failures.push([path,'entry',r?.status()]);
         await page.waitForTimeout(650);
+        if (path === '/planet-caldera/') {
+          const timed = { timeout: 45000 };
+          const click = id => page.locator('#' + id).click(timed);
+          await click('lang');
+          await page.locator('html[lang="zh-Hant"] #start').waitFor(timed);
+          await click('guide');
+          await page.locator('#heading').filter({ hasText: '戰地手冊' }).waitFor(timed);
+          await click('close');
+          await click('lang');
+          await click('start');
+          await page.locator('#hud:not([hidden])').waitFor(timed);
+          await page.keyboard.down('Space');
+          await page.locator('#p3.cool').waitFor(timed);
+          await page.keyboard.up('Space');
+          await page.keyboard.press('Escape');
+          await click('resume');
+          await page.locator('#hud:not([hidden])').waitFor(timed);
+        }
         if (path === '/cue-the-sky/') {
           const timed = {timeout: 30000};
           const cue = text => page.waitForFunction(
@@ -848,6 +866,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     await checkCover('jollychubby-unit-01');
     await checkCover('cloud-salon');
     await checkCover('cue-the-sky');
+    await checkCover('planet-caldera');
     await Promise.all(Array.from({length:3}, () => visit(parallel)));
     await visit(serial);
   } finally {await browser.close();}

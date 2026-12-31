@@ -829,5 +829,13 @@
     "revision": "f5e520f91b35cd50f9050a9a519acd78dade6d6f",
     "mode": "static",
     "live": "https://jollychubbystudio.com/cue-the-sky/"
+  },
+  {
+    "id": "planet-caldera",
+    "slug": "planet-caldera",
+    "repo": "planet-caldera",
+    "revision": "26d3d40cfeb709973d6b78e6596db2d68eaf6157",
+    "mode": "static",
+    "live": "https://jollychubbystudio.com/planet-caldera/"
   }
 ]
