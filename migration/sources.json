@@ -821,5 +821,13 @@
     "revision": "ce3ce7f60001a7c0dff7128d3c039cd38d28cd9d",
     "mode": "static",
     "live": "https://jollychubbystudio.com/cloud-salon/"
+  },
+  {
+    "id": "cue-the-sky",
+    "slug": "cue-the-sky",
+    "repo": "cue-the-sky",
+    "revision": "f5e520f91b35cd50f9050a9a519acd78dade6d6f",
+    "mode": "static",
+    "live": "https://jollychubbystudio.com/cue-the-sky/"
   }
 ]
