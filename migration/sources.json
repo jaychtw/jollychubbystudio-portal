@@ -802,7 +802,7 @@
     "id": "skyscraper-launcher",
     "slug": "skyscraper-launcher",
     "repo": "skyscraper-launcher",
-    "revision": "c1b5349be9bdeb674c6941e43125bc2cf7539dff",
+    "revision": "8c232159f9c7ba626157fca2268b04cac5cc1486",
     "mode": "static",
     "live": "https://jollychubbystudio.com/skyscraper-launcher/"
   }

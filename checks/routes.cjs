@@ -49,13 +49,21 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
           // The tap hint is positioned by the first rendered frame at a launchable building.
           const hint = page.locator('#coach');
           await hint.waitFor({state:'visible', ...timed});
+          if (await page.title() !== 'Skyscraper Launcher · New Year’s Eve' || !(await button('Daytime').isVisible()))
+            failures.push([path, 'missing default New Year’s Eve island']);
           const point = await hint.evaluate(el => [parseFloat(el.style.left), parseFloat(el.style.top)]);
           await page.mouse.click(...point);
           if ((await status.textContent()) !== 'LAUNCHED 1 / 28. HERO LANDMARKS 0 / 5.')
             failures.push([path, 'first launch']);
           await button('Switch to Traditional Chinese').click(timed);
-          if (await page.title() !== '摩天大樓發射器' || (await status.textContent()) !== '已發射 1 / 28. 地標建築 0 / 5.')
+          if (await page.title() !== '摩天大樓發射器 · 跨年夜' || (await status.textContent()) !== '已發射 1 / 28. 地標建築 0 / 5.')
             failures.push([path, 'language switch lost launch']);
+          await button('白天').click(timed);
+          if (await page.title() !== '摩天大樓發射器' || (await status.textContent()) !== '已發射 0 / 28. 地標建築 0 / 5.')
+            failures.push([path, 'daytime should have its own launch count']);
+          await button('跨年夜').click(timed);
+          if (await page.title() !== '摩天大樓發射器 · 跨年夜' || (await status.textContent()) !== '已發射 1 / 28. 地標建築 0 / 5.')
+            failures.push([path, 'return to midnight lost launch']);
           await button('軌道視角').click(timed);
           await button('回到島嶼').waitFor(timed);
           await button('重建城市').click(timed);
