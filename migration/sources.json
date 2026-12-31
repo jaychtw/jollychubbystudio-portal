@@ -805,5 +805,13 @@
     "revision": "8c232159f9c7ba626157fca2268b04cac5cc1486",
     "mode": "static",
     "live": "https://jollychubbystudio.com/skyscraper-launcher/"
+  },
+  {
+    "id": "jollychubby-unit-01",
+    "slug": "jollychubby-unit-01",
+    "repo": "arctic-avalanche-escape",
+    "revision": "e6be7d78ab5dcac9a00d329d9c32faf6a3312b3e",
+    "mode": "static",
+    "live": "https://jollychubbystudio.com/jollychubby-unit-01/"
   }
 ]
