@@ -47,6 +47,29 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
         const r = await page.goto(base+path,{waitUntil:'domcontentloaded',timeout:45000});
         if (!r || r.status()!==200) failures.push([path,'entry',r?.status()]);
         await page.waitForTimeout(650);
+        if (path === '/cue-the-sky/') {
+          const timed = {timeout: 30000};
+          const cue = text => page.waitForFunction(
+            phrase => document.getElementById('status').textContent.includes(phrase), text, timed);
+          await cue('Ring the bell to begin');
+          await page.locator('#bell').click(timed);
+          await cue('coax down a star');
+          await page.locator('#help').click(timed);
+          await page.locator('#go3').click(timed);
+          await cue('light the harbour');
+          await page.keyboard.press('3');
+          await cue('Pull FLASH');
+          await page.locator('#rope').click(timed);
+          await cue('unlit lantern');
+          await page.setViewportSize({width:390, height:844});
+          await page.locator('#lang').click(timed);
+          await cue('瞄準還沒亮的燈');
+          await page.locator('#help').click(timed);
+          await page.locator('#go4').click(timed);
+          await cue('按鈴，升空');
+          await page.locator('#bell').click(timed);
+          await cue('讓星星升高');
+        }
         if (path === '/cloud-salon/') {
           const timed = {timeout: 45000};
           const click = id => page.locator('#' + id).click(timed);
@@ -824,6 +847,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     await checkCover('skyscraper-launcher');
     await checkCover('jollychubby-unit-01');
     await checkCover('cloud-salon');
+    await checkCover('cue-the-sky');
     await Promise.all(Array.from({length:3}, () => visit(parallel)));
     await visit(serial);
   } finally {await browser.close();}
