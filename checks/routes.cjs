@@ -18,7 +18,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
   for (const m of modules) collect('public/'+m.slug);
   // These WebGL games share SwiftShader on CI. Running them together stalls
   // animation-driven controls, especially when testing another 3D release.
-  const isolated = new Set(['/that-cake-is-a-bomb/', '/kakapo-adventure/', '/lost-legion/', '/fluffy-gosling/', '/magnificent-mangalica/', '/music-playing-yellow-truck/', '/the-knocker-up/', '/the-turret/', '/al/', '/the-shootout/', '/skyscraper-launcher/', '/jollychubby-unit-01/']);
+  const isolated = new Set(['/that-cake-is-a-bomb/', '/kakapo-adventure/', '/lost-legion/', '/fluffy-gosling/', '/magnificent-mangalica/', '/music-playing-yellow-truck/', '/the-knocker-up/', '/the-turret/', '/al/', '/the-shootout/', '/skyscraper-launcher/', '/jollychubby-unit-01/', '/cloud-salon/']);
   const parallel = [], serial = [];
   for (const path of new Set(paths)) (isolated.has(path) ? serial : parallel).push(path);
   async function visit(queue) {
@@ -28,13 +28,17 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
       const context = await browser.newContext(path === '/lost-legion/'
         ? {viewport:{width:390,height:844}, hasTouch:true}
         : path === '/the-turret/' ? {viewport:{width:640,height:360}, hasTouch:true}
-        : path === '/jollychubby-unit-01/' ? {viewport:{width:640,height:360}, locale:'en-US', reducedMotion:'reduce'}
+        : (path === '/jollychubby-unit-01/' || path === '/cloud-salon/') ? {viewport:{width:640,height:360}, locale:'en-US', reducedMotion:'reduce'}
         : path === '/skyscraper-launcher/' ? {viewport:{width:640,height:360}, locale:'en-US', reducedMotion:'reduce'}
         : {viewport:{width:900,height:760}});
       const page = await context.newPage();
       page.on('response', r=>{
         const url = new URL(r.url());
         if (url.origin === base && r.status() >= 400 && url.pathname !== '/favicon.ico') failures.push([path,r.status(),url.pathname]);
+      });
+      if (path === '/cloud-salon/') page.on('console', msg => {
+        if (msg.type() === 'error' && /WebGLProgram|shader error|shader compilation/i.test(msg.text()))
+          failures.push([path, 'WebGL', msg.text().slice(0,250)]);
       });
       page.on('pageerror', e=>failures.push([path,'JavaScript',e.message.slice(0,220)]));
       try {
@@ -43,6 +47,26 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
         const r = await page.goto(base+path,{waitUntil:'domcontentloaded',timeout:45000});
         if (!r || r.status()!==200) failures.push([path,'entry',r?.status()]);
         await page.waitForTimeout(650);
+        if (path === '/cloud-salon/') {
+          const timed = {timeout: 45000};
+          const click = id => page.locator('#' + id).click(timed);
+          await page.locator('#scene[aria-label*="Fluffy Cumulus"]').waitFor(timed);
+          await click('props');
+          await click('shades');
+          await page.locator('#shades[aria-pressed="true"]').waitFor(timed);
+          await click('dye');
+          await click('pink');
+          await page.mouse.click(320, 165);
+          await click('release');
+          await page.locator('#scene[aria-label*="Stocky Anvil"]').waitFor(timed);
+          await click('parade');
+          await click('lang');
+          await page.getByRole('button', {name:'回到沙龍', exact:true}).waitFor(timed);
+          if (await page.locator('#countText').textContent() !== '已造型: 1' || await page.locator('#empty').isVisible())
+            failures.push([path, 'styled cloud missing from parade']);
+          await click('back');
+          await page.locator('#release:enabled').waitFor(timed);
+        }
         if (path === '/jollychubby-unit-01/') {
           const timed = {timeout: 45000};
           const button = name => page.getByRole('button', {name, exact: true});
@@ -799,6 +823,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     await checkCover('the-shootout');
     await checkCover('skyscraper-launcher');
     await checkCover('jollychubby-unit-01');
+    await checkCover('cloud-salon');
     await Promise.all(Array.from({length:3}, () => visit(parallel)));
     await visit(serial);
   } finally {await browser.close();}
