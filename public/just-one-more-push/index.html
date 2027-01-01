@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,height=device-height,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#72d9f8">
+<title>Just One More Push! · 再推一下就好</title>
+<link rel="stylesheet" href="game.css">
+</head>
+<body>
+<main id="app">
+<canvas id="world" aria-label="Animal swing"></canvas>
+<header>
+<div class="row">
+<button id="album" class="pill" data-icon="album"><span id="bookLabel"></span><strong id="count"></strong></button>
+<button id="back" class="circle" data-icon="home" hidden></button>
+<button id="retry" class="circle" data-icon="again" hidden></button>
+</div>
+<div class="row">
+<button id="language" class="pill"></button>
+<button id="help" class="circle" data-icon="help"></button>
+<button id="mute" class="circle" data-icon="sound"></button>
+<button id="settings" class="circle" data-icon="gear"></button>
+<button id="pause" class="circle" data-icon="pause" hidden></button>
+</div>
+</header>
+<section id="home">
+<h1 id="logo"></h1>
+<div id="selector">
+<div id="friends" class="row"></div>
+<div id="bio" class="pill"></div>
+<button id="play" class="primary"><span></span><i data-icon="play"></i></button>
+</div>
+</section>
+<section id="gameplay" hidden>
+<div id="hud" class="pill">
+<div id="energy"><i data-icon="bolt"></i><div id="meter"><div></div></div><b></b></div>
+<strong id="distance"></strong>
+</div>
+<div id="guide"></div>
+<div id="tools" class="row"></div>
+<div id="poses" class="row"></div>
+<div id="tag" role="status"></div>
+</section>
+<section id="result" class="paper" hidden aria-live="polite">
+<div id="ribbon"></div><h2></h2><p></p>
+<div id="scores"></div>
+<div class="row">
+<button id="change" class="circle" data-icon="friends"></button>
+<button id="again" class="primary" data-icon="again"><span></span></button>
+</div>
+</section>
+<div id="storage" hidden></div>
+</main>
+<dialog id="modal" class="paper" aria-labelledby="heading">
+<div class="row"><h2 id="heading"></h2><button class="circle" id="close" data-icon="close" autofocus></button></div>
+<div id="body"></div>
+</dialog>
+<div id="loading">Just One More Push!<br><small>再推一下就好</small></div>
+<script src="vendor/three.min.js"></script>
+<script src="physics.js"></script>
+<script src="riders.js"></script>
+<script src="valley.js"></script>
+<script src="devices.js"></script>
+<script src="art.js"></script>
+<script src="world.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
