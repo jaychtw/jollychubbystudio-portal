@@ -837,5 +837,13 @@
     "revision": "26d3d40cfeb709973d6b78e6596db2d68eaf6157",
     "mode": "static",
     "live": "https://jollychubbystudio.com/planet-caldera/"
+  },
+  {
+    "id": "just-one-more-push",
+    "slug": "just-one-more-push",
+    "repo": "animal-swing-game",
+    "revision": "06e7cf018ef53a8e10c58844f3ecd7d498810274",
+    "mode": "static",
+    "live": "https://jollychubbystudio.com/just-one-more-push/"
   }
 ]
