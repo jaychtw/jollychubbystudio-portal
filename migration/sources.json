@@ -853,5 +853,13 @@
     "revision": "33fdc0a8ecefb304d466a68b02d96c05c50b322b",
     "mode": "static",
     "live": "https://jollychubbystudio.com/monkey-business/"
+  },
+  {
+    "id": "ordnance-test",
+    "slug": "ordnance-test",
+    "repo": "ordnance-test",
+    "revision": "aa67761e43be93713df0955f98e4d2b5bcc55f37",
+    "mode": "static",
+    "live": "https://jollychubbystudio.com/ordnance-test/"
   }
 ]

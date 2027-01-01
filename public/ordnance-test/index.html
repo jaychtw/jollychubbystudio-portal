@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101418">
+<title>Ordnance Test — Conventional Physics Atlas</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="src/atlas.css">
+</head><body>
+<div id="app">
+<header>
+ <div class="brand"><svg class="brandmark" viewBox="0 0 44 44" aria-hidden="true"><path d="M22 2 40 12v20L22 42 4 32V12zM4 12l18 10 18-10M22 22v20M4 22l18 10 18-10M13 7l18 10v10"/></svg><div><b>ORDNANCE TEST</b><small data-label="subtitle">Conventional Physics Atlas</small></div></div>
+ <nav id="modes" aria-label="Atlas"></nav>
+ <div class="row utility"><button id="units" title="Measurement units">SI / IMP</button><button id="lang">繁中</button><button id="scope"></button></div>
+</header>
+<main>
+ <section id="workspace">
+  <div id="stage">
+   <canvas id="view" tabindex="0" aria-label="Interactive 3D model"></canvas>
+   <div id="flash"></div>
+   <div id="overlay"><svg id="measures"></svg><div id="pins"></div><div id="annotation" hidden></div></div>
+   <div id="identity"></div>
+   <div class="row topbuttons"><button id="sound"></button><button id="focus"></button><button id="info"></button></div>
+   <div id="rail"></div>
+   <div id="hint"></div>
+   <div id="notice" role="status" hidden></div>
+  </div>
+  <div id="dock"></div>
+ </section>
+ <aside id="dossier"><div class="bar"><span id="dTitle"></span><button id="closeInfo"></button></div><div id="details"></div></aside>
+</main>
+<footer>
+ <div id="cap"></div>
+ <div id="catalog" role="group" aria-label="Specimens"></div>
+</footer>
+</div>
+<dialog id="gate" aria-labelledby="gateTitle" aria-describedby="gateIntro"></dialog>
+<noscript>JavaScript and WebGL are required. 請開啟 JavaScript 與 WebGL。</noscript>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/GLTFLoader.js"></script>
+<script src="src/parts.js"></script>
+<script src="src/studio.js"></script>
+<script src="src/range.js"></script>
+<script src="src/delivery.js"></script>
+<script src="src/effects.js"></script>
+<script src="src/sound.js"></script>
+<script src="src/atlas.js"></script>
+</body></html>
