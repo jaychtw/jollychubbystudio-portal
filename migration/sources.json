@@ -845,5 +845,13 @@
     "revision": "06e7cf018ef53a8e10c58844f3ecd7d498810274",
     "mode": "static",
     "live": "https://jollychubbystudio.com/just-one-more-push/"
+  },
+  {
+    "id": "monkey-business",
+    "slug": "monkey-business",
+    "repo": "monkey-business",
+    "revision": "33fdc0a8ecefb304d466a68b02d96c05c50b322b",
+    "mode": "static",
+    "live": "https://jollychubbystudio.com/monkey-business/"
   }
 ]

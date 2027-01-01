@@ -18,7 +18,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
   for (const m of modules) collect('public/'+m.slug);
   // These WebGL games share SwiftShader on CI. Running them together stalls
   // animation-driven controls, especially when testing another 3D release.
-  const isolated = new Set(['/that-cake-is-a-bomb/', '/kakapo-adventure/', '/lost-legion/', '/fluffy-gosling/', '/magnificent-mangalica/', '/music-playing-yellow-truck/', '/the-knocker-up/', '/the-turret/', '/al/', '/the-shootout/', '/skyscraper-launcher/', '/jollychubby-unit-01/', '/cloud-salon/', '/planet-caldera/', '/just-one-more-push/']);
+  const isolated = new Set(['/that-cake-is-a-bomb/', '/kakapo-adventure/', '/lost-legion/', '/fluffy-gosling/', '/magnificent-mangalica/', '/music-playing-yellow-truck/', '/the-knocker-up/', '/the-turret/', '/al/', '/the-shootout/', '/skyscraper-launcher/', '/jollychubby-unit-01/', '/cloud-salon/', '/planet-caldera/', '/just-one-more-push/', '/monkey-business/']);
   const parallel = [], serial = [];
   for (const path of new Set(paths)) (isolated.has(path) ? serial : parallel).push(path);
   async function visit(queue) {
@@ -28,7 +28,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
       const context = await browser.newContext(path === '/lost-legion/'
         ? {viewport:{width:390,height:844}, hasTouch:true}
         : path === '/the-turret/' ? {viewport:{width:640,height:360}, hasTouch:true}
-        : (path === '/jollychubby-unit-01/' || path === '/cloud-salon/' || path === '/planet-caldera/' || path === '/just-one-more-push/') ? {viewport:{width:640,height:360}, locale:'en-US', reducedMotion:'reduce'}
+        : (path === '/jollychubby-unit-01/' || path === '/cloud-salon/' || path === '/planet-caldera/' || path === '/just-one-more-push/' || path === '/monkey-business/') ? {viewport:{width:640,height:360}, locale:'en-US', reducedMotion:'reduce'}
         : path === '/skyscraper-launcher/' ? {viewport:{width:640,height:360}, locale:'en-US', reducedMotion:'reduce'}
         : {viewport:{width:900,height:760}});
       const page = await context.newPage();
@@ -36,7 +36,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
         const url = new URL(r.url());
         if (url.origin === base && r.status() >= 400 && url.pathname !== '/favicon.ico') failures.push([path,r.status(),url.pathname]);
       });
-      if (path === '/cloud-salon/' || path === '/planet-caldera/' || path === '/just-one-more-push/') page.on('console', msg => {
+      if (path === '/cloud-salon/' || path === '/planet-caldera/' || path === '/just-one-more-push/' || path === '/monkey-business/') page.on('console', msg => {
         if (msg.type() === 'error' && /WebGLProgram|shader error|shader compilation/i.test(msg.text()))
           failures.push([path, 'WebGL', msg.text().slice(0,250)]);
       });
@@ -47,6 +47,20 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
         const r = await page.goto(base+path,{waitUntil:'domcontentloaded',timeout:45000});
         if (!r || r.status()!==200) failures.push([path,'entry',r?.status()]);
         await page.waitForTimeout(650);
+        if (path === '/monkey-business/') {
+          const timed = {timeout: 60000};
+          // The loader hides only after the first frame. The first hiker waits for input.
+          await page.locator('#boot').waitFor({...timed, state: 'hidden'});
+          await page.locator('#yoink').waitFor(timed);
+          await page.keyboard.press('x');
+          await page.locator('#count').filter({hasText: 'LOOT: 1'}).waitFor(timed);
+          await page.keyboard.press('b');
+          await page.locator('body.hoard #stash').waitFor(timed);
+          await page.locator('#lang').click(timed);
+          await page.locator('html[lang="zh-Hant-TW"] #count').filter({hasText: '戰利品：1'}).waitFor(timed);
+          await page.locator('#stash').click(timed);
+          await page.locator('body:not(.hoard) #front').waitFor(timed);
+        }
         if (path === '/just-one-more-push/') {
           const timed = {timeout: 45000};
           const click = id => page.locator('#' + id).click(timed);
@@ -885,6 +899,7 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
     await checkCover('cue-the-sky');
     await checkCover('planet-caldera');
     await checkCover('just-one-more-push');
+    await checkCover('monkey-business');
     await Promise.all(Array.from({length:3}, () => visit(parallel)));
     await visit(serial);
   } finally {await browser.close();}
