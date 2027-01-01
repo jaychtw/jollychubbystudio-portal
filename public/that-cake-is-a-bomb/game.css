@@ -14,6 +14,7 @@ i,svg{display:inline-flex;align-items:center;justify-content:center;flex-shrink:
 #game:before{content:"";background:url("assets/kitchen.png") center / max(100%,177.7dvh) 100% no-repeat;filter:blur(.20rem) saturate(.86);transform:scale(1.014)}
 #game:after{content:"";pointer-events:none;background:radial-gradient(ellipse at 54% 52%,transparent 40%,#44190245 100%),linear-gradient(0deg,#42160348,transparent 17%);z-index:0}
 #scene{touch-action:none;cursor:grab;z-index:1}#scene:active{cursor:grabbing}
+#blast{position:absolute;z-index:1;pointer-events:none}
 #hud{pointer-events:none;z-index:2;inset:max(env(safe-area-inset-top),0px) max(env(safe-area-inset-right),0px) max(env(safe-area-inset-bottom),0px) max(env(safe-area-inset-left),0px);width:auto;height:auto}
 #hud button{pointer-events:auto}
 #loading{display:flex;z-index:5;align-items:center;justify-content:center;flex-direction:column;gap:20px;background:#fff1d7;font-size:20px;text-align:center;padding:24px}

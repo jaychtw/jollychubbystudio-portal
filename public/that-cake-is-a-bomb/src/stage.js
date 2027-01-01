@@ -11,6 +11,8 @@ function Bakery(canvas,select,turn) {
   const wrap=x=>Math.atan2(Math.sin(x),Math.cos(x));
   const angle=.325,distance=17.5,center=1.55;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const blast=cakeBlast(document.querySelector('#blast'));
+  const impactPoint=vec(),impactEdge=vec();
   canvas.addEventListener('webglcontextrestored',()=>{dirty=true});
   let width,height,spacing,shiftY,xHome,model,hog,board,game,sl,rot=0,goal=0,drag=null;
   let bite=null,scan=null,animTime=0,last=0,dirty=true,marks=[],faces=[],highlight;
@@ -177,7 +179,7 @@ function Bakery(canvas,select,turn) {
     hog=makeHog(T,id);scene.add(hog.group);
   }
   function load(g){
-    game=g;board=game.board;drag=bite=scan=null;
+    game=g;board=game.board;drag=bite=scan=null;blast.hide();
     if(model)free(model.group);
     model=makeCake(T,board.level,board.n,board.toppings);scene.add(model.group);
     faces=[];
@@ -190,6 +192,15 @@ function Bakery(canvas,select,turn) {
   function dive(t,i,bomb,done,fast=false){
     drag=null;choose(t,i);
     bite={t,i,bomb,done,start:null,duration:reduced.matches?.21:fast?.63:1.36,hit:false};
+  }
+  function drawImpact(y,z,phase){
+    // Measure a world unit at the cut face, including the mobile camera offset.
+    impactPoint.set(0,y,z).project(camera);
+    impactEdge.set(1,y,z).project(camera);
+    const unit=(impactEdge.x-impactPoint.x)*width/2;
+    const r=Math.min(1.36*unit,.212*height,.186*width);
+    blast.draw((1+impactPoint.x)*width/2,(1-impactPoint.y)*height/2,
+      reduced.matches?r*.72:r,reduced.matches?.21:phase);
   }
   function xray(t,i,done){
     drag=null;choose(t,i);flagUpdate();
@@ -243,9 +254,14 @@ function Bakery(canvas,select,turn) {
       if(u>=.435&&!b.hit){
         b.hit=true;
         if(!b.bomb)model.slices[b.t][b.i].visible=false;
-        else{marks.push({t:b.t,i:b.i,g:marker(true)})}
+        else{
+          b.hitAt=animTime;
+          b.sign=marker(true);b.sign.visible=false;
+          marks.push({t:b.t,i:b.i,g:b.sign});
+        }
         b.onImpact?.();
       }
+      let complete=u>=1;
       if(b.hit){
         const v=clamp((u-.435)/.565);
         if(!reduced.matches)bits.forEach((item,j)=>{
@@ -254,9 +270,23 @@ function Bakery(canvas,select,turn) {
           item.position.set(Math.cos(phi)*rad,target+v*(2.96+(j%4)*.7)-v*v*5,depth+.12+Math.sin(phi)*rad);
           item.scale.setScalar((b.bomb?2.7:1.42)*(1-v));item.rotation.set(v*9+j,v*7,j);
         });
-        if(b.bomb)surprise=1;else chew=1-ease((u-.9)/.1);
+        if(b.bomb){
+          surprise=1;
+          // Give Feast the same impact time as a manual bite. A slow frame
+          // that crosses the hit threshold still draws the entire reaction.
+          const phase=clamp((animTime-b.hitAt)/(reduced.matches?.38:.94));
+          b.sign.visible=phase>=.46;
+          if(!reduced.matches){
+            const recoil=ease(phase/.18)*(1-ease((phase-.18)/.52));
+            x+=.27*recoil;pitch-=.29*recoil;
+          }
+          if(phase<1){complete=false;drawImpact(target,depth,phase)}
+          else blast.hide();
+        }else chew=1-ease((u-.9)/.1);
       }
-      if(u>=1){bite=null;dirty=true;b.done()}
+      if(complete){
+        bite=null;dirty=true;b.done();
+      }
     }
     if(scan&&scanU>=1){const f=scan.done;scan=null;dirty=true;f()}
     if(game.status==='lost')surprise=1;
