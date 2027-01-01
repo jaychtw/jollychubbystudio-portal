@@ -1,0 +1,707 @@
+[
+  {
+    "id": "m67",
+    "index": 1,
+    "name": "M67",
+    "short": "M67",
+    "category": [
+      "Fragmentation grenade",
+      "破片手榴彈"
+    ],
+    "era": "1968",
+    "massKg": 0.4,
+    "fillerKg": 0.18,
+    "ratioPct": 45,
+    "lengthM": 0.09,
+    "diameterM": 0.064,
+    "fillerType": "Composition B",
+    "blastStyle": "frag",
+    "detonationMode": [
+      "Surface burst",
+      "地表爆炸"
+    ],
+    "note": [
+      "The short body makes a useful scale reference. The steel shell accounts for much of the mass around a compact central volume.",
+      "近球形的鋼殼包覆小型的中央填充區。在比例檢視中，可以看出它與大型航空炸彈的尺寸差距。"
+    ],
+    "unverified": false,
+    "modelAssetPath": "assets/models/1.glb",
+    "tier": "I",
+    "tntTon": null,
+    "callouts": [
+      {
+        "num": 1,
+        "title": [
+          "Spherical steel shell",
+          "球形鋼殼"
+        ],
+        "body": [
+          "The continuous exterior curves around the centre.",
+          "弧形外殼包覆中央區域。"
+        ]
+      },
+      {
+        "num": 2,
+        "title": [
+          "External lever and ring",
+          "外部壓桿與拉環"
+        ],
+        "body": [
+          "Only the outside silhouette is represented.",
+          "模型僅呈現外觀輪廓。"
+        ]
+      },
+      {
+        "num": 3,
+        "title": [
+          "Payload volume",
+          "填充區"
+        ],
+        "body": [
+          "The amber shape represents the enclosed volume schematically.",
+          "琥珀色區塊為填充空間示意。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "m18",
+    "index": 2,
+    "name": "M18A1",
+    "short": "M18A1",
+    "category": [
+      "Claymore · directional fragmentation",
+      "闊刀式定向破片地雷"
+    ],
+    "era": "1960",
+    "massKg": 1.6,
+    "fillerKg": 0.68,
+    "ratioPct": 42.5,
+    "lengthM": 0.216,
+    "diameterM": 0.038,
+    "fillerType": "C-4",
+    "blastStyle": "fan",
+    "detonationMode": [
+      "Directional burst",
+      "定向擴散"
+    ],
+    "note": [
+      "The shallow convex face gives this specimen a very different profile. Watch the witness wall on the right during playback.",
+      "淺弧形的正面使外觀有別於其他展品。播放時可留意右側的測試牆。"
+    ],
+    "unverified": false,
+    "modelAssetPath": "assets/models/2.glb",
+    "tier": "I",
+    "tntTon": null,
+    "callouts": [
+      {
+        "num": 1,
+        "title": [
+          "Curved housing",
+          "弧形外殼"
+        ],
+        "body": [
+          "A shallow rectangular shell replaces the usual cylinder.",
+          "淺弧矩形外殼有別於常見的圓筒造型。"
+        ]
+      },
+      {
+        "num": 2,
+        "title": [
+          "Front layer",
+          "前層"
+        ],
+        "body": [
+          "A simplified surface marks the fragmentation layer.",
+          "以簡化表面標示破片層。"
+        ]
+      },
+      {
+        "num": 3,
+        "title": [
+          "Rear block and legs",
+          "後部與支架"
+        ],
+        "body": [
+          "The folding supports sit beneath the curved body.",
+          "折疊支架位於弧形外殼下方。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "m795",
+    "index": 3,
+    "name": "M795",
+    "short": "M795",
+    "category": [
+      "155 mm artillery projectile",
+      "155 公釐砲彈"
+    ],
+    "era": "1998",
+    "massKg": 46.7,
+    "fillerKg": 10.8,
+    "ratioPct": 23.1,
+    "lengthM": 0.84,
+    "diameterM": 0.155,
+    "fillerType": "TNT / IMX-101",
+    "blastStyle": "impact",
+    "detonationMode": [
+      "Impact",
+      "觸地爆炸"
+    ],
+    "note": [
+      "The thick forged body carries most of the mass. Find the contrasting copper band near the base and compare the section with the Mark 82.",
+      "鍛造厚殼佔了大部分重量。找出靠近底部的銅色環帶，並與 Mark 82 的剖面比較。"
+    ],
+    "unverified": false,
+    "modelAssetPath": "assets/models/3.glb",
+    "tier": "I",
+    "tntTon": null,
+    "callouts": [
+      {
+        "num": 1,
+        "title": [
+          "Forged ogive",
+          "鍛造弧形彈頭"
+        ],
+        "body": [
+          "The steel profile tapers smoothly towards the tip.",
+          "鋼製輪廓向前端逐漸收窄。"
+        ]
+      },
+      {
+        "num": 2,
+        "title": [
+          "Copper band",
+          "銅質環帶"
+        ],
+        "body": [
+          "A warm metallic finish contrasts with the painted body.",
+          "暖色金屬與塗裝外殼形成對比。"
+        ]
+      },
+      {
+        "num": 3,
+        "title": [
+          "Base and core",
+          "底座與核心"
+        ],
+        "body": [
+          "The heavy case leaves a small central volume.",
+          "厚重外殼只留下較小的中央空間。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mk82",
+    "index": 4,
+    "name": "Mark 82",
+    "short": "Mk 82",
+    "category": [
+      "500 lb general-purpose bomb",
+      "500 磅通用航空炸彈"
+    ],
+    "era": "1950s",
+    "massKg": 241,
+    "fillerKg": 89,
+    "ratioPct": 36.9,
+    "lengthM": 2.21,
+    "diameterM": 0.273,
+    "fillerType": "Tritonal / H-6",
+    "blastStyle": "impact",
+    "detonationMode": [
+      "Surface impact",
+      "地表撞擊"
+    ],
+    "note": [
+      "The tapered nose and four fins form the familiar low-drag profile of the Mk 80 series. Compare its section with the larger Mark 84.",
+      "漸縮的彈頭與四片尾翼構成 Mk 80 系列典型的低阻力輪廓。可與較大的 Mark 84 比較剖面。"
+    ],
+    "unverified": false,
+    "modelAssetPath": "assets/models/4.glb",
+    "tier": "II",
+    "tntTon": null,
+    "callouts": [
+      {
+        "num": 1,
+        "title": [
+          "Tapered nose",
+          "漸縮彈頭"
+        ],
+        "body": [
+          "A continuous curve leads into the widest part of the casing.",
+          "弧線平順銜接外殼最寬處。"
+        ]
+      },
+      {
+        "num": 2,
+        "title": [
+          "Suspension lugs",
+          "吊耳"
+        ],
+        "body": [
+          "Two raised fittings interrupt the upper contour.",
+          "上緣可見兩個突出的吊耳。"
+        ]
+      },
+      {
+        "num": 3,
+        "title": [
+          "Four-fin tail",
+          "四片式尾翼"
+        ],
+        "body": [
+          "Switch to the tail view to see the cruciform symmetry.",
+          "切到尾部視角觀察十字形對稱結構。"
+        ]
+      },
+      {
+        "num": 4,
+        "title": [
+          "Payload volume",
+          "填充區"
+        ],
+        "body": [
+          "Amber marks the abstract centre of the section.",
+          "剖面的琥珀色為中央填充示意。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mk84",
+    "index": 5,
+    "name": "Mark 84",
+    "short": "Mk 84",
+    "category": [
+      "2,000 lb general-purpose bomb",
+      "2,000 磅通用航空炸彈"
+    ],
+    "era": "1950s",
+    "massKg": 925,
+    "fillerKg": 429,
+    "ratioPct": 46.4,
+    "lengthM": 3.84,
+    "diameterM": 0.458,
+    "fillerType": "Tritonal / H-6",
+    "blastStyle": "impact",
+    "detonationMode": [
+      "Surface impact",
+      "地表撞擊"
+    ],
+    "note": [
+      "The broad body belongs to the same family as the Mark 82. Its length increases by less than a factor of two, while its mass nearly quadruples.",
+      "與 Mark 82 同系列，外殼更寬。長度增加不到一倍，總質量卻接近四倍。"
+    ],
+    "unverified": false,
+    "modelAssetPath": "assets/models/5.glb",
+    "tier": "II",
+    "tntTon": null,
+    "callouts": [
+      {
+        "num": 1,
+        "title": [
+          "Mk 80 body",
+          "Mk 80 彈體"
+        ],
+        "body": [
+          "The larger casing retains the shape of its smaller relative.",
+          "較大的外殼延續同系列的基本外形。"
+        ]
+      },
+      {
+        "num": 2,
+        "title": [
+          "Longitudinal strakes",
+          "縱向邊條"
+        ],
+        "body": [
+          "Slim elements follow the length of the body.",
+          "細長邊條沿著彈體延伸。"
+        ]
+      },
+      {
+        "num": 3,
+        "title": [
+          "Tail unit",
+          "尾翼組"
+        ],
+        "body": [
+          "The fins form a cross when seen from behind.",
+          "從後方可看到十字形排列。"
+        ]
+      },
+      {
+        "num": 4,
+        "title": [
+          "Payload volume",
+          "填充區"
+        ],
+        "body": [
+          "The proportion by mass exceeds that of the Mark 82.",
+          "填充質量占比高於 Mark 82。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mop",
+    "index": 6,
+    "name": "GBU-57A/B",
+    "short": "MOP",
+    "category": [
+      "MOP · deep earth penetrator",
+      "MOP 大型鑽地彈"
+    ],
+    "era": "2011",
+    "massKg": 12304,
+    "fillerKg": 2423,
+    "ratioPct": 19.7,
+    "lengthM": 6.2,
+    "diameterM": 0.8,
+    "fillerType": "AFX-757 / PBXN-114",
+    "blastStyle": "deep",
+    "detonationMode": [
+      "Delayed subsurface event",
+      "地下延遲爆炸"
+    ],
+    "note": [
+      "About four fifths of its mass is structural. On the range, a small impact puff precedes a much larger column of displaced earth.",
+      "結構約佔質量的五分之四。試驗場中，地表先揚起少量塵土，隨後才出現大股土柱。"
+    ],
+    "unverified": false,
+    "modelAssetPath": "assets/models/6.glb",
+    "tier": "II",
+    "tntTon": null,
+    "callouts": [
+      {
+        "num": 1,
+        "title": [
+          "Forged nose",
+          "鍛造彈頭"
+        ],
+        "body": [
+          "The long nose has a substantial metal profile.",
+          "長彈頭呈現厚實的金屬輪廓。"
+        ]
+      },
+      {
+        "num": 2,
+        "title": [
+          "Structural casing",
+          "承力外殼"
+        ],
+        "body": [
+          "The broad cut edge illustrates the mass of the case.",
+          "寬大的切面表現外殼的厚重感。"
+        ]
+      },
+      {
+        "num": 3,
+        "title": [
+          "Grid fins",
+          "格柵尾翼"
+        ],
+        "body": [
+          "Open cells break up the outline of each fin.",
+          "鏤空格柵形成獨特的尾翼輪廓。"
+        ]
+      },
+      {
+        "num": 4,
+        "title": [
+          "Compact core",
+          "緊密核心"
+        ],
+        "body": [
+          "This specimen has the lowest payload mass fraction in the atlas.",
+          "本展品的填充質量占比為全系列最低。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "grand",
+    "index": 7,
+    "name": "Grand Slam",
+    "short": "Grand Slam",
+    "category": [
+      "Seismic bomb · WWII",
+      "二戰地震炸彈"
+    ],
+    "era": "1945",
+    "massKg": 10000,
+    "fillerKg": 4300,
+    "ratioPct": 43,
+    "lengthM": 8.08,
+    "diameterM": 1.17,
+    "fillerType": "Torpex D1",
+    "blastStyle": "deep",
+    "detonationMode": [
+      "Subsurface displacement",
+      "地下震動"
+    ],
+    "note": [
+      "The extended tail balances a massive rounded forebody. The range sequence emphasizes the ground rising and collapsing after impact.",
+      "長尾段與厚重圓潤的前段形成對比。試驗場演示著重於撞擊後地面的隆起與塌陷。"
+    ],
+    "unverified": false,
+    "modelAssetPath": "assets/models/7.glb",
+    "tier": "III",
+    "tntTon": 6.6,
+    "callouts": [
+      {
+        "num": 1,
+        "title": [
+          "Streamlined nose",
+          "流線型彈頭"
+        ],
+        "body": [
+          "A rounded point blends into a long steel body.",
+          "圓潤尖端過渡至長形鋼製彈體。"
+        ]
+      },
+      {
+        "num": 2,
+        "title": [
+          "Tail cone",
+          "尾錐"
+        ],
+        "body": [
+          "The extended cone carries angled stabilizing fins.",
+          "長尾錐帶有傾斜的穩定翼。"
+        ]
+      },
+      {
+        "num": 3,
+        "title": [
+          "Central volume",
+          "中央填充區"
+        ],
+        "body": [
+          "Amber separates the interior diagram from the metal shell.",
+          "琥珀色標示內部示意區，與金屬外殼區隔。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "blu82",
+    "index": 8,
+    "name": "BLU-82",
+    "short": "BLU-82",
+    "category": [
+      "Daisy Cutter · low airburst",
+      "雛菊切割者・低空空爆"
+    ],
+    "era": "1970",
+    "massKg": 6800,
+    "fillerKg": 5700,
+    "ratioPct": 83.8,
+    "lengthM": 3.6,
+    "diameterM": 1.4,
+    "fillerType": "GSX",
+    "blastStyle": "air",
+    "detonationMode": [
+      "Parachute descent · airburst",
+      "降落傘減速・空爆"
+    ],
+    "note": [
+      "A blunt drum and slim forward probe give the BLU-82 its distinctive shape. Its descent under a canopy contrasts with the free-falling Mark series.",
+      "短粗的圓筒與前端細長突桿是 BLU-82 的特徵。降落傘緩降與 Mark 系列的自由落下形成對比。"
+    ],
+    "unverified": false,
+    "modelAssetPath": "assets/models/8.glb",
+    "tier": "III",
+    "tntTon": null,
+    "callouts": [
+      {
+        "num": 1,
+        "title": [
+          "Forward probe",
+          "前端突桿"
+        ],
+        "body": [
+          "A long slender projection extends beyond the drum.",
+          "細長的突桿延伸至圓筒前方。"
+        ]
+      },
+      {
+        "num": 2,
+        "title": [
+          "Drum casing",
+          "筒形外殼"
+        ],
+        "body": [
+          "The cylindrical body has nearly parallel sides.",
+          "筒形彈體兩側近乎平行。"
+        ]
+      },
+      {
+        "num": 3,
+        "title": [
+          "Rear canister",
+          "尾部容器"
+        ],
+        "body": [
+          "The external canister sits at the rear of the casing.",
+          "外部容器位於彈體尾端。"
+        ]
+      },
+      {
+        "num": 4,
+        "title": [
+          "Main volume",
+          "主要填充區"
+        ],
+        "body": [
+          "A large block occupies most of the drum in this diagram.",
+          "示意區佔了筒身的大部分空間。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "moab",
+    "index": 9,
+    "name": "GBU-43/B",
+    "short": "MOAB",
+    "category": [
+      "MOAB · large airburst bomb",
+      "MOAB 大型空爆彈"
+    ],
+    "era": "2003",
+    "massKg": 9850,
+    "fillerKg": 8500,
+    "ratioPct": 86.3,
+    "lengthM": 9.2,
+    "diameterM": 1.03,
+    "fillerType": "H-6",
+    "blastStyle": "air",
+    "detonationMode": [
+      "Elevated airburst",
+      "空中爆炸"
+    ],
+    "note": [
+      "The longest specimen in the collection also has the highest listed payload fraction. The lattice fins are particularly clear from the tail.",
+      "本系列最長的展品，同時有最高的填充質量占比。從尾部可以清楚看見格柵翼。"
+    ],
+    "unverified": false,
+    "modelAssetPath": "assets/models/9.glb",
+    "tier": "III",
+    "tntTon": 11,
+    "callouts": [
+      {
+        "num": 1,
+        "title": [
+          "Aluminium casing",
+          "鋁質外殼"
+        ],
+        "body": [
+          "The diagram shows a light skin around the central volume.",
+          "剖面呈現中央空間外圍的輕薄蒙皮。"
+        ]
+      },
+      {
+        "num": 2,
+        "title": [
+          "Stub wings",
+          "短翼"
+        ],
+        "body": [
+          "The mid-body surfaces extend to either side.",
+          "彈體中段兩側延伸出短翼。"
+        ]
+      },
+      {
+        "num": 3,
+        "title": [
+          "Lattice fins",
+          "格柵尾翼"
+        ],
+        "body": [
+          "The grid pattern is clearest from behind.",
+          "從後方可清楚看見格柵結構。"
+        ]
+      },
+      {
+        "num": 4,
+        "title": [
+          "Long payload volume",
+          "長形填充區"
+        ],
+        "body": [
+          "The diagram spans much of the body length.",
+          "示意區沿筒身延伸，佔據大半長度。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foab",
+    "index": 10,
+    "name": "ATBIP",
+    "short": "FOAB",
+    "category": [
+      "FOAB · thermobaric concept",
+      "FOAB 溫壓彈概念模型"
+    ],
+    "era": "2007",
+    "massKg": 7100,
+    "fillerKg": 6000,
+    "ratioPct": 84.5,
+    "lengthM": 7.1,
+    "diameterM": 1,
+    "fillerType": "—",
+    "blastStyle": "thermal",
+    "detonationMode": [
+      "Two-stage airburst",
+      "兩階段空爆"
+    ],
+    "note": [
+      "The reported yield, dimensions and exterior remain unverified. This interpretation uses two distinct visual phases to illustrate the reported event.",
+      "公開宣稱的當量、尺寸與外形都未經證實。本示意模型以兩個不同的視覺階段呈現相關描述。"
+    ],
+    "unverified": true,
+    "modelAssetPath": "assets/models/10.glb",
+    "tier": "III",
+    "tntTon": 44,
+    "callouts": [
+      {
+        "num": 1,
+        "title": [
+          "Concept shell",
+          "概念外殼"
+        ],
+        "body": [
+          "The exterior is an interpretation of limited public imagery.",
+          "外觀依有限的公開影像想像重建。"
+        ]
+      },
+      {
+        "num": 2,
+        "title": [
+          "Ring tail",
+          "環形尾翼"
+        ],
+        "body": [
+          "A ring surrounds the illustrated rear assembly.",
+          "示意尾翼外圍由圓環包覆。"
+        ]
+      },
+      {
+        "num": 3,
+        "title": [
+          "Abstract volume",
+          "抽象填充區"
+        ],
+        "body": [
+          "Neither the internal shape nor the claimed yield is verified.",
+          "內部形狀與宣稱的當量皆未經證實。"
+        ]
+      }
+    ]
+  }
+]
