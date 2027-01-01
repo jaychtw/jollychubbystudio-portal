@@ -126,16 +126,27 @@ const modules = JSON.parse(fs.readFileSync('migration/sources.json')).slice(1);
           await click('props');
           await click('shades');
           await page.locator('#shades[aria-pressed="true"]').waitFor(timed);
+          await click('frames');
+          await click('beret');
+          await page.locator('#frames[aria-pressed="true"]').waitFor(timed);
+          await page.locator('#beret[aria-pressed="true"]').waitFor(timed);
+          if (await page.locator('#shades').getAttribute('aria-pressed') !== 'false')
+            failures.push([path, 'overlapping eyewear']);
           await click('dye');
           await click('pink');
           await page.mouse.click(320, 165);
+          const name = page.locator('#cloudName');
+          await name.fill('小雲朵 1', timed);
+          await name.press('Enter', timed);
           await click('release');
           await page.locator('#scene[aria-label*="Stocky Anvil"]').waitFor(timed);
+          if (await name.inputValue() !== '') failures.push([path, 'cloud name carried over']);
           await click('parade');
           await click('lang');
           await page.getByRole('button', {name:'回到沙龍', exact:true}).waitFor(timed);
           if (await page.locator('#countText').textContent() !== '已造型: 1' || await page.locator('#empty').isVisible())
             failures.push([path, 'styled cloud missing from parade']);
+          await page.locator('#skyNames').getByText('小雲朵 1', {exact:true}).waitFor(timed);
           await click('back');
           await page.locator('#release:enabled').waitFor(timed);
         }

@@ -21,7 +21,7 @@ button:focus-visible{outline:3px solid #28647c;outline-offset:4px}
 button:disabled{pointer-events:none}
 button,h1,h2,p{margin:0;padding:0}
 [hidden]{display:none!important}
-#counter,#topbar,#queue,#parade,#reset,#back,#release,#brand,#hint,#dock,#empty{position:absolute}
+#counter,#topbar,#queue,#parade,#reset,#back,#sendOff,#brand,#hint,#dock,#empty{position:absolute}
 #counter,#topbar{top:var(--top)}
 #counter,#queue,#reset{left:var(--left)}
 #topbar,#parade,#back{right:var(--right)}
@@ -40,8 +40,15 @@ button,h1,h2,p{margin:0;padding:0}
 #brand svg{display:block}
 #release,#parade{background:linear-gradient(#fffdee,#fff3c8 30%,#ffdfa0 88%,#f7c67d);border-color:#fff0b8;color:#77421d;box-shadow:inset 0 3px 3px #fffeeb,inset 0 -2px 4px #e2a24d82,0 0 0 1.45px #d2a054,0 2px 0 1px #a66e3c96,0 0 12px 3px #fff6c3,0 4px 9px #502e3033}
 #release:after,#parade:after{border-color:#dba747c9;box-shadow:0 0 0 1px #fff7d1b8}
-#release{top:49%;left:calc(50% + 148 * var(--u));transform:translateY(-50%);padding-left:calc(var(--h)*.36)}
-#release:disabled{opacity:0}
+#sendOff{top:49%;left:calc(50% + 148 * var(--u));transform:translateY(-50%);min-width:clamp(128px,166 * var(--u),244px)}
+#release{padding-left:calc(var(--h)*.36);width:100%}
+#nameTag{position:absolute;bottom:calc(100% + .25 * var(--h));width:100%;pointer-events:auto;cursor:text;padding:0 calc(.30 * var(--h));gap:calc(.11 * var(--h))}
+#nameTag svg{width:calc(.45 * var(--h));color:#976030}
+#nameTag:focus-within{outline:3px solid #28647c;outline-offset:3px}
+#cloudName{border:0;outline:0;padding:0;min-width:0;width:100%;height:80%;background:transparent;color:inherit;font:inherit;font-weight:800;font-size:clamp(16px,18 * var(--u),25px);user-select:text;-webkit-user-select:text;touch-action:manipulation}
+#cloudName::placeholder{opacity:1;color:#8a6650}
+#release:disabled,#nameTag.leaving{opacity:0;pointer-events:none}
+.skyName{position:absolute;left:0;top:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.45;padding:.04em .72em;border:1px solid #f4d49c;border-radius:2em;background:linear-gradient(#fffef6f7,#fff1dff2);box-shadow:inset 0 0 0 2px #fffdf1a8,0 2px 5px #45527240;color:#603e30;text-align:center}
 #parade:before{content:"";width:1em;height:1em;position:absolute;top:-.37em;right:.2em;clip-path:polygon(0 50%,38% 38%,50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%);background:white;animation:gleam 2.7s infinite}
 #hint{left:50%;top:71.4%;width:calc(356 * var(--u));transform:translateX(-50%);transition:opacity .35s;filter:drop-shadow(0 2px 2px #5d321ea6);opacity:.95}
 #hint svg{display:block;width:100%}
@@ -54,7 +61,8 @@ button,h1,h2,p{margin:0;padding:0}
 #palette button{width:calc(.43 * var(--bw));height:calc(.43 * var(--bw));background:radial-gradient(ellipse 70% 68% at 37% 20%,#fffc,transparent 70%),var(--color);border-radius:50%;box-shadow:inset 0 -3px 4px #77545239,inset 0 1px 2px #5b3b283a,0 1px 1px white}
 #palette button[aria-pressed=true]{outline:2px solid #9c5e2b;outline-offset:2px}
 #palette button[aria-pressed=true]:after{position:absolute;content:"";top:26%;left:36%;width:19%;height:34%;border:solid #694129;border-width:0 .17em .17em 0;transform:rotate(45deg);filter:drop-shadow(0 1px 1px white)}
-#propList button{background:#f0d9bb80;width:calc(var(--bw)*.72);height:calc(var(--bw)*.55);border-radius:calc(.13 * var(--bw));padding:3px}
+#propList{gap:min(1vw,calc(var(--bw)*.08));padding:min(1.1vw,calc(var(--bw)*.094))}
+#propList button{background:#f0d9bb80;width:min(10.95vw,max(38px,calc(var(--bw)*.68)));height:max(35px,calc(var(--bw)*.55));border-radius:calc(.13 * var(--bw));padding:3px}
 #propList button[aria-pressed=true]{background:#ffe49f;box-shadow:inset 0 0 0 2px #cc8b31,0 0 3px #efb750}
 #cursor{position:fixed;top:0;left:0;z-index:5;width:clamp(84px,148 * var(--u),230px);aspect-ratio:1.25;filter:drop-shadow(1px 4px 2px #50382644);transform-origin:0 0;will-change:transform}
 #cursor svg{display:block;overflow:visible}
@@ -91,13 +99,20 @@ button:not(:disabled):active{scale:.966}
   #dock{--bw:min(19.6vw,11vh);bottom:calc(var(--bottom) + clamp(57px,8vh,84px))}
   .tool{font-size:clamp(12px,calc(var(--bw)*.17),19px)}
   .pill{--h:clamp(39px,5.7vh,56px);font-size:clamp(14px,3.65vw,21px)}
-  #release{left:auto;right:var(--right);top:56%;--h:clamp(39px,5.5vh,52px)}
+  #sendOff{display:contents}
+  #release,#nameTag{position:absolute;top:56%;bottom:auto;transform:translateY(-50%);--h:clamp(39px,5.5vh,52px)}
+  #release{width:auto;right:var(--right)}
+  #nameTag{left:var(--left);width:min(37vw,188px);padding:0 calc(.29 * var(--h))}
   #hint{top:62%;width:min(70vw,40vh)}
   #release,#parade{padding:0 .88em}
   #queue,#parade,#reset,#back{bottom:var(--bottom)}
   #counter{padding-right:1em}
   #lang{gap:.2em}#topbar{gap:6px}
   #empty{width:85%}
+}
+@media(max-aspect-ratio:3/5) and (min-height:804px){
+  #propList{display:grid;grid-template-columns:repeat(4,auto);gap:calc(.08 * var(--bw));padding:calc(.09 * var(--bw))}
+  #propList button{width:calc(.84 * var(--bw));height:min(5.8vh,calc(.65 * var(--bw)))}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
 </style>
@@ -114,7 +129,13 @@ button:not(:disabled):active{scale:.966}
   </div>
   <section class="stage" id="salonUI">
     <h1 id="brand"></h1>
-    <button class="pill" id="release"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.25"><path d="M4 17V23H24V17M14 17V4M8 10L14 4L20 10"/></svg><span data-msg="release"></span></button>
+    <div id="sendOff">
+      <label class="pill" id="nameTag" for="cloudName">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21l1.4-5.4L17 3a2.8 2.8 0 0 1 4 4L8.4 19.6z" fill="#ffdf8a"/><path d="M14.5 5.5l4 4M4.4 15.6l4 4M13 21h8"/></svg>
+        <input type="text" id="cloudName" autocomplete="off" spellcheck="false" enterkeyhint="done" dir="auto" data-a11y="name">
+      </label>
+      <button class="pill" id="release"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.25"><path d="M4 17V23H24V17M14 17V4M8 10L14 4L20 10"/></svg><span data-msg="release"></span></button>
+    </div>
     <div id="hint" aria-hidden="true">
       <svg viewBox="0 0 356 62"><defs><path id="curve" d="M0 4Q178 115 356 4"/></defs>
       <g fill="#fff5c8" stroke="#88532c" stroke-width=".76">
@@ -130,6 +151,7 @@ button:not(:disabled):active{scale:.966}
   </section>
   <section id="paradeUI">
     <p id="empty" data-msg="empty"></p>
+    <div id="skyNames"></div>
     <button class="pill" id="reset" data-msg="reset"></button>
     <button class="pill" id="back" data-msg="back"></button>
   </section>
@@ -480,7 +502,68 @@ function salonArt(id) {
       path('M40 27L44.5 34.5L40 41L35.5 34.5Z',petal,honey,1.3);
     return main+[[10,17],[40,10],[70,17]].map(([x,y])=>dot(x,y,3.7,gold,ink,1.8)).join('');
   }
-  const types = {shades,bow,mustache,crown};
+  function frames() {
+    const espresso = ramp('espresso',['502833','874f39/.16','331d23/.37','4b2820/.75','8e5030/.94','4a2526']);
+    const bridge = 'M34.5 30 Q40 23 45.5 30';
+    // The circles are strokes only, so the actual background shows through.
+    const rim = dot(21,32,14.7,'none','#321e23',6.2)+
+      dot(21,32,14.7,'none',espresso,4.1)+
+      line('M7 26H3.5V31L6 32','#331e23',4)+
+      dot(5.4,28.3,1.75,gold)+shine('M10 22.7Q14 17.2 22.1 17.4',1.55,.88)+
+      line('M23 46.6Q29 46 33 40','#da9255',1.45,.75);
+    return line(bridge,'#643121',6.7)+line(bridge,gold,4)+pair(rim);
+  }
+  function tophat() {
+    const velvet = ramp('velvet',['1c1934','3a4267/.1','596895/.28','32375c/.48','171932/.79','393f5d'],'x');
+    const satin = ramp('satin',['25263f','636f99/.32','262947/.7','17182a']);
+    const band = ramp('band',['952145','ff818f/.26','e53466/.51','9a1444/.85','c52d54'],'x');
+    const edge = '#322031';
+    return group(
+      path('M6 45C10 33 69 33 74 45V49C73 62 8 62 6 49Z',velvet,edge,2.2)+
+      path('M6 45C7 33 72 33 74 45C75 59 5 59 6 45Z',satin,edge,1.8)+
+      shine('M10 43Q8 49 26 51.6',1.7,.76)+
+      path('M17 12L21 42Q23 51 59 45Q62 44 62 41L64 12Z',velvet,edge,2.2)+
+      path('M17 12C17 3 64 3 64 12C64 21 17 21 17 12Z',satin,edge,1.9)+
+      shine('M20 11Q25 7 42 7.5M22 17Q33 21 50 19',1.45,.78)+
+      path('M19.5 32Q37 38 63 32L62 42Q59 49 21 44Z',band,edge,1.8)+
+      shine('M24 35L34 36.7',1.5,.8)+
+      path('M51 28L54.2 33.9L61 34.8L56.1 39.7L57.3 46.2L51 43L44.8 46.2L46 39.5L41 34.7L47.9 33.8Z',sheen,'#743916',1.55)+
+      shine('M46 36L49 35.5L51 32',1.5),'rotate(-8 40 32)');
+  }
+  function beret() {
+    const felt = ramp('felt',['ff988a','ff655f/.43','e32c41/.74','9d1635'],'r');
+    const trim = ramp('trim',['80122d','e43c47/.28','ab1832/.70','6a122b'],'x');
+    const edge = '#772036';
+    return group(
+      path('M36 18Q40 12 34 9Q30 7 34 4Q41 1 43 10L43 17Z',felt,edge,2.25)+
+      path('M14 37L61 34L62 48C59 57 19 59 17 50Z',trim,edge,2.2)+
+      path('M7 41C2 34 8 24 16 20Q31 10 44 13C68 15 88 37 62 44C47 47 19 55 7 41Z',felt,edge,2.25)+
+      path('M13 42C28 49 49 42 65 35Q70 34 72 29Q75 37 62 42C44 47 16 50 13 42Z','#a11438')+
+      line('M43 16Q55 21 57 32','#ad1334',1.6,.42)+
+      line('M36 16Q18 22 16 35','#fff0d4',2,.25)+
+      shine('M10 32Q13 24 23 20M27 18L32 16.9',2.4,.82)+
+      dot(58,39,6.7,gold,'#7b3f23',2)+dot(58,39,4,sheen,'#cb7f31',1)+dot(56.6,37.2,1.5,'#fffef1'),
+      'rotate(-10 40 32)');
+  }
+  function sunhat() {
+    const straw = ramp('straw',['fff6c7','ffdf88/.35','edac56/.74','b46c30'],'d');
+    const mint = ramp('mint',['4da88f','a5f6d3/.24','77ddbb/.49','41b097/.86','28877e'],'x');
+    const green = '#26645f';
+    const brim = path('M3 42C4 30 72 27 77 40L77 44C73 57 7 59 3 45Z',straw,ink,2.1)+
+      path('M3 42C4 28 73 26 77 40C77 53 6 57 3 42Z',sheen,honey,1.8)+
+      line('M10 40C8 51 64 49 71 42M16 41Q34 49 66 41','#cf8c39',1.1,.8)+
+      shine('M7 39Q6 44 15 46',2.2);
+    const cap = path('M17 39C18 18 25 11 40 11Q61 11 63 37C62 45 21 47 17 39Z',straw,ink,2.15)+
+      line('M22 21Q38 30 58 20M26 16Q39 22 54 16M21 25Q37 34 59 25','#c37d32',1.25,.68)+
+      shine('M24 23Q26 15 36 14',2.6)+
+      path('M18 27Q38 35 61.5 26L63 37Q44 48 17 39Z',mint,green,1.8)+
+      shine('M21 30.5Q28 33 36 33.5',1.6);
+    const ribbon = path('M56 37L58 49L63 45L68 46L63 34Z',mint,green,1.6)+
+      path('M59 32Q71 19 71 29L72 36Q72 42 61 37Q50 46 48 42L46 33Q45 27 59 32Z',mint,green,1.9)+
+      line('M50 34L58 35L68 31',green,1.5,.75)+dot(59,35,4.1,gold,ink,1.35);
+    return group(brim+cap+ribbon,'rotate(8 40 32)');
+  }
+  const types = {shades,bow,mustache,crown,frames,tophat,beret,sunhat};
   if (id === 'props') {
     const appear = (fn,x,y,r,s) => group(fn(),`translate(${x} ${y}) rotate(${r}) scale(${s}) translate(-40 -32)`);
     return svg(appear(bow,19.7,17,-15,.49)+appear(mustache,59,16,12,.51)+appear(shades,21.5,47,-10,.53)+appear(crown,61,46,15,.48));
@@ -1303,6 +1386,16 @@ function makeProp(T,id) {
   const cache=makeProp.cache || (makeProp.cache=new Map());
   if(cache.has(id)) return cache.get(id).clone();
   const {assemble,shell,rounded,pipe,bead,tau}=salonCraft(T);
+  // Sculpt a continuous brim and crown from horizontal elliptical rings.
+  // Optional fields shift, tilt or ripple each ring relative to the band.
+  function hat(finish,profile,n=24) {
+    shell(finish,profile.map(([y,rx,rz,tint,shift=0,tilt=0,wave=0])=>
+      Array.from({length:n},(_,i)=>{
+        const a=tau*i/n, x=Math.cos(a),z=Math.sin(a);
+        const ripple=wave*(Math.sin(2*a+.27)+.32*Math.sin(3*a));
+        return [rx*x+shift,y+tilt*x+ripple,rz*z,tint,1+.043*z];
+      })));
+  }
   if(id==='shades') {
     const dark=0x26212b;
     // Sculpted upswept acetate rims, bevelled inward to gradient lenses.
@@ -1328,6 +1421,91 @@ function makeProp(T,id) {
     }
     pipe('gloss',dark,[[-.071,.067,0,.043],[-.033,.084,.011,.034],
       [0,.087,.013,.032],[.033,.084,.011,.034],[.071,.067,0,.043]],7,[0,1,0]);
+  } else if(id==='frames') {
+    // Each acetate ring has just a tubular rim. There are no lens faces,
+    // including on the back, so the eyes and expressions stay fully visible.
+    const dark=0x32202a, honey=0xffd28c;
+    for(const s of [-1,1]){
+      const ring=Array.from({length:25},(_,i)=>{
+        const a=tau*i/24, co=Math.cos(a),si=Math.sin(a);
+        const gauge=.024+.005*si;
+        return Array.from({length:6},(_,j)=>{
+          const b=tau*j/6,l=gauge*Math.cos(b);
+          const X=s*.282+(.209+l+.014*si)*co;
+          const Y=(.192+l)*si;
+          const warm=Math.sin(3*a+.7*s)>.55;
+          return [X,Y,.86*gauge*Math.sin(b)-.218*X*X,warm?0x713f2b:dark,1+.16*Math.sin(b)];
+        });
+      });
+      shell('gloss',ring,false);
+      pipe('gold',honey,[[.474*s,.048,-.053,.032],[.534*s,.051,-.059,.033],
+        [.542*s,.047,-.138,.028]],6,[0,1,0]);
+      pipe('gloss',dark,[[.542*s,.047,-.118,.026],[.532*s,.039,-.274,.024],
+        [.514*s,.009,-.383,.022],[.50*s,-.052,-.437,.021]]);
+    }
+    pipe('gold',honey,[[-.091,.039,-.002,.023],[-.047,.074,.015,.021],
+      [0,.084,.021,.021],[.047,.074,.015,.021],[.091,.039,-.002,.023]],7,[0,1,0]);
+  } else if(id==='tophat') {
+    const black=0x19182e,navy=0x2d3053,edge=0x565684;
+    // The brim rolls up at the edge. The satin ribbon sits proud of the
+    // concave silk crown with slim dark piped edges above and below.
+    hat('satin',[
+      [0,.32,.297,black],[.024,.53,.465,black],[.056,.551,.488,navy],
+      [.084,.545,.481,edge],[.089,.52,.45,navy],[.077,.358,.325,black],
+      [.091,.359,.324,0x801c49],[.11,.364,.33,0xe43973],
+      [.223,.352,.321,0xf85b88],[.237,.345,.308,0x931d54],
+      [.242,.33,.30,black],[.375,.332,.3,navy],[.603,.374,.343,navy],
+      [.664,.399,.367,0x373964],[.697,.393,.358,edge],
+      [.714,.363,.327,navy],[.716,.32,.293,0x383b68]
+    ]);
+    const star=(r,depth,tone)=>Array.from({length:10},(_,i)=>{
+      const a=tau*(.25-i/10),x=Math.cos(a)*r*(i%2?.48:1);
+      return [-.147+.92*x,.165+Math.sin(a)*r*(i%2?.48:1),.297+.4*x+depth,tone];
+    });
+    shell('gold',[star(.11,-.011,0xb86e2a),star(.108,.015,0xffd059),
+      star(.09,.029,0xffedb3),star(.002,.058,0xffc04e)],false);
+  } else if(id==='beret') {
+    // A snug, darker headband with an asymmetric felt dome and short stem.
+    hat('hair',[
+      [0,.32,.291,0x74182c],[.027,.364,.33,0x9d1b32],[.084,.36,.326,0xd62c43],
+      [.093,.349,.321,0x82192d],[.116,.455,.369,0xad142f,-.06,.045],
+      [.172,.533,.423,0xe32840,-.097,.082],[.227,.535,.436,0xf53748,-.104,.08],
+      [.298,.465,.393,0xff4956,-.115,.064],[.354,.318,.278,0xff5c60,-.12,.047],
+      [.382,.186,.156,0xff6664,-.116,.026],[.393,.059,.057,0xce2a3e,-.105,.01]
+    ]);
+    pipe('hair',0xc8243d,[[-.106,.375,.005,.035],[-.113,.436,.009,.03],
+      [-.146,.476,.017,.024]],7);
+    // Gilt stud angled to sit flush against the felt.
+    shell('gold',[[.067,-.042,0xb76b24],[.068,.01,0xf1a53e],
+      [.057,.024,0xffde85],[.03,.034,0xffefba]].map(([r,d,tone])=>
+      Array.from({length:12},(_,i)=>{
+        const a=tau*i/12,x=r*Math.cos(a);
+        return [.203+.87*x+.49*d,.204-r*Math.sin(a),.348-.49*x+.87*d,tone];
+      })));
+  } else if(id==='sunhat') {
+    // Warm woven straw, a rippled brim and a mint grosgrain bow.
+    const straw=0xf1b85a,wheat=0xffdf91,mint=0x5bd6b1;
+    hat('hair',[
+      [.073,.338,.293,0x9a602d],[.035,.579,.494,0xc9883b,0,0,.02],
+      [.048,.709,.606,0xd79537,0,0,.036],[.065,.728,.62,straw,0,0,.038],
+      [.089,.72,.612,wheat,0,0,.038],[.091,.7,.592,0xe8a645,0,0,.035],
+      [.079,.66,.555,wheat,0,0,.031],[.087,.59,.491,straw,0,0,.024],
+      [.11,.461,.399,wheat,0,0,.011],[.123,.368,.325,0xc98432],
+      [.285,.341,.302,0xe49d42],[.384,.315,.277,straw],[.45,.246,.221,wheat],
+      [.48,.18,.16,0xffdc8a],[.493,.096,.084,0xffedb0]
+    ]);
+    hat('satin',[
+      [.12,.366,.325,0x27876c],[.132,.373,.333,0x319f80],
+      [.231,.356,.318,0x48be9a],[.248,.348,.308,0x91f7d4]
+    ]);
+    for(const s of [-1,1]){
+      const wing=[[.013,.036,.027],[.101,.083,.048],[.146,.085,.052],[.174,.043,.021]];
+      shell('satin',wing.map(([x,h,d])=>Array.from({length:8},(_,i)=>{
+        const a=tau*i/8,v=Math.cos(a);
+        return [-.125+x*s,.183+h*v+x*.17,.34+x*(.27*s-.22)-s*d*Math.sin(a),v>0?0x93f7d4:mint,1+.31*v];
+      })));
+    }
+    bead('satin',0xc3ffe5,-.125,.183,.362,.054,8);
   } else if(id==='bow') {
     // Gathered satin. The fold depth and pink highlights both fall away at the knot.
     for(const s of [-1,1]) {
@@ -1391,6 +1569,11 @@ function makeProp(T,id) {
 }
 
 // Cloud Salon · modular, editable cotton characters. Distances in chair space.
+const propSlots={
+  shades:'eyes',frames:'eyes',mustache:'lip',
+  bow:'head',crown:'head',tophat:'head',beret:'head',sunhat:'head'
+};
+const hatHeights={tophat:.72,beret:.49,sunhat:.49};
 function cloudFactory(T) {
   const tau=Math.PI*2,V=T.Vector3,colors=['#fffcf6','#747888','#fff1d8','#b1c5d8','#fff2d6'],
         size=[1,.99,.94,1,.78], cores=[[.87,.745,.77],[.89,.69,.735],[.738,.77,.672],[.88,.74,.73],[.845,.765,.75]];
@@ -1612,7 +1795,7 @@ function cloudFactory(T) {
     const {items,lock}=layout(type), root=new T.Group(),body=new T.Group(),armsRig=arms(type,low&&!save),expression=face(type,low);
     const sleeves=[mats[type].clone(),mats[type].clone()];
     armsRig.children.forEach((arm,i)=>arm.traverse(o=>{if(o.isMesh)o.material=sleeves[i]}));
-    let active=items.length-1;
+    let active=items.length-1,name=save?.name||'';
     if(save)items.forEach((it,i)=>{
       const q=save.puffs[i];it.target.copy(it.color.setRGB(...q.c));it.p.fromArray(q.p);it.r.fromArray(q.r);it.volume=q.v;it.cut=q.off;if(it.cut)active--;
     });
@@ -1630,7 +1813,7 @@ function cloudFactory(T) {
     root.add(body);body.add(puffs,armsRig,expression.mesh);
     if(cork)body.add(cork);
     const turn=new T.Quaternion(),mx=new T.Matrix4(),flag=new V();
-    let top=0,foot=0,dirty=true,fade=0,mood='idle',timer=0,phase=Math.random()*tau,
+    let top=0,styledTop=0,foot=0,dirty=true,fade=0,mood='idle',timer=0,phase=Math.random()*tau,
       grow=0,lastProp=null,propPop=0;
     function anchor(){
       let best=.65,support=null;
@@ -1640,8 +1823,10 @@ function cloudFactory(T) {
         if(score>best){best=score;support=it}
       }
       const a=cores[type];
+      styledTop=top;
       for(const [id,obj] of props){
         if(id==='shades'){obj.position.set(0,.227,a[2]+.075);obj.rotation.x=-.202}
+        if(id==='frames'){obj.position.set(0,.195,a[2]+.049);obj.rotation.x=-.217}
         if(id==='mustache'){obj.position.set(0,-.012,a[2]+.073);obj.rotation.x=-.16}
         if(id==='bow'){
           let h=best-.19,x=support?support.p.x*.42:0,z=support?support.p.z+support.r.z*1.04:a[2]*.59;
@@ -1656,6 +1841,18 @@ function cloudFactory(T) {
           obj.position.set(c&&type===2?(support?.p.x||0):dx,Math.max(best-.077,c?cork.position.y+(type===2?.405:.34)*cork.scale.x:0),c?cork.position.z+.135:(support?.p.z||0));
           obj.rotation.z=-.157;obj.rotation.x=-.092;
         }
+        if(id in hatHeights){
+          // Follow the supporting puff as it grows, or settle on the core once cut.
+          const curlTop=cork?.visible?cork.position.y+cork.scale.x*(type===2?.57:.51):0;
+          const onCurl=curlTop>best,flat=type===3&&items.some(b=>b.box&&!b.cut);
+          const x=onCurl?cork.position.x+(type===2?.12:-.058):(support?.p.x||0)*.76;
+          const z=onCurl?cork.position.z+.09:support?.p.z||0;
+          const sink=flat?.012:id==='sunhat'?.13:.085;
+          obj.position.set(x,Math.max(best,curlTop)-sink,z);
+          obj.rotation.set(flat?-.08:-.135,0,flat||id==='beret'?-.032:x<0?.125:-.123);
+          styledTop=Math.max(styledTop,obj.position.y+hatHeights[id]+.054)
+        }
+        if(id==='bow'||id==='crown')styledTop=Math.max(styledTop,obj.position.y+(id==='bow'?.29:.49))
       }
     }
     function refresh(){
@@ -1697,15 +1894,16 @@ function cloudFactory(T) {
       anchor();dirty=false
     }
     function toggle(id,animate=true){
-      let adding=!props.has(id);
-      if(lastProp)lastProp.scale.setScalar(1);
-      if(!adding){body.remove(props.get(id));props.delete(id)}
-      else{
-        if(id==='bow'&&props.has('crown'))toggle('crown',false);
-        if(id==='crown'&&props.has('bow'))toggle('bow',false);
-        const prop=makeProp(T,id);props.set(id,prop);body.add(prop);anchor();
+      const adding=!props.has(id);
+      if(lastProp){lastProp.scale.setScalar(1);lastProp=null;propPop=0}
+      for(const [key,obj] of props)if(propSlots[id]===propSlots[key]){
+        body.remove(obj);props.delete(key)
+      }
+      if(adding){
+        const prop=makeProp(T,id);props.set(id,prop);body.add(prop);
         if(animate){lastProp=prop;propPop=.32}
       }
+      anchor();
       if(animate)react('grin',.46);return adding
     }
     function react(which,time){mood=which;timer=time}
@@ -1782,12 +1980,13 @@ function cloudFactory(T) {
       }
     }
     function snapshot(){
-      return {type,props:[...props.keys()],puffs:items.map(it=>({c:it.target.toArray(),p:it.p.toArray(),r:it.r.toArray(),v:it.volume,off:it.cut}))}
+      return {type,name,props:[...props.keys()],puffs:items.map(it=>({c:it.target.toArray(),p:it.p.toArray(),r:it.r.toArray(),v:it.volume,off:it.cut}))}
     }
     function dispose(){root.removeFromParent();puffs.dispose();geo.setIndex(null);for(const k of Object.keys(base.attributes))geo.deleteAttribute(k);geo.dispose();expression.dispose();sleeves.forEach(m=>m.dispose());if(cork)cork.material.dispose();if(tail)tail.material.dispose()}
     refresh();if(save)for(const id of save.props)toggle(id,false);
     return {root,body,props,type,items,cut,inflate,dye,locate,tick,react,toggle,snapshot,dispose,
-      get foot(){return foot},get top(){return top},get remaining(){return active},base:size[type]}
+      get name(){return name},set name(value){name=value},
+      get foot(){return foot},get top(){return top},get styledTop(){return styledTop},get remaining(){return active},base:size[type]}
   }
   return create
 }
@@ -1823,16 +2022,37 @@ const words={
   snip:['SNIP','剪裁'],blow:['BLOW','吹整'],dye:['DYE','染髮'],props:['PROPS','飾品'],queue:['NEW QUEUE','換一批'],parade:['SKY PARADE','天空巡遊'],
   back:['BACK TO SALON','回到沙龍'],reset:['RESET SALON','重設沙龍'],empty:['Release your first cloud to start the parade.','放飛第一朵雲，開始天空巡遊吧！'],
   shades:['Sunglasses','太陽眼鏡'],bow:['Ribbon bow','蝴蝶結'],mustache:['Mustache','八字鬍'],crown:['Mini crown','小皇冠'],
+  frames:['Round glasses (frames only)','無鏡片圓框眼鏡'],tophat:['Top hat','高頂禮帽'],beret:['Beret','貝雷帽'],sunhat:['Straw sun hat','寬簷草帽'],
+  name:['Cloud name (optional, up to 12 characters)','雲朵名字（可留空，最多 12 個字）'],placeholder:['Name me','幫我取名'],
   unmute:['Turn sound on','開啟音效'],mute:['Mute sound','關閉音效'],lang:['切換至繁體中文','Switch to English'],
   keys:['Drag beside the cloud to spin. Drag on it to style. Keys 1 to 4 select a tool. Left and right turn the chair or pan the sky. Use Tab for buttons and swatches. When the cloud has focus, use up and down to select a puff and Space to style it.','在雲朵旁拖曳可旋轉座椅，在雲朵上拖曳可造型。按 1 至 4 切換工具，左右鍵旋轉座椅或移動天空視角。按 Tab 選取按鈕和色票。選取雲朵後，用上下鍵選擇雲絮，空白鍵造型。'],
   tools:['Salon tools','造型工具'],puff:['Puff','雲絮'],pink:['Cotton candy','棉花糖粉'],lilac:['Lavender','薰衣草紫'],peach:['Peach','蜜桃橘'],green:['Mint','薄荷綠'],gold:['Sunny gold','陽光金'],blue:['Sky blue','天空藍'],white:['Classic white','雲朵白'],slate:['Slate gray','石板灰'],
   fluffy:['Fluffy Cumulus','蓬蓬積雲'],grumpy:['Dark Grumpy Cloud','臭臉烏雲'],wispy:['Wispy Cirrus','害羞卷雲'],anvil:['Stocky Anvil','壯壯砧形雲'],baby:['Baby Puff','雲寶寶']
 };
-const tools=['snip','blow','dye','props'],propIds=['shades','bow','mustache','crown'],
+const tools=['snip','blow','dye','props'],propIds=Object.keys(propSlots),
   colorIds=['pink','lilac','peach','green','gold','blue','white','slate'],
   colors=['#ff91b3','#bfa0f8','#ffb180','#78e0bd','#ffda70','#80cffb','#fffdfa','#686e81'],
   titles=['fluffy','grumpy','wispy','anvil','baby'];
 const tr=k=>words[k][+tw];
+const nameField=$('cloudName');
+const segmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter(undefined,{granularity:'grapheme'}):null;
+let beforeEdit='',composing=false;
+function updateName(commit=false){
+  // Count visible characters, keeping combined accents and emoji together.
+  const raw=nameField.value.trimStart();
+  let name='',count=0;
+  for(const part of segmenter?segmenter.segment(raw):raw){
+    if(++count>12)break;
+    name+=segmenter?part.segment:part
+  }
+  hero.name=commit?name.trim():name;
+  if(nameField.value!==hero.name)nameField.value=hero.name
+}
+nameField.addEventListener('focus',()=>{beforeEdit=hero.name;stop()});
+nameField.addEventListener('compositionstart',()=>{composing=true});
+nameField.addEventListener('compositionend',()=>{composing=false;updateName()});
+nameField.addEventListener('input',e=>{if(!composing&&!e.isComposing)updateName()});
+nameField.addEventListener('blur',()=>{composing=false;updateName(true)});
 function iconButton(id,parent,icon,msg,fn){
   const b=document.createElement('button');b.id=id;
   if(icon)b.innerHTML=salonArt(id);
@@ -1861,6 +2081,7 @@ function translate(){
   $('lang').firstElementChild.classList.toggle('muted',tw);$('lang').lastElementChild.classList.toggle('muted',!tw);
   label($('lang'),tr('lang'));$('dock').setAttribute('aria-label',tr('tools'));
   $('keys').textContent=tr('keys');
+  nameField.placeholder=tr('placeholder');
   for(const el of document.querySelectorAll('[data-msg]'))el.textContent=tr(el.dataset.msg);
   for(const el of document.querySelectorAll('[data-a11y]'))label(el,tr(el.dataset.a11y));
   count();soundButton();hud()
@@ -1875,6 +2096,7 @@ function hud(){
   $('hint').style.opacity=spun||tool==='dye'||tool==='props'||exitAnim?'0':'1';
   canvas.setAttribute('aria-label',parade?tr('parade'):tr(titles[hero.type])+' · '+tr(tool));
   $('queue').disabled=!!(exitAnim||waitingChange);$('release').disabled=!!(exitAnim||waitingChange);
+  nameField.disabled=!!exitAnim;$('nameTag').classList.toggle('leaving',!!exitAnim);
   for(const id of tools)$(id).disabled=!!exitAnim;
   for(const [opener,tray] of [['dye','palette'],['props','propList']]){
     $(opener).setAttribute('aria-controls',tray);
@@ -1888,7 +2110,7 @@ function selectTool(id){
 function applyProp(){
   if(parade||exitAnim)return;
   hero.toggle(accessory);audio.play('props');haptic();hud();$('cursor').innerHTML=salonArt(accessory);
-  const p=screen(hero.body.localToWorld(new V(0,accessory==='crown'||accessory==='bow'?.85:0,.79)));
+  const p=screen(hero.body.localToWorld(hero.props.get(accessory)?.position.clone()||new V(0,propSlots[accessory]==='head'?hero.top:0,.79)));
   particles('spark',p.x,p.y,8)
 }
 function haptic(){if(!muted&&navigator.vibrate&&navigator.userActivation?.hasBeenActive)navigator.vibrate(12)}
@@ -1910,14 +2132,15 @@ function seat(c){
   c.root.scale.setScalar(c.base);c.root.rotation.set(0,angle,0)
 }
 function newHero(k){
-  hero=createCloud(k);staging.add(hero.root);angle=turn=.307;nav=-1;seat(hero)
+  hero=createCloud(k);staging.add(hero.root);angle=turn=.307;nav=-1;seat(hero);
+  nameField.value=beforeEdit='';composing=false
 }
 function addWaiting(k){
   let c=createCloud(k,true);staging.add(c.root);
   if(k===4){c.pad=makeBooster(T);staging.add(c.pad)}
   queue.push(c);return c
 }
-function retire(c){c.pad?.removeFromParent();c.dispose()}
+function retire(c){c.pad?.removeFromParent();c.tag?.remove();c.dispose()}
 function queuePlace(c,i){
   const p=terrace.seats[i],q=terrace.root.scale,v=p.clone().multiply(q);
   const s=(portrait?.435:.491)*Math.min(1,q.x*1.28)*c.base;
@@ -1950,8 +2173,13 @@ function replaceQueue(){
 }
 function release(){
   if(exitAnim||waitingChange||parade)return;
-  stop();hero.tick(.001,tempo,'hero',reduced);
+  stop();updateName(true);hero.tick(.001,tempo,'hero',reduced);
   stylings.push(hero.snapshot());count();
+  if(hero.name){
+    namedPages.add(Math.floor((stylings.length-1)/perPage));
+    $('announce').textContent=tw?hero.name+' 加入了天空巡遊！':hero.name+' joined the Sky Parade!';
+    addNameplate(hero,'salonUI')
+  }
   $('counter').classList.remove('pulse');void $('counter').offsetWidth;$('counter').classList.add('pulse');
   audio.play('release');hero.react('release',2);
   exitAnim={elapsed:0,angle:angle,base:hero.root.position.clone(),bald:!hero.remaining,switched:false};
@@ -2020,8 +2248,7 @@ function place(o,x,y,z){
 }
 let brandScale=1;
 function fitBrand(){
-  const factor=hero.props.has('crown')?.43:0;
-  const visibleTop=floor-px*(hero.root.position.y+hero.base*(hero.top+factor)+.1);
+  const visibleTop=floor-px*(hero.root.position.y+hero.base*hero.styledTop+.1);
   const available=portrait?visibleTop-Math.max(12,.035*w)-clamp(.065*h,43,64):visibleTop-h*.04;
   const size=portrait?Math.min(w*.55,h*.31)*.47:Math.min(w/1344,h/756)*151;
   const desired=exitAnim?.65:clamp(available/size,.52,1);
@@ -2042,24 +2269,57 @@ function resize(){
   camera.position.copy(aim).addScaledVector(front,30);camera.lookAt(aim);camera.updateProjectionMatrix();camera.updateMatrixWorld();
   const xscale=portrait?clamp(w/px/12.7,.48,.968):1;
   terrace.root.scale.set(xscale,portrait?.82:1,portrait?1.36:1);
-  if(!portrait)$('release').style.left='calc(50% + '+(px*1.75)+'px)';
-  else $('release').style.left='';
+  $('sendOff').style.left=portrait?'':'calc(50% + '+(px*1.75)+'px)';
   if(hero&&!exitAnim)queue.forEach(waitingPose)
 }
-const visibleClouds=new Map();
+const visibleClouds=new Map(),perPage=8,namedPages=new Set();
+function addNameplate(c,parent){
+  const tag=document.createElement('span');
+  tag.className='skyName';tag.dir='auto';tag.textContent=c.name;
+  // Measure once, without forcing layout on every frame as the camera pans.
+  fx.save();
+  fx.font='900 32px Nunito, "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif';
+  c.labelWidth=(fx.measureText(c.name).width/32||0)+1.6;
+  fx.restore();
+  $(parent).append(tag);c.tag=tag
+}
+function placeNameplate(c,x,y,size,maxWidth,opacity){
+  const style=c.tag.style;
+  const fit=Math.min(size,Math.max(12,(maxWidth-2)/c.labelWidth));
+  const width=Math.max(maxWidth,c.labelWidth*fit+2);
+  style.fontSize=fit+'px';style.maxWidth=width+'px';
+  style.opacity=opacity;
+  style.transform='translate3d('+x+'px,'+y+'px,0) translateX(-50%) scaleX('+maxWidth/width+')'
+}
+function removeFromSky(i,c){
+  c.tag?.remove();c.dispose();visibleClouds.delete(i)
+}
 function clearGallery(){
-  for(const c of visibleClouds.values())c.dispose();visibleClouds.clear()
+  for(const [i,c] of visibleClouds)removeFromSky(i,c)
 }
 function go(next){
   stop();parade=next;goal=next?1:0;
   document.body.classList.toggle('parading',parade);
   $('salonUI').inert=parade;$('paradeUI').inert=!parade;
-  panning=next?-1.143*Math.floor(Math.max(stylings.length-1,0)/8):0;drift=0;nav=-1;
+  panning=next?-1.143*Math.floor(Math.max(stylings.length-1,0)/perPage):0;drift=0;nav=-1;
   audio.play(parade?'parade':'click');hud();
   if(document.activeElement!==document.body)canvas.focus({preventScroll:true})
 }
 function reset(){
-  clearGallery();stylings=[];init();go(false);count()
+  clearGallery();stylings=[];namedPages.clear();$('announce').textContent='';init();go(false);count()
+}
+// Leave room below each silhouette for its name, including on dense phone screens.
+function namedFormation(i,n){
+  const cols=portrait?(n<3?1:2):n<=3?n:n<=6?3:4,rows=Math.ceil(n/cols);
+  const row=Math.floor(i/cols),col=i%cols,last=Math.min(cols,n-row*cols);
+  const spacing=portrait?.46:Math.min(.90/cols,.33);
+  let x=.5+(col-(last-1)*.5)*spacing;
+  if(portrait&&n===2)x+=row?.092:-.092;
+  if(n>2)x+=spacing*((row%2?.056:-.056)+(reduced?0:.027*Math.sin(tempo*.47+i*4.6)));
+  const step=.68/rows,bob=reduced?0:Math.sin(tempo*.93+i*2.63)*.042;
+  const y=.14+step*(row+.5+bob+(n===1?0:col%2?.041:-.041));
+  const width=n===1?(portrait?.53:.28):last===1&&portrait?.42:spacing*(.75+.055*Math.sin(i*2.32));
+  return [x,y,width,step*h,spacing]
 }
 function formation(i,n){
   if(portrait){
@@ -2080,22 +2340,38 @@ function runway(dt){
   salon.visible=u<.955;
   if(!view){if(visibleClouds.size)clearGallery();return}
   stage.scale.x*=mix(1,1/terrace.root.scale.x,u);
-  const n=stylings.length,per=8,pages=Math.max(1,Math.ceil(n/per));
+  const n=stylings.length,pages=Math.max(1,Math.ceil(n/perPage));
   if(!reduced)drift+=dt*(pages>1?.022:.009);
   const wrap=pages*1.143,pan=panning+(pages>1?drift:Math.sin(drift*9)*(n===1?.174:n<=3?.065:.03));
   const keep=new Set(),focus=smooth((view-.23)/.77);
   if(focus>.002)for(let i=0;i<n;i++){
-    const page=Math.floor(i/per),index=i%per,[left,y,sz]=formation(index,Math.min(per,n-page*per)),seed=i*12.47;
+    const page=Math.floor(i/perPage),index=i%perPage,count=Math.min(perPage,n-page*perPage),seed=i*12.47;
+    const named=namedPages.has(page);
+    const [left,y,sz,cell,spacing]=named?namedFormation(index,count):formation(index,count);
     let x=left+page*1.143+pan;
     x-=Math.floor((x+.0715)/wrap)*wrap;
     if(x<-.0715||x>1.0715)continue;
     keep.add(i);
     let c=visibleClouds.get(i);
-    if(!c){c=createCloud(stylings[i].type,true,stylings[i]);visibleClouds.set(i,c);gallery.add(c.root)}
+    if(!c){
+      c=createCloud(stylings[i].type,true,stylings[i]);visibleClouds.set(i,c);gallery.add(c.root);
+      if(c.name)addNameplate(c,'skyNames')
+    }
     const oscillate=reduced?0:Math.sin(tempo*.86+seed*2.86);
-    const sy=h*(y+.024*oscillate)-(1-focus)*h*(.373+i%3*.09);
-    const span=Math.min(w,h*(portrait?.67:1.93)),unit=sz*span/(2.43*px);
+    let sy=h*(y+(named?0:.024*oscillate))-(1-focus)*h*(.373+i%3*.09);
+    const span=Math.min(w,h*(portrait?.67:1.93));
     const edge=smooth(Math.min(x+.0715,1.0715-x)/.136);
+    let unit=sz*span/(2.43*px);
+    if(named){
+      const font=clamp(Math.round(Math.min(w*.037,h*.026)),12,23),badge=c.tag?font*1.65+5:0;
+      const above=Math.max(c.styledTop,1),below=Math.max(c.foot+.07,.97);
+      unit=Math.min(unit,Math.max(1,cell*.83-badge)/((above+below)*px));
+      sy+=((above-below)*unit*px-badge)*.5;
+      if(c.tag){
+        const gap=below*px*unit*focus*edge*(c.type===4?.902:1)+3;
+        placeNameplate(c,x*w,sy+gap,font,Math.min(w*(count===1?.73:spacing*.94),font*15),focus*edge)
+      }
+    }
     place(c.root,x*w,sy,1+sz*13);
     c.root.scale.setScalar(focus*unit*edge*(c.type===4?.902:1));
     c.root.rotation.y=.20*Math.sin(seed*12+(reduced?0:.51*tempo));
@@ -2103,7 +2379,7 @@ function runway(dt){
     c.tick(dt,tempo,'parade',reduced);
     if(!reduced&&Math.random()<dt*.46&&view>.9)particles('spark',x*w+(Math.random()>.5?1:-1)*unit*px,sy-(.48+Math.random()*.51)*unit*px,1)
   }
-  for(let [i,c] of visibleClouds)if(!keep.has(i)){c.dispose();visibleClouds.delete(i)}
+  for(let [i,c] of visibleClouds)if(!keep.has(i))removeFromSky(i,c)
 }
 // Pooled screen-space wisps and warm four-point highlights.
 const motes=Array.from({length:144},()=>({life:0}));let head=0;
@@ -2140,6 +2416,11 @@ function drawMotes(dt){
     }
   }
   fx.globalAlpha=1;
+  if(hero.tag&&exitAnim){
+    const p=screen(hero.root.getWorldPosition(new V()));
+    placeNameplate(hero,p.x,p.y+Math.max(.96,hero.foot+.06)*hero.root.scale.x*px+5,
+      clamp(h*.026,14,25),w*.66,smooth(exitAnim.elapsed*6))
+  }
   if(hoverHint()&&!parade&&!exitAnim){
     const c=hero.body.localToWorld(hero.items[nav].p.clone()),p=screen(c);
     fx.lineWidth=4;fx.strokeStyle='#533e36';fx.beginPath();fx.arc(p.x,p.y,14,0,TAU);fx.stroke();fx.lineWidth=2;fx.strokeStyle='#fff6af';fx.stroke()
@@ -2242,7 +2523,12 @@ function navigate(dir){
   $('announce').textContent=tr('puff')+' '+nav
 }
 addEventListener('keydown',e=>{
-  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing||composing||e.keyCode===229)return;
+  if(e.target===nameField||document.activeElement===nameField){
+    if(e.key==='Escape')nameField.value=beforeEdit;
+    if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();nameField.blur()}
+    return
+  }
   if(e.key==='Escape'){if(parade)go(false);else selectTool('snip');return}
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
     const dir=e.key==='ArrowLeft'?-1:1;e.preventDefault();
